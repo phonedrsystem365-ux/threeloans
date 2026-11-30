@@ -28,7 +28,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background: var(--bg); color: var(--text-main); line-height: 1.55;
     }
-    /* V7.3 頂部明亮奶茶品牌列 */
+    /* V8.0 頂部明亮奶茶品牌列 */
     .top-header {
       background: linear-gradient(180deg, #FFFFFF 0%, #FAF3E8 100%);
       color: var(--espresso); padding: 13px 16px 14px; border-bottom: 2.5px solid var(--milk-tea);
@@ -63,7 +63,6 @@
       background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 13px;
       box-shadow: 0 4px 16px rgba(62,48,36,0.06); border: 1px solid var(--border);
     }
-    /* 原暗色尊榮卡升級為明亮暖奶茶高管卡 */
     .card-navy {
       background: linear-gradient(145deg, #FFFFFF 0%, #F7EDE0 100%);
       color: var(--espresso); border: 1.5px solid var(--milk-tea);
@@ -159,6 +158,10 @@
       background: linear-gradient(135deg, #4B392B 0%, #654E3B 100%);
       color: #FFF8EE; border: 1px solid #8A6B4E; box-shadow: 0 3px 10px rgba(62,48,36,0.16);
     }
+    .btn-vault {
+      background: linear-gradient(135deg, #1E5F74 0%, #2C7A94 100%);
+      color: #FFFFFF; box-shadow: 0 3px 10px rgba(30,95,116,0.22);
+    }
     .btn-success { background: var(--success); color: #FFFFFF; }
     .btn-danger { background: var(--danger); color: #FFFFFF; }
     .btn-outline { background: #FFFFFF; color: var(--espresso); border: 1.5px solid #CBB69D; }
@@ -183,7 +186,7 @@
     .bar-mini-fill { height: 100%; background: linear-gradient(90deg, #A67F53, #C8A882); border-radius: 99px; }
     .bar-mini-fill.gold { background: linear-gradient(90deg, #B87B3E, #DFAA6B); }
     .bar-mini-fill.green { background: linear-gradient(90deg, #1E7E5A, #45B084); }
-    /* 單案工作流卡片與 7 節點步驟條 */
+    /* 單案工作流卡片與步驟條 */
     .wf-card {
       border: 1.5px solid var(--border); border-radius: 13px; padding: 13px; margin-bottom: 10px; background: #FFFDF9;
     }
@@ -251,6 +254,38 @@
       letter-spacing: 0.3px; display: flex; align-items: center; gap: 5px;
     }
     .guide-actions { display: flex; flex-direction: column; gap: 8px; }
+    /* V8.0 Phase 0 總裁全域私密簽約／存封代理串流預覽視窗 */
+    .vault-mask {
+      position: fixed; inset: 0; background: rgba(62,48,36,0.68); z-index: 96;
+      display: none; align-items: center; justify-content: center; padding: 12px;
+      backdrop-filter: blur(3px);
+    }
+    .vault-mask.show { display: flex; animation: fadeIn 0.18s ease; }
+    .vault-modal {
+      width: 100%; max-width: 780px; height: 88vh; background: #FFFFFF; border-radius: 18px;
+      border: 2px solid var(--milk-tea); overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 20px 50px rgba(62,48,36,0.32);
+    }
+    .vault-hdr {
+      background: linear-gradient(135deg, #4A3728 0%, #654E3B 100%);
+      color: #FFF8EE; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .vault-hdr-title { font-size: 15px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vault-meta-bar {
+      background: #FDF7EC; border-bottom: 1px solid var(--border); padding: 8px 14px;
+      font-size: 12px; color: #6E4B23; line-height: 1.5;
+    }
+    .vault-body {
+      flex: 1; background: #F6EFE6; position: relative; overflow: auto;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .vault-frame { width: 100%; height: 100%; border: none; background: #FFFFFF; }
+    .vault-img { max-width: 100%; max-height: 100%; object-fit: contain; padding: 10px; }
+    .vault-ftr {
+      padding: 12px 14px; background: #FAF7F2; border-top: 1.5px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .vault-ftr .btn { padding: 10px 12px; font-size: 14px; }
     /* 底部明亮象牙白 5 分頁導覽 */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF;
@@ -275,7 +310,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast {
-      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 95;
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 98;
       background: var(--espresso); color: #FFF8EE; padding: 12px 18px; border-radius: 12px;
       font-size: 14.5px; font-weight: 700; border: 1.5px solid var(--milk-tea); display: none;
       max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(62,48,36,0.28);
@@ -316,6 +351,24 @@
         <div id="guideExtra" class="guide-extra hidden"></div>
         <div class="guide-next-lbl">👉 系統建議下一步動作：</div>
         <div id="guideActions" class="guide-actions"></div>
+      </div>
+    </div>
+  </div>
+  <!-- V8.0 Phase 0 總裁全域私密簽約／存封代理串流預覽視窗 -->
+  <div id="vaultMask" class="vault-mask" onclick="if(event.target===this) closeVaultModal();">
+    <div class="vault-modal">
+      <div class="vault-hdr">
+        <div class="vault-hdr-title" id="vaultModalTitle">📄 私密歸檔安全預覽</div>
+        <button class="guide-close" style="background:rgba(255,255,255,0.18);color:#FFF8EE;" onclick="closeVaultModal()" aria-label="關閉">✕</button>
+      </div>
+      <div class="vault-meta-bar" id="vaultMetaBar">🔒 總管零接觸代理串流｜本次調閱已寫入表 2 稽核留痕</div>
+      <div class="vault-body">
+        <iframe id="vaultPdfFrame" class="vault-frame hidden" title="私密簽約文件預覽"></iframe>
+        <img id="vaultPreviewImg" class="vault-img hidden" alt="私密存封憑證照片">
+      </div>
+      <div class="vault-ftr">
+        <a id="vaultDownloadLink" class="btn btn-success" href="#" download="三貸同堂_私密歸檔">⬇️ 儲存下載檔案</a>
+        <a id="vaultOpenNewLink" class="btn btn-gold" href="#" target="_blank" rel="noopener">🔗 全螢幕檢視</a>
       </div>
     </div>
   </div>
@@ -376,7 +429,7 @@
       <div class="subtab-bar">
         <button class="subtab-btn active" id="subbtn-finance" onclick="switchWarSub('finance')">💰 財務現金</button>
         <button class="subtab-btn" id="subbtn-perf" onclick="switchWarSub('perf')">🏆 小組/個人</button>
-        <button class="subtab-btn" id="subbtn-workflow" onclick="switchWarSub('workflow')">🔄 全案進度</button>
+        <button class="subtab-btn" id="subbtn-workflow" onclick="switchWarSub('workflow')">🔄 全案/簽約</button>
         <button class="subtab-btn" id="subbtn-risk" onclick="switchWarSub('risk')">🎯 窗口/風控</button>
       </div>
       <!-- ===== 子頁籤 1：財務損益與在途現金流 ===== -->
@@ -458,8 +511,23 @@
           <div id="warRefLeaderboard"></div>
         </div>
       </div>
-      <!-- ===== 子頁籤 3：全案件工作流透視＆7 節點轉換漏斗 ===== -->
+      <!-- ===== 子頁籤 3：全案件工作流透視、轉換漏斗 ＆ 總管私密簽約調閱中心 ===== -->
       <div id="warSub-workflow" class="war-subpane">
+        <!-- V8.0 Phase 0 總管私密簽約歸檔調閱中心 -->
+        <div class="card card-navy" id="bossVaultCard">
+          <div class="section-title">
+            <span>🔒 總管私密簽約歸檔調閱中心（零接觸代理串流）</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="badge badge-ok" id="vaultCntBadge">0 份</span>
+              <button type="button" class="btn btn-vault btn-sm" onclick="loadBossVaultContracts(false)">🔄 載入簽約庫</button>
+            </div>
+          </div>
+          <p style="font-size:12.5px;color:#5C4735;margin:-4px 0 10px;">
+            🛡️ 所有客戶電子契約皆鎖死於總管帳號 <code>mazda7772@gmail.com</code> 私密資料夾（零對外公開）；點擊下方按鈕即通過 RBAC 代理串流直接預覽，並同步留痕於表 2。
+          </p>
+          <input type="text" id="vaultSearchInput" placeholder="🔍 搜尋客戶姓名、簽單號、案號或合約名稱..." oninput="renderBossVaultList()" style="margin-bottom:10px;">
+          <div id="bossVaultList"><div style="text-align:center;color:#7A6A5B;font-size:13px;padding:8px;">正在同步私密簽約歸檔清單...</div></div>
+        </div>
         <div class="card">
           <div class="section-title">
             <span>📉 7 大節點逐層轉換漏斗＆平均停留天數</span>
@@ -753,7 +821,7 @@
     <button class="nav-btn" id="nav-ops" onclick="switchTab('ops')"><span class="ico">🚀</span><span>匯入切換</span></button>
   </nav>
   <script>
-    // ==================== V7.3 GitHub Pages ➔ GAS JSON API 橋接中樞 ====================
+    // ==================== V8.0 Phase 0 GitHub Pages ➔ GAS 總管 JSON API 橋接中樞 ====================
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
     function parseUrlParams() {
@@ -827,7 +895,9 @@
       phone: RAW_PARAMS.uid ? '' : (SAVED_SESSION.phone || ''),
       period: String(RAW_PARAMS.period || 'ALL').toUpperCase(),
       data: null,
-      parsedCsvRows: []
+      parsedCsvRows: [],
+      vaultContracts: [],
+      activeVaultBlobUrl: ''
     };
     window.addEventListener('DOMContentLoaded', function() {
       initNotifyCheckboxes();
@@ -842,6 +912,166 @@
         document.getElementById('loginWall').classList.remove('hidden');
       }
     });
+    // ==================== V8.0 Phase 0 總裁全域私密簽約／存封代理串流中心 ====================
+    function base64ToBlob(base64Str, mimeType) {
+      var binStr = atob(base64Str);
+      var len = binStr.length;
+      var bytes = new Uint8Array(len);
+      for (var i = 0; i < len; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    }
+    function closeVaultModal() {
+      document.getElementById('vaultMask').classList.remove('show');
+      document.getElementById('vaultPdfFrame').src = 'about:blank';
+      document.getElementById('vaultPdfFrame').classList.add('hidden');
+      document.getElementById('vaultPreviewImg').src = '';
+      document.getElementById('vaultPreviewImg').classList.add('hidden');
+      if (BOSS.activeVaultBlobUrl) {
+        try { URL.revokeObjectURL(BOSS.activeVaultBlobUrl); } catch (e) {}
+        BOSS.activeVaultBlobUrl = '';
+      }
+    }
+    function showVaultBlobModal(opts) {
+      if (BOSS.activeVaultBlobUrl) {
+        try { URL.revokeObjectURL(BOSS.activeVaultBlobUrl); } catch (e) {}
+      }
+      var blob = base64ToBlob(opts.base64Data, opts.mimeType);
+      var blobUrl = URL.createObjectURL(blob);
+      BOSS.activeVaultBlobUrl = blobUrl;
+      document.getElementById('vaultModalTitle').textContent = opts.title || '📄 私密歸檔預覽';
+      document.getElementById('vaultMetaBar').innerHTML = opts.metaHtml || '🔒 總管零接觸代理串流｜本次調閱已寫入表 2 稽核留痕';
+      var frameEl = document.getElementById('vaultPdfFrame');
+      var imgEl = document.getElementById('vaultPreviewImg');
+      if (opts.isImage) {
+        frameEl.src = 'about:blank';
+        frameEl.classList.add('hidden');
+        imgEl.src = blobUrl;
+        imgEl.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        frameEl.src = blobUrl;
+        frameEl.classList.remove('hidden');
+      }
+      var dlLink = document.getElementById('vaultDownloadLink');
+      dlLink.href = blobUrl;
+      dlLink.setAttribute('download', opts.fileName || '三貸同堂_私密檔案');
+      document.getElementById('vaultOpenNewLink').href = blobUrl;
+      document.getElementById('vaultMask').classList.add('show');
+    }
+    function loadBossVaultContracts(isSilent) {
+      if (!isSilent) setLoading(true, '正在讀取總管私密簽約歸檔清單...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!isSilent) setLoading(false);
+          if (!res || !res.success) {
+            if (!isSilent) showToast((res && res.message) || '讀取私密簽約清單失敗');
+            document.getElementById('bossVaultList').innerHTML = '<div style="text-align:center;color:#9B1C1C;font-size:13px;">' + esc((res && res.message) || '無法讀取簽約清單') + '</div>';
+            return;
+          }
+          BOSS.vaultContracts = res.contracts || [];
+          renderBossVaultList();
+        })
+        .withFailureHandler(function(err) {
+          if (!isSilent) setLoading(false);
+          if (!isSilent) showToast('讀取簽約清單連線異常：' + err.message);
+        })
+        .Vault_apiListCaseContracts({
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          staffCode: BOSS.staffCode
+        });
+    }
+    function renderBossVaultList() {
+      var list = BOSS.vaultContracts || [];
+      var q = (document.getElementById('vaultSearchInput').value || '').trim().toLowerCase();
+      var filtered = list.filter(function(item) {
+        if (!q) return true;
+        var blob = (item.clientName + item.caseId + item.esignId + item.contractName + item.fileName).toLowerCase();
+        return blob.indexOf(q) !== -1;
+      });
+      document.getElementById('vaultCntBadge').textContent = filtered.length + ' 份';
+      var box = document.getElementById('bossVaultList');
+      if (filtered.length === 0) {
+        box.innerHTML = '<div style="text-align:center;color:#7A6A5B;font-size:13px;padding:8px;">尚無符合條件之已簽署電子契約。</div>';
+        return;
+      }
+      box.innerHTML = filtered.slice(0, 30).map(function(item) {
+        return '<div class="list-row">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<b style="color:#3E3024;">' + esc(item.clientName) + '</b>｜' + esc(item.contractName) + ' <span class="badge badge-gold">' + esc(item.version || 'V1.0') + '</span><br>' +
+            '<span style="font-size:12px;color:#7A6A5B;">案號：' + esc(item.caseId) + '｜簽署：' + esc(item.signedAt) + '</span><br>' +
+            '<span style="font-size:11.5px;color:#6E4B23;word-break:break-all;">📁 ' + esc(item.fileName) + '</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-vault btn-sm" ' + (item.hasPdf ? '' : 'disabled') + ' onclick="openBossSecurePdf(\'' + esc(item.caseId) + '\',\'' + esc(item.esignId) + '\')">📄 調閱簽約</button>' +
+        '</div>';
+      }).join('');
+    }
+    function openBossSecurePdf(caseId, esignId) {
+      if (!caseId && !esignId) return showToast('缺少案件或簽單編號');
+      setLoading(true, '正在執行三道 RBAC 權限核驗並代理串流私密簽約 PDF...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          setLoading(false);
+          if (!res || !res.success || !res.base64Data) {
+            showToast((res && res.message) || '查無該案私密簽約 PDF 或權限不足');
+            return;
+          }
+          showVaultBlobModal({
+            isImage: false,
+            base64Data: res.base64Data,
+            mimeType: res.mimeType || 'application/pdf',
+            fileName: res.fileName || ((res.esignId || 'contract') + '.pdf'),
+            title: '📄 ' + (res.contractName || res.fileName || '簽約文件'),
+            metaHtml: '🔒 <b>總管零接觸代理串流</b>（已寫入表 2 調閱留痕）｜客戶：<b>' + esc(res.clientName || '') +
+              '</b>｜簽署時間：' + esc(res.signedAt || '') +
+              (res.hashCode ? ('｜防偽碼：<code>' + esc(String(res.hashCode).substring(0, 16)) + '...</code>') : '')
+          });
+        })
+        .withFailureHandler(function(err) {
+          setLoading(false);
+          showToast('安全代理調閱異常：' + err.message);
+        })
+        .Vault_apiGetSecureContractPdf({
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          staffCode: BOSS.staffCode,
+          caseId: caseId || '',
+          esignId: esignId || ''
+        });
+    }
+    function openBossSecureReceipt(dealNo) {
+      if (!dealNo) return showToast('缺少報件單號');
+      setLoading(true, '正在驗證權限並代理串流私密存封憑證照片...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          setLoading(false);
+          if (!res || !res.success || !res.base64Data) {
+            showToast((res && res.message) || '查無此報件單存封憑證照片');
+            return;
+          }
+          showVaultBlobModal({
+            isImage: true,
+            base64Data: res.base64Data,
+            mimeType: res.mimeType || 'image/jpeg',
+            fileName: res.fileName || (dealNo + '_存封憑證.jpg'),
+            title: '📸 私密存封憑證｜' + dealNo,
+            metaHtml: '🔒 <b>總管私密憑證代理串流</b>（已寫入表 2 調閱留痕）｜報件單號：<b>' + esc(dealNo) + '</b>｜檔名：' + esc(res.fileName || '')
+          });
+        })
+        .withFailureHandler(function(err) {
+          setLoading(false);
+          showToast('代理調閱存封憑證異常：' + err.message);
+        })
+        .Vault_apiGetSecureReceiptImage({
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          staffCode: BOSS.staffCode,
+          dealNo: dealNo
+        });
+    }
     // ==================== 全動線自動引導引擎 ====================
     var GUIDE_HANDLERS = [];
     function openSiblingPage(fileName, extraQuery) {
@@ -934,8 +1164,8 @@
         return;
       }
       box.className = 'smart-banner ok';
-      box.innerHTML = '<div class="smart-banner-txt"><b>✅ 全盤營運正常：</b>無待批紅線與逾時卡關案件，可隨時切換至業務工作台或表單中心。</div>' +
-        '<button class="btn btn-success btn-sm" onclick="openSiblingPage(\'staff.html\',\'tab=my\')">🌊 業務工作台</button>';
+      box.innerHTML = '<div class="smart-banner-txt"><b>✅ 全盤營運正常：</b>無待批紅線與逾時卡關案件，可隨時調閱私密簽約或切換工作台。</div>' +
+        '<button class="btn btn-vault btn-sm" onclick="switchWarSub(\'workflow\');scrollToElementById(\'bossVaultCard\');">🔒 私密簽約庫</button>';
     }
     function saveBossSession(res) {
       try {
@@ -958,6 +1188,7 @@
       BOSS.phone = '';
       BOSS.staffCode = '';
       BOSS.data = null;
+      BOSS.vaultContracts = [];
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('hdrBossShareBtn').classList.add('hidden');
       document.getElementById('hdrBossInfo').textContent = '請輸入授權手機重新驗證';
@@ -1031,10 +1262,18 @@
           }
           BOSS.data = res;
           BOSS.staffCode = res.user.code;
+          var matchedMe = (res.staffList || []).find(function(s) {
+            return String(s['員工代碼'] || '').toUpperCase() === String(res.user.code || '').toUpperCase();
+          });
+          if (matchedMe) {
+            if (!BOSS.lineUid && matchedMe['綁定LINE_UID']) BOSS.lineUid = matchedMe['綁定LINE_UID'];
+            if (!BOSS.phone && matchedMe['手機號碼']) BOSS.phone = matchedMe['手機號碼'];
+          }
           saveBossSession(res);
           document.getElementById('loginWall').classList.add('hidden');
           document.getElementById('mainApp').classList.remove('hidden');
           renderAllBossPanels(res);
+          loadBossVaultContracts(true);
           if (typeof onAfterLoad === 'function') onAfterLoad(res);
         })
         .withFailureHandler(function(err) {
@@ -1263,7 +1502,10 @@
         document.getElementById('commRedlineList').innerHTML = redList.map(function(d) {
           return '<div class="list-row"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.product) + '</b><br>' +
             '<span style="font-size:12.5px;color:#9B1C1C;">費率 ' + esc(d.servicePct) + '%｜實收佣金 ' + fmtMoney(d.netComm) + '</span></div>' +
-            '<button class="btn btn-success btn-sm" onclick="approveRedline(\'' + esc(d.dealNo) + '\')">特批放行</button></div>';
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+              '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(d.dealNo) + '\')">📸 存封</button>' +
+              '<button class="btn btn-success btn-sm" onclick="approveRedline(\'' + esc(d.dealNo) + '\')">特批放行</button>' +
+            '</div></div>';
         }).join('');
       } else { redCard.classList.add('hidden'); }
       var br = res.commissions.bonusRank || [];
@@ -1279,15 +1521,22 @@
         ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無分潤核銷明細</div>'
         : cms.map(function(cm) {
             var isPaid = String(cm['核銷發放狀態'] || '').indexOf('已核發') !== -1;
+            var cmCaseId = cm['案件編號'] || '';
+            var cmDealNo = cm['報件單號'] || '';
             return '<div style="border:1.5px solid #E6D9C8;background:#FFFDF9;border-radius:12px;padding:11px;margin-bottom:9px;font-size:13px;">' +
-              '<div style="display:flex;justify-content:space-between;"><b style="color:#3E3024;">' + esc(cm['客戶姓名']) + '｜母數 ' + fmtMoney(cm['實際總佣收母數']) + '</b>' +
-              '<span class="badge ' + (isPaid ? 'badge-ok' : 'badge-gold') + '">' + esc(cm['核銷發放狀態']) + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between;">' +
+                '<b style="color:#3E3024;">' + esc(cm['客戶姓名']) + '｜母數 ' + fmtMoney(cm['實際總佣收母數']) + '</b>' +
+                '<span class="badge ' + (isPaid ? 'badge-ok' : 'badge-gold') + '">' + esc(cm['核銷發放狀態']) + '</span></div>' +
               '<div style="color:#5C4735;margin-top:5px;line-height:1.65;">' +
                 '引流：' + esc(cm['引流_得獎人與金額']) + '<br>接流：' + esc(cm['接流_得獎人與金額']) + '<br>' +
                 '經辦：' + esc(cm['經辦_得獎人與金額']) + '<br>專案：' + esc(cm['專案_得獎人與金額']) + '<br>' +
                 '主管：' + esc(cm['主管_得獎人與金額']) + '｜加碼：' + esc(cm['動態級距加碼比例']) +
               '</div>' +
-              (!isPaid && u.isBoss ? '<button class="btn btn-success btn-sm" style="margin-top:8px;" onclick="markCommPaid(\'' + esc(cm['算獎單號']) + '\')">✅ 標記已核發並推播通知</button>' : '') +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' +
+                (!isPaid && u.isBoss ? '<button class="btn btn-success btn-sm" onclick="markCommPaid(\'' + esc(cm['算獎單號']) + '\')">✅ 標記已核發並推播通知</button>' : '') +
+                (cmCaseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(cmCaseId) + '\',\'\')">📄 調閱簽約</button>' : '') +
+                (cmDealNo ? '<button type="button" class="btn btn-outline btn-sm" onclick="openBossSecureReceipt(\'' + esc(cmDealNo) + '\')">📸 調閱存封</button>' : '') +
+              '</div>' +
             '</div>';
           }).join('');
       // ===== 6. 八大參數 ＋ 劉總關鍵節點推播開關回填 =====
@@ -1385,11 +1634,11 @@
       }
       box.innerHTML = filtered.slice(0, 60).map(function(c) {
         var stepHtml = ALL_NODES.map(function(nd, idx) {
-          var cls = (c.status === '結案' || idx < c.nodeIdx) ? 'done' : (idx === c.nodeIdx ? 'curr' : '');
+          var cls = (c.status === '結案' || c.status === '已結案' || idx < c.nodeIdx) ? 'done' : (idx === c.nodeIdx ? 'curr' : '');
           var shortLbl = nd === '送件窗口核價' ? '核價' : nd;
           return '<div class="wf-dot ' + cls + '">' + esc(shortLbl) + '</div>';
         }).join('');
-        var stBadge = c.status === '結案' ? 'badge-ok' : (c.status === '撤銷' ? 'badge-red' : (c.status === '補件' ? 'badge-gold' : 'badge-blue'));
+        var stBadge = (c.status === '結案' || c.status === '已結案') ? 'badge-ok' : (c.status === '撤銷' ? 'badge-red' : (c.status === '補件' ? 'badge-gold' : 'badge-blue'));
         return '<div class="wf-card ' + (c.isOverdue ? 'overdue' : '') + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
             '<div><b style="color:#3E3024;">' + esc(c.clientName) + '</b> <span style="font-size:12.5px;color:#7A6A5B;">(' + esc(c.phone || '無電話') + ')</span>' +
@@ -1403,6 +1652,10 @@
             '👨‍💼 經辦：<b>' + esc(c.handlerName) + '</b>｜📣 引流：<b>' + esc(c.refName) + '</b>｜停滯 <b>' + c.stagnantDays + '</b> 天' +
             (c.dealCommission > 0 ? ('｜💰 已完款 <b style="color:#145C41;">' + fmtMoney(c.dealCommission) + '</b>') : '') + '<br>' +
             '📝 ' + esc(c.lastSummary || '尚無回報摘要') + ' <span style="color:#9A8B7C;">(' + esc(String(c.lastUpdate).substring(5, 16)) + ')</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 調閱簽約文件</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=client&caseId=' + encodeURIComponent(c.caseId) + '\')">📋 查看數位表單</button>' +
           '</div>' +
         '</div>';
       }).join('');
