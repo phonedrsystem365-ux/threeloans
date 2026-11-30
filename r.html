@@ -140,46 +140,36 @@
     <img src="../logo.jpg" alt="三貸同堂" class="brand-logo" onerror="this.style.display='none'">
     <div class="brand-title">三貸同堂</div>
     <div id="brandSub" class="brand-sub">正在為您開啟官方 LINE 免費額度初評</div>
-
     <div class="spinner" aria-hidden="true"></div>
     <div id="statusText" class="status-text">系統快速導向中，請稍候...</div>
     <div id="refBadge" class="ref-badge" style="display:none;"></div>
-
     <a id="manualBtn" class="btn-action" href="https://line.me/R/oaMessage/%40threeloans/?%E6%88%91%E8%A6%81%E5%85%8D%E8%B2%BB%E9%A1%8D%E5%BA%A6%E5%88%9D%E8%A9%95">
       立即開啟 LINE 領取初評
     </a>
-
     <p id="tipText" class="tip">
       若未自動跳轉，請點擊上方綠色按鈕；<br>
       進入官方帳號後直接按下「傳送」即可完成歸戶。
     </p>
-
     <div class="footer-note">三貸同堂・全雲端智能管家系統</div>
   </main>
-
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
-
       // 推薦碼相容 ?c= / ?ref= / ?code=
       var rawCode = (params.get('c') || params.get('ref') || params.get('code') || '').trim();
       var safeCode = rawCode.replace(/[^\w\-一-龥]/g, '').slice(0, 32);
-
       // 目標類型：預設 LINE 官方帳號初評；支援 ?t=calc / resume / esign / client
       var targetType = (params.get('t') || params.get('to') || 'line').trim().toLowerCase();
-
       var targetUrl = '';
       var subEl = document.getElementById('brandSub');
       var statusEl = document.getElementById('statusText');
       var btnEl = document.getElementById('manualBtn');
       var tipEl = document.getElementById('tipText');
       var badgeEl = document.getElementById('refBadge');
-
       if (safeCode && badgeEl) {
         badgeEl.textContent = '專屬推薦碼：' + safeCode;
         badgeEl.style.display = 'inline-block';
       }
-
       if (targetType === 'calc' || targetType === 'resume' || targetType === 'esign' || targetType === 'client') {
         var qs = [];
         if (targetType !== 'client') {
@@ -190,7 +180,6 @@
         }
         qs.push('openExternalBrowser=1');
         targetUrl = '../index.html?' + qs.join('&');
-
         if (subEl) subEl.textContent = '正在為您開啟 60 秒免費月付試算與初評';
         if (btnEl) {
           btnEl.textContent = '立即開啟 60 秒免費試算';
@@ -204,23 +193,18 @@
         // 預設指向正式藍盾 @threeloans；測試環境透過 GAS 自動帶 ?oa=@xxxx 切換
         var rawOa = (params.get('oa') || '@threeloans').trim();
         var oaId = rawOa.indexOf('@') === 0 ? rawOa : ('@' + rawOa);
-
         var messageText = safeCode
           ? '我要免費額度初評（專屬推薦碼：' + safeCode + '）'
           : '我要免費額度初評';
-
         targetUrl = 'https://line.me/R/oaMessage/' +
           encodeURIComponent(oaId) + '/?' +
           encodeURIComponent(messageText);
-
         if (btnEl) {
           btnEl.href = targetUrl;
         }
       }
-
       // 毫秒導向目標連結
       window.location.replace(targetUrl);
-
       // 若被 App 內建瀏覽器阻擋自動跳轉，1.8 秒後改顯示手動點擊提示
       window.setTimeout(function () {
         if (statusEl) {
