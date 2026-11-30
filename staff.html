@@ -29,7 +29,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background: var(--bg); color: var(--text-main); line-height: 1.6;
     }
-    /* V7.3 頂部明亮奶茶品牌列 */
+    /* V8.0 頂部明亮奶茶品牌列 */
     .top-header {
       background: linear-gradient(180deg, #FFFFFF 0%, #FAF3E8 100%);
       color: var(--espresso); padding: 13px 16px 14px; border-bottom: 2.5px solid var(--milk-tea);
@@ -55,7 +55,7 @@
       padding: 6px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 800;
       border: 1px solid #05A847; white-space: nowrap; box-shadow: 0 2px 6px rgba(6,199,85,0.28);
     }
-    /* 水位視覺進度條（明亮暖白底高辨識版） */
+    /* 水位視覺進度條 */
     .water-bar-box {
       margin-top: 10px; background: #FFFFFF; border-radius: 12px; padding: 9px 12px;
       border: 1.5px solid var(--border); box-shadow: 0 2px 6px rgba(62,48,36,0.04);
@@ -83,7 +83,6 @@
       background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px;
       box-shadow: 0 4px 16px rgba(62,48,36,0.06); border: 1px solid var(--border);
     }
-    /* 原暗色卡片全面升級為明亮暖奶茶尊榮卡片 */
     .card-navy {
       background: linear-gradient(145deg, #FFFFFF 0%, #F7EDE0 100%);
       color: var(--espresso); border: 1.5px solid var(--milk-tea);
@@ -126,8 +125,12 @@
     .btn-success { background: var(--success); color: #FFFFFF; }
     .btn-danger { background: var(--danger); color: #FFFFFF; }
     .btn-outline { background: #FFFFFF; color: var(--espresso); border: 1.5px solid #CBB69D; }
+    .btn-vault {
+      background: linear-gradient(135deg, #1E5F74 0%, #2C7A94 100%);
+      color: #FFFFFF; box-shadow: 0 3px 10px rgba(30,95,116,0.22);
+    }
     .btn-sm { padding: 8px 12px; font-size: 13.5px; width: auto; border-radius: 9px; white-space: nowrap; }
-    /* 快速一鍵分享橫幅（明亮暖翠奶茶版） */
+    /* 快速一鍵分享橫幅 */
     .quick-share-strip {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: linear-gradient(135deg, #EDF9F3 0%, #E2F5EB 100%);
@@ -245,6 +248,34 @@
     }
     .guide-actions { display: flex; flex-direction: column; gap: 8px; }
     .guide-actions .btn { padding: 12px 14px; font-size: 15px; }
+    /* V8.0 Phase 0 內嵌私密簽約 PDF 代理串流預覽視窗 */
+    .pdf-mask {
+      position: fixed; inset: 0; background: rgba(62,48,36,0.68); z-index: 96;
+      display: none; align-items: center; justify-content: center; padding: 12px;
+      backdrop-filter: blur(3px);
+    }
+    .pdf-mask.show { display: flex; animation: fadeIn 0.18s ease; }
+    .pdf-modal {
+      width: 100%; max-width: 760px; height: 88vh; background: #FFFFFF; border-radius: 18px;
+      border: 2px solid var(--milk-tea); overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 20px 50px rgba(62,48,36,0.32);
+    }
+    .pdf-hdr {
+      background: linear-gradient(135deg, #4A3728 0%, #654E3B 100%);
+      color: #FFF8EE; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .pdf-hdr-title { font-size: 15px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pdf-meta-bar {
+      background: #FDF7EC; border-bottom: 1px solid var(--border); padding: 8px 14px;
+      font-size: 12px; color: #6E4B23; line-height: 1.5;
+    }
+    .pdf-body { flex: 1; background: #F6EFE6; position: relative; overflow: hidden; }
+    .pdf-frame { width: 100%; height: 100%; border: none; background: #FFFFFF; }
+    .pdf-ftr {
+      padding: 12px 14px; background: #FAF7F2; border-top: 1.5px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .pdf-ftr .btn { padding: 10px 12px; font-size: 14px; }
     /* 底部明亮象牙白四分頁導覽列 */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF;
@@ -269,7 +300,7 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast {
-      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 95;
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 98;
       background: var(--espresso); color: #FFF8EE; padding: 12px 18px; border-radius: 12px;
       font-size: 14.5px; font-weight: 700; border: 1.5px solid var(--milk-tea); display: none;
       max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(62,48,36,0.28);
@@ -317,6 +348,23 @@
         <div id="guideExtra" class="guide-extra hidden"></div>
         <div class="guide-next-lbl">👉 系統建議下一步動作：</div>
         <div id="guideActions" class="guide-actions"></div>
+      </div>
+    </div>
+  </div>
+  <!-- V8.0 Phase 0 內嵌私密簽約 PDF 代理串流預覽視窗 -->
+  <div id="pdfMask" class="pdf-mask" onclick="if(event.target===this) closePdfModal();">
+    <div class="pdf-modal">
+      <div class="pdf-hdr">
+        <div class="pdf-hdr-title" id="pdfModalTitle">📄 私密簽約文件安全預覽</div>
+        <button class="guide-close" style="background:rgba(255,255,255,0.18);color:#FFF8EE;" onclick="closePdfModal()" aria-label="關閉">✕</button>
+      </div>
+      <div class="pdf-meta-bar" id="pdfMetaBar">🔒 總管零接觸代理串流｜本次調閱已寫入表 2 稽核留痕</div>
+      <div class="pdf-body">
+        <iframe id="pdfPreviewFrame" class="pdf-frame" title="私密簽約文件預覽"></iframe>
+      </div>
+      <div class="pdf-ftr">
+        <a id="pdfDownloadLink" class="btn btn-success" href="#" download="三貸同堂_簽約文件.pdf">⬇️ 儲存下載 PDF</a>
+        <a id="pdfOpenNewLink" class="btn btn-gold" href="#" target="_blank" rel="noopener">🔗 全螢幕檢視</a>
       </div>
     </div>
   </div>
@@ -467,7 +515,7 @@
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutStaffSession()">🔄 切換登入帳號／清除本機記憶</button>
     </section>
   </main>
-  <!-- ==================== 彈窗 1：7 大節點 × 4 大狀態即時回報 ==================== -->
+  <!-- ==================== 彈窗 1：節點與狀態即時回報 ==================== -->
   <div id="modalReport" class="modal-bg">
     <div class="modal-sheet">
       <div class="section-title">📊 案件節點回報（自動推播主管）</div>
@@ -476,11 +524,11 @@
       <input type="hidden" id="repCaseId">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="form-group">
-          <label>作業節點（7 節點）*</label>
+          <label>作業節點 *</label>
           <select id="repNode"></select>
         </div>
         <div class="form-group">
-          <label>目前狀態（4 狀態）*</label>
+          <label>目前狀態 *</label>
           <select id="repStatus"></select>
         </div>
       </div>
@@ -601,7 +649,7 @@
     <button class="nav-btn" id="nav-team" onclick="switchTab('team')"><span class="ico">👥</span><span>團隊/報表</span></button>
   </nav>
   <script>
-    // ==================== V7.3 GitHub Pages ➔ GAS JSON API 橋接中樞 ====================
+    // ==================== V8.0 Phase 0 GitHub Pages ➔ GAS 總管 JSON API 橋接中樞 ====================
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
     function parseUrlParams() {
@@ -699,7 +747,9 @@
       lineUid: RAW_PARAMS.uid || SAVED_SESSION.lineUid || '',
       staffCode: (RAW_PARAMS.ref || SAVED_SESSION.staffCode || '').toUpperCase(),
       phone: RAW_PARAMS.uid ? '' : (SAVED_SESSION.phone || ''),
-      data: null
+      data: null,
+      activePdfBlobUrl: '',
+      autoOpenedEsign: false
     };
     window.addEventListener('DOMContentLoaded', function() {
       var initTab = String(RAW_PARAMS.tab || '').toLowerCase();
@@ -713,6 +763,65 @@
         document.getElementById('loginWall').classList.remove('hidden');
       }
     });
+    // ==================== V8.0 Phase 0 員工端三道驗證私密簽約 PDF 代理串流 ====================
+    function base64ToBlob(base64Str, mimeType) {
+      var binStr = atob(base64Str);
+      var len = binStr.length;
+      var bytes = new Uint8Array(len);
+      for (var i = 0; i < len; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mimeType || 'application/pdf' });
+    }
+    function closePdfModal() {
+      document.getElementById('pdfMask').classList.remove('show');
+      document.getElementById('pdfPreviewFrame').src = 'about:blank';
+      if (APP.activePdfBlobUrl) {
+        try { URL.revokeObjectURL(APP.activePdfBlobUrl); } catch (e) {}
+        APP.activePdfBlobUrl = '';
+      }
+    }
+    function openStaffSecurePdf(caseId, esignId) {
+      if (!caseId && !esignId) return showToast('缺少案件或簽單編號');
+      setLoading(true, '正在執行三道 RBAC 權限核驗並安全代理串流私密簽約 PDF...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          setLoading(false);
+          if (!res || !res.success || !res.base64Data) {
+            showToast((res && res.message) || '權限不足或查無私密簽約檔案');
+            return;
+          }
+          if (APP.activePdfBlobUrl) {
+            try { URL.revokeObjectURL(APP.activePdfBlobUrl); } catch (e) {}
+          }
+          var blob = base64ToBlob(res.base64Data, res.mimeType || 'application/pdf');
+          var blobUrl = URL.createObjectURL(blob);
+          APP.activePdfBlobUrl = blobUrl;
+          var fileName = res.fileName || ((res.esignId || 'contract') + '.pdf');
+          document.getElementById('pdfModalTitle').textContent = '📄 ' + (res.contractName || fileName);
+          document.getElementById('pdfMetaBar').innerHTML =
+            '🔒 <b>零接觸總管代理串流</b>（已寫入表 2 調閱留痕）｜客戶：<b>' + escHtml(res.clientName || '') +
+            '</b>｜簽署時間：' + escHtml(res.signedAt || '') +
+            (res.hashCode ? ('｜防偽碼：<code>' + escHtml(String(res.hashCode).substring(0, 16)) + '...</code>') : '');
+          document.getElementById('pdfPreviewFrame').src = blobUrl;
+          var dlLink = document.getElementById('pdfDownloadLink');
+          dlLink.href = blobUrl;
+          dlLink.setAttribute('download', fileName);
+          document.getElementById('pdfOpenNewLink').href = blobUrl;
+          document.getElementById('pdfMask').classList.add('show');
+        })
+        .withFailureHandler(function(err) {
+          setLoading(false);
+          showToast('安全代理調閱連線異常：' + err.message);
+        })
+        .Vault_apiGetSecureContractPdf({
+          lineUid: APP.lineUid,
+          phone: APP.phone,
+          staffCode: APP.staffCode,
+          caseId: caseId || '',
+          esignId: esignId || ''
+        });
+    }
     // ==================== 全動線自動引導引擎 ====================
     var GUIDE_HANDLERS = [];
     function showNextStepModal(cfg) {
@@ -878,6 +987,11 @@
           document.getElementById('loginWall').classList.add('hidden');
           document.getElementById('mainApp').classList.remove('hidden');
           renderAllSections();
+          // 若係從 LINE 推播「📄 進入工作台代理調閱簽約 PDF」點擊進入，自動彈出該份私密 PDF 預覽
+          if (!APP.autoOpenedEsign && (RAW_PARAMS.esign || RAW_PARAMS.viewEsign)) {
+            APP.autoOpenedEsign = true;
+            openStaffSecurePdf(RAW_PARAMS.caseId || '', RAW_PARAMS.esign || RAW_PARAMS.viewEsign);
+          }
           if (typeof onAfterLoad === 'function') onAfterLoad(res);
         })
         .withFailureHandler(function(err) {
@@ -978,12 +1092,15 @@
         return;
       }
       box.innerHTML = list.map(function(c) {
-        var statusCls = c.status === '結案' ? 'badge-done' : (c.status === '補件' ? 'badge-warn' : 'badge-node');
+        var statusCls = (c.status === '結案' || c.status === '已結案') ? 'badge-done' : (c.status === '補件' ? 'badge-warn' : 'badge-node');
         var phoneHtml = c.isMasked
           ? '<span class="phone-masked">🔒 ' + escHtml(c.phone) + '</span>'
           : '<a class="phone-link" href="tel:' + escHtml(c.phone) + '">📞 ' + escHtml(c.phone) + '</a>';
         var formClientHref = buildDeptUrl('forms', { tab: 'client', caseId: c.caseId });
         var formDealHref = buildDeptUrl('forms', { tab: 'deal', caseId: c.caseId });
+        var vaultBtnHtml = c.esignNo
+          ? '<button type="button" class="btn btn-vault btn-sm" style="width:100%;grid-column:1 / span 2;" onclick="openStaffSecurePdf(\'' + escHtml(c.caseId) + '\',\'' + escHtml(c.esignNo) + '\')">📄 調閱簽約文件（' + escHtml(c.esignNo) + '）</button>'
+          : '';
         return '<div class="case-card">' +
           '<div class="case-top">' +
             '<div><div class="case-name">' + escHtml(c.clientName) + ' ' + phoneHtml + '</div>' +
@@ -994,13 +1111,14 @@
             '💼 類別：<b>' + escHtml(c.loanType) + '</b>' + (c.amountWan ? ('（需求 ' + escHtml(c.amountWan) + ' 萬）') : '') + '<br>' +
             '📣 引流：' + escHtml(c.referralName) + '｜經辦：<b>' + escHtml(c.handlerLabel) + '</b><br>' +
             '📝 摘要：' + escHtml(c.lastSummary || c.note || '等待聯繫') + '<br>' +
-            '<span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + (c.esignNo ? ('｜✅已簽單:' + escHtml(c.esignNo)) : '') + '</span>' +
+            '<span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + (c.esignNo ? ('｜✅已加密簽單:' + escHtml(c.esignNo)) : '') + '</span>' +
           '</div>' +
           '<div class="case-actions">' +
             '<button class="btn btn-gold btn-sm" style="width:100%;" onclick="openReportModal(\'' + escHtml(c.caseId) + '\')">📊 節點回報</button>' +
             '<a class="btn btn-navy btn-sm" style="width:100%;" href="' + escHtml(formClientHref) + '" target="_blank" rel="noopener">📋 客戶資料表</a>' +
             '<a class="btn btn-success btn-sm" style="width:100%;" href="' + escHtml(formDealHref) + '" target="_blank" rel="noopener">💰 業績報件單</a>' +
             '<button class="btn btn-outline btn-sm" style="width:100%;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">⚠️ 撤銷/轉派</button>' +
+            vaultBtnHtml +
           '</div>' +
         '</div>';
       }).join('');
@@ -1012,7 +1130,11 @@
         box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;font-size:13.5px;">尚無已撤銷或轉派之遮罩紀錄。</div>';
         return;
       }
+      var isBoss = Boolean(APP.data && APP.data.staff && APP.data.staff.isBoss);
       box.innerHTML = list.map(function(c) {
+        var bossVaultBtn = (isBoss && c.esignNo)
+          ? '<div style="margin-top:8px;"><button type="button" class="btn btn-vault btn-sm" style="width:100%;" onclick="openStaffSecurePdf(\'' + escHtml(c.caseId) + '\',\'' + escHtml(c.esignNo) + '\')">📄 總裁全域調閱簽約文件</button></div>'
+          : '';
         return '<div class="case-card masked">' +
           '<div class="case-top">' +
             '<div><div class="case-name">' + escHtml(c.clientName) + ' <span class="phone-masked">🔒 ' + escHtml(c.phone) + '</span></div>' +
@@ -1020,6 +1142,7 @@
             '<span class="badge badge-mask">' + escHtml(c.status) + '</span>' +
           '</div>' +
           '<div class="case-meta" style="color:#8E2424;">📋 案號：' + escHtml(c.caseId) + '｜最新負責：' + escHtml(c.handlerLabel) + '<br>' + escHtml(c.note) + '</div>' +
+          bossVaultBtn +
         '</div>';
       }).join('');
     }
@@ -1202,7 +1325,7 @@
           if (!res || !res.success) return showToast(res ? res.message : '回報失敗');
           var msg = res.message || '進度回報已完成！';
           reloadDashboard(function() {
-            if (node === '對保' || node === '送件窗口核價' || status === '結案') {
+            if (node === '對保' || node === '送件窗口核價' || node === '核准' || node === '撥款' || node === '完成' || status === '結案') {
               var dealActs = [
                 { label: '💰 立即填寫本案《數位化業績報件單》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'deal', caseId: caseId }), '_blank', 'noopener'); } },
                 { label: '📋 檢視／補齊本案《客戶資料表》', btnClass: 'btn-navy', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }
