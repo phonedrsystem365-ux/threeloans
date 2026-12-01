@@ -255,7 +255,7 @@
         <button class="btn btn-navy btn-sm" style="white-space:nowrap;" onclick="openOfflineLeadModal()">＋ 新增客戶</button>
       </div>
       <div class="section-title">
-        <span>🌊 我的活躍水位名單</span>
+        <span>🌊 我的活躍水位名單（V8.0 十節點）</span>
         <button class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 強制刷新</button>
       </div>
       <div id="myActiveList"></div>
@@ -337,7 +337,7 @@
   <!-- 彈窗 1：節點與狀態即時回報 -->
   <div id="modalReport" class="modal-bg" onclick="if(event.target===this) closeModal('modalReport');">
     <div class="modal-sheet">
-      <div class="section-title">📊 案件節點回報（自動推播主管）</div>
+      <div class="section-title">📊 V8.0 十節點進度回報（自動推播主管）</div>
       <div id="repCaseBanner" style="background:#FAF7F2;border:1px solid #E6D9C8;padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:10px;color:#3E3024;"></div>
       <div id="repBossNotifyHint" class="boss-tip-box"></div>
       <input type="hidden" id="repCaseId">
@@ -638,6 +638,7 @@
       var caps = (APP.phase2Meta && APP.phase2Meta.operator && APP.phase2Meta.operator.capabilities) || null;
       if (caps) return caps;
       var st = (APP.data && APP.data.staff) || {};
+      if (st.capabilities) return st.capabilities;
       var isMgr = Boolean(st.isManager || st.isBoss);
       return {
         isBoss: Boolean(st.isBoss),
@@ -1171,7 +1172,7 @@
           blBannerHtml + buildTenStepBar(c.currentNode, c.status) +
           '<div class="case-meta">💼 類別：<b>' + escHtml(c.loanType) + '</b>' + (c.amountWan ? ('（需求 ' + escHtml(c.amountWan) + ' 萬）') : '') + '<br>📣 引流：' + escHtml(c.referralName) + '｜經辦：<b>' + escHtml(c.handlerLabel) + '</b><br>📝 摘要：' + escHtml(c.lastSummary || c.note || '等待聯繫') + '<br><span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + (c.esignNo ? ('｜✅已加密簽單:' + escHtml(c.esignNo)) : '') + '</span></div>' +
           '<div class="case-actions">' +
-            '<button class="btn btn-gold btn-sm" style="width:100%;" onclick="openReportModal(\'' + escHtml(c.caseId) + '\')">📊 節點回報</button>' +
+            '<button class="btn btn-gold btn-sm" style="width:100%;" onclick="openReportModal(\'' + escHtml(c.caseId) + '\')">📊 十節點回報</button>' +
             '<a class="btn btn-navy btn-sm" style="width:100%;" href="' + escHtml(formClientHref) + '" target="_blank" rel="noopener">📋 客戶資料表</a>' +
             '<a class="btn btn-success btn-sm" style="width:100%;" href="' + escHtml(formDealHref) + '" target="_blank" rel="noopener">💰 業績報件單</a>' +
             '<button class="btn btn-outline btn-sm" style="width:100%;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">⚠️ 撤銷/轉派</button>' +
@@ -1333,7 +1334,6 @@
         .withFailureHandler(function(err) { releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); showToast('回報失敗：' + err.message); })
         .Dept04_apiUpdateCaseNode({ staffCode: APP.staffCode, caseId: caseId, node: node, status: status, source: document.getElementById('repSource').value, retrackYm: document.getElementById('repRetrackYm').value.trim(), reportNote: note });
     }
-
     function openCancelModal(caseId) {
       var c = findCaseInApp(caseId); if (!c) return;
       document.getElementById('canCaseId').value = c.caseId;
@@ -1405,7 +1405,7 @@
               var remPending = (fresh && fresh.pendingApprovals) ? fresh.pendingApprovals.length : 0, acts = [];
               if (remPending > 0) acts.push({ label: '🚨 繼續審批下一筆待辦（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
               acts.push({ label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-gold', onClick: function() { switchTab('team'); } });
-              showNextStepModal({ title: '🔄 已核准轉派移交並執行防飛單遮罩', desc: res.message || '轉派移交已完成！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並已推播通知接手同仁。', actions: acts });
+              showNextStepModal({ title: '🔄 已核准轉派移交並執行防飛單遮罩', desc: res.message || '轉派移交已完成！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並已推播通知接手同仁。' + ((res.refillResult && res.refillResult.message) ? ('<br>🌊 ' + escHtml(res.refillResult.message)) : ''), actions: acts });
             }, { silent: false, forceRefresh: true });
           })
           .withFailureHandler(function(err) { releaseActionLock('dispatch_' + caseId, 'btnSubmitDispatch'); setLoading(false); showToast('轉派失敗：' + err.message); })
@@ -1441,7 +1441,7 @@
             var remPending = (fresh && fresh.pendingApprovals) ? fresh.pendingApprovals.length : 0, acts = [];
             if (remPending > 0) acts.push({ label: '🚨 繼續審批下一筆申請（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
             acts.push({ label: '📥 前往「公海派單」補派新單給同仁', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
-            showNextStepModal({ title: '🛡️ 已核准撤銷並完成防飛單遮罩', desc: res.message || '已核准撤銷！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並釋出 1 員水位。', actions: acts });
+            showNextStepModal({ title: '🛡️ 已核准撤銷並完成防飛單遮罩', desc: res.message || '已核准撤銷！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並釋出 1 員水位。' + ((res.refillResult && res.refillResult.message) ? ('<br>🌊 ' + escHtml(res.refillResult.message)) : ''), actions: acts });
           }, { silent: false, forceRefresh: true });
         })
         .withFailureHandler(function(err) { releaseActionLock('approveCancel_' + caseId); setLoading(false); showToast('操作失敗：' + err.message); })

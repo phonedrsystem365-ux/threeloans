@@ -118,6 +118,28 @@
       background: #FFF5F5; border: 2px solid var(--danger); color: #9B1C1C;
       padding: 12px; border-radius: 11px; font-size: 14px; font-weight: 800; margin: 10px 0; display: none;
     }
+    .reject-alert {
+      background: #FFF0F0; border: 2px solid #C53030; color: #9B1C1C;
+      padding: 12px 14px; border-radius: 12px; font-size: 13.5px; margin-bottom: 12px; line-height: 1.6;
+    }
+    .ab-zone {
+      border-radius: 13px; padding: 13px; margin: 12px 0; border: 1.5px solid var(--border);
+    }
+    .ab-zone-a { background: #FFFDF8; border-color: #D4B48C; }
+    .ab-zone-b { background: #F4F8FB; border-color: #B4D2E2; }
+    .ab-zone-hdr {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 15px; font-weight: 900; margin-bottom: 9px;
+    }
+    .b-item-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
+    @media (min-width: 560px) { .b-item-grid { grid-template-columns: 1fr 1fr; } }
+    .b-item-row {
+      display: grid; grid-template-columns: auto 1fr 110px; gap: 6px; align-items: center;
+      background: #FFFFFF; border: 1px solid #D3E3EC; border-radius: 10px; padding: 7px 9px;
+    }
+    .b-item-row label { margin: 0; font-size: 13.5px; color: #1E4E68; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .b-item-row input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: #1E5F74; }
+    .b-item-row input[type="number"] { padding: 7px 8px; font-size: 14.5px; }
     .split-preview-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 11px; font-size: 13px;
     }
@@ -476,6 +498,7 @@
         </div>
         <input type="hidden" id="dfDealNo">
         <input type="hidden" id="dfExistingReceiptUrl">
+        <div id="dfRejectAlertBox" class="reject-alert hidden"></div>
 
         <div class="sub-block-title">一、核准、對保與撥款資訊</div>
         <div class="grid-3">
@@ -510,20 +533,36 @@
           <div class="form-group"><label>二撥日期</label><input type="date" id="dfDisb2"></div>
         </div>
 
-        <div class="sub-block-title">二、佣金收費、服務費率紅線檢核與財務核銷</div>
-        <div class="grid-3">
-          <div class="form-group"><label>前佣金額 (元)</label><input type="number" id="dfFrontComm" value="0" oninput="recalcDealSummary()"></div>
-          <div class="form-group"><label>後佣金額 (元)</label><input type="number" id="dfBackComm" value="0" oninput="recalcDealSummary()"></div>
-          <div class="form-group"><label>服務費率 (%) *</label><input type="number" id="dfServicePct" step="0.5" value="15" oninput="recalcDealSummary()"></div>
+        <div class="sub-block-title">二、V8.0 財務 A／B 區拆帳（A 區算業績獎金 vs. B 區代收不計業績）</div>
+        <div class="ab-zone ab-zone-a">
+          <div class="ab-zone-hdr" style="color:#8A5316;">
+            <span>🅰️ A 區：算業績與六節點獎金（前佣＋後佣－介紹人回佣）</span>
+            <span class="badge badge-ok" id="lblASectionBadge">A 區母數 $0</span>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label>前佣金額 (元)</label><input type="number" id="dfFrontComm" value="0" oninput="recalcDealSummary()"></div>
+            <div class="form-group"><label>後佣金額 (元)</label><input type="number" id="dfBackComm" value="0" oninput="recalcDealSummary()"></div>
+            <div class="form-group"><label>服務費率 (%) *</label><input type="number" id="dfServicePct" step="0.5" value="15" oninput="recalcDealSummary()"></div>
+          </div>
+          <div id="redlineAlertBox" class="redline-alert">
+            🚨 紅線警報：目前服務費率低於公司底線紅線 (<span id="lblRedlinePct">10</span>%)！送出後將同步送交劉總紅線特批。
+          </div>
         </div>
-        <div id="redlineAlertBox" class="redline-alert">
-          🚨 紅線警報：目前服務費率低於公司底線紅線 (<span id="lblRedlinePct">10</span>%)！送出後系統將自動鎖定分潤並即時 LINE 推播送交劉總特批放行。
+        <div class="ab-zone ab-zone-b">
+          <div class="ab-zone-hdr" style="color:#1E5F74;">
+            <span>🅱️ B 區：代收款項（8 項複選填金額・不計業績與分潤）</span>
+            <span class="badge badge-blue" id="lblBSectionBadge">B 區合計 $0</span>
+          </div>
+          <div id="bSectionGrid" class="b-item-grid" style="margin-bottom:10px;"></div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:0;"><label>B 區代收總額（自動加總，元）</label><input type="number" id="dfTotalCollected" value="0" readonly></div>
+            <div class="form-group" style="margin-bottom:0;"><label>A/B 區拆帳補充備註</label><input type="text" id="dfAbSplitMemo" placeholder="選填：如其他代收細目說明"></div>
+          </div>
         </div>
         <div class="grid-2">
-          <div class="form-group"><label>代收總額 (元)</label><input type="number" id="dfTotalCollected" value="0"></div>
-          <div class="form-group"><label>✅ 完款日期（填入後自動拋轉六節點算獎並結案）</label><input type="date" id="dfPaidOffDate"></div>
+          <div class="form-group"><label>✅ 完款日期（填入後推進「完成」並送交會計初審 ➔ 劉總終審）</label><input type="date" id="dfPaidOffDate"></div>
+          <div class="form-group"><label>匯入公司款項明細（末五碼／日期金額）</label><input type="text" id="dfRemitDetail" placeholder="例：12/01 匯入公司戶 $120,000（末五碼 88213）"></div>
         </div>
-        <div class="form-group"><label>匯入公司款項明細（帳號後五碼／匯款日期金額）</label><input type="text" id="dfRemitDetail" placeholder="例：12/01 匯入公司戶 $120,000（末五碼 88213）"></div>
 
         <div class="sub-block-title">三、介紹人回佣細項與私密存封拍照歸檔</div>
         <div class="grid-3">
@@ -550,11 +589,14 @@
           <div class="form-group"><label>👑 總經理（領取總經理節點）</label><select id="dfBindBoss" onchange="recalcDealSummary()"></select></div>
         </div>
         <div class="comm-summary-box">
-          <div style="font-size:13.5px;color:#7A6A5B;font-weight:800;">實際總佣收母數（前佣＋後佣－介紹人回佣）</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（前佣＋後佣－介紹人回佣）</span>
+            <span style="font-size:12.5px;color:#1E5F74;font-weight:800;" id="dfBSectionSummaryTxt">🅱️ B 區代收(不計業績)：NT$ 0</span>
+          </div>
           <div class="comm-big" id="dfNetCommDisplay">NT$ 0</div>
           <div id="dfSplitPreview" class="split-preview-grid"></div>
         </div>
-        <button class="btn btn-gold" id="btnSubmitDeal" onclick="submitDealForm()">🚀 儲存《數位化業績報件單》並結算算獎</button>
+        <button class="btn btn-gold" id="btnSubmitDeal" onclick="submitDealForm()">🚀 儲存《數位化業績報件單》（完款送交會計初審）</button>
       </div>
     </section>
 
@@ -562,9 +604,20 @@
     <!-- 分頁 3：已建檔表單紀錄與劉總紅線特批區                              -->
     <!-- ================================================================ -->
     <section id="tab-list" class="tab-pane">
+      <div id="rejectedDealsSection" class="card hidden" style="border:2px solid #C53030;background:#FFF5F5;">
+        <div class="section-title" style="border-left-color:#C53030;color:#9B1C1C;">↩️ 會計／劉總退件修正待辦（請載入修正重送）</div>
+        <div id="rejectedDealsList"></div>
+      </div>
       <div id="bossRedlineSection" class="card hidden" style="border:2px solid #C53030;background:#FFF5F5;">
         <div class="section-title" style="border-left-color:#C53030;color:#9B1C1C;">🚨 劉總專屬：低於紅線待特批報件單</div>
         <div id="bossRedlineList"></div>
+      </div>
+      <div id="formsErpShortcutCard" class="card hidden" style="border:1.5px solid #1E5F74;background:#F4F8FB;">
+        <div class="section-title" style="border-left-color:#1E5F74;color:#1E5F74;">
+          <span>📥 會計／總裁快捷：ERP 通用 48 欄 CSV 匯出</span>
+          <button type="button" id="btnQuickErpCsv" class="btn btn-vault btn-sm" onclick="quickExportErpCsv()">⬇️ 一鍵匯出 ERP CSV</button>
+        </div>
+        <div style="font-size:12.5px;color:#3E5C6E;">依表 8 標準 48 欄對照表跨表彙整匯出；如需設定日期區間或執行雙審核帳，可點擊前往戰情室。</div>
       </div>
       <div class="card">
         <div class="section-title">💰 近期《數位化業績報件單》紀錄</div>
@@ -699,8 +752,78 @@
       activeVaultBlobUrl: ''
     };
 
+    var B_SECTION_ITEMS = ['對保費', '介紹費', '開辦費', '代書費', '過車費', '預繳', '代收', '其他'];
+    function buildBSectionGrid() {
+      var wrap = document.getElementById('bSectionGrid');
+      if (!wrap) return;
+      wrap.innerHTML = B_SECTION_ITEMS.map(function(label, idx) {
+        return '<div class="b-item-row">' +
+          '<input type="checkbox" id="bchk_' + idx + '" onchange="onBItemToggle(' + idx + ')">' +
+          '<label for="bchk_' + idx + '">' + esc(label) + '</label>' +
+          '<input type="number" id="bamt_' + idx + '" value="0" min="0" placeholder="金額" oninput="onBItemAmountInput(' + idx + ')">' +
+        '</div>';
+      }).join('');
+    }
+    function onBItemToggle(idx) {
+      var chk = document.getElementById('bchk_' + idx), amtEl = document.getElementById('bamt_' + idx);
+      if (chk && !chk.checked && amtEl) amtEl.value = 0;
+      recalcDealSummary();
+    }
+    function onBItemAmountInput(idx) {
+      var chk = document.getElementById('bchk_' + idx), amtEl = document.getElementById('bamt_' + idx);
+      if (chk && amtEl) chk.checked = (Number(amtEl.value || 0) > 0);
+      recalcDealSummary();
+    }
+    function collectBSectionItems() {
+      var items = [], total = 0;
+      B_SECTION_ITEMS.forEach(function(label, idx) {
+        var chk = document.getElementById('bchk_' + idx), amtEl = document.getElementById('bamt_' + idx);
+        var amt = Math.max(0, Math.round(Number((amtEl && amtEl.value) || 0) || 0));
+        if ((chk && chk.checked) || amt > 0) {
+          items.push({ item: label, amount: amt, note: '' });
+          total += amt;
+        }
+      });
+      return { items: items, total: total };
+    }
+    function populateBSectionItems(rawVal) {
+      B_SECTION_ITEMS.forEach(function(_l, idx) {
+        var chk = document.getElementById('bchk_' + idx), amtEl = document.getElementById('bamt_' + idx);
+        if (chk) chk.checked = false;
+        if (amtEl) amtEl.value = 0;
+      });
+      var arr = [];
+      if (Array.isArray(rawVal)) arr = rawVal;
+      else if (typeof rawVal === 'string' && rawVal.trim()) {
+        try { var parsed = JSON.parse(rawVal.trim()); if (Array.isArray(parsed)) arr = parsed; } catch (e) {}
+      }
+      arr.forEach(function(it) {
+        if (!it) return;
+        var idx = B_SECTION_ITEMS.indexOf(String(it.item || it.name || '').trim());
+        if (idx === -1) return;
+        var amt = Math.max(0, Math.round(Number(it.amount || 0) || 0));
+        var chk = document.getElementById('bchk_' + idx), amtEl = document.getElementById('bamt_' + idx);
+        if (chk) chk.checked = (amt > 0);
+        if (amtEl) amtEl.value = amt;
+      });
+    }
+    function quickExportErpCsv() {
+      if (!acquireActionLock('quickErpCsv', 'btnQuickErpCsv')) return;
+      setLoading(true, '正在依表 8 標準 48 欄對照表組裝 ERP CSV...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          releaseActionLock('quickErpCsv', 'btnQuickErpCsv'); setLoading(false);
+          if (!res || !res.success || !res.csvContent) return showToast((res && res.message) || 'ERP CSV 匯出失敗');
+          var blob = new Blob([res.csvContent], { type: 'text/csv;charset=utf-8;' });
+          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = res.fileName || '三貸同堂_ERP48欄匯出.csv'; a.click();
+          showToast(res.message || '✅ ERP CSV 已開始下載！');
+        })
+        .withFailureHandler(function(err) { releaseActionLock('quickErpCsv', 'btnQuickErpCsv'); setLoading(false); showToast('匯出異常：' + err.message); })
+        .Phase3_apiExportErpCsv({ operatorCode: STATE.staffCode, lineUid: STATE.lineUid, phone: STATE.phone, scope: 'ALL', excludeBlacklistAndDead: true });
+    }
     window.addEventListener('DOMContentLoaded', function() {
       buildDynamicDebtTables();
+      buildBSectionGrid();
       if (STATE.tabParam === 'deal') switchTab('deal');
       else if (STATE.tabParam === 'list') switchTab('list');
       if (STATE.lineUid || STATE.phone) {
@@ -893,52 +1016,64 @@
     function renderFormsSmartBanner() {
       var box = document.getElementById('formsSmartBanner');
       if (!box || !STATE.data) return;
+      var rejectedList = STATE.data.rejectedDeals || [];
+      if (rejectedList.length > 0 && STATE.activeTab !== 'list') {
+        box.className = 'smart-banner danger';
+        box.innerHTML = '<div class="smart-banner-txt"><b>↩️ 會計／總裁退件待修正：</b>有 <b>' + rejectedList.length + ' 筆</b>報件單遭退件，請儘速載入修正重送。</div>' +
+          '<button class="btn btn-danger btn-sm" onclick="switchTab('list')">👉 查看退件</button>';
+        return;
+      }
       var pending = STATE.data.pendingRedlineDeals || [];
       if (STATE.data.staff && STATE.data.staff.isBoss && pending.length > 0 && STATE.activeTab !== 'list') {
         box.className = 'smart-banner danger';
         box.innerHTML = '<div class="smart-banner-txt"><b>🚨 待辦提醒：</b>目前有 <b>' + pending.length + ' 筆</b>低於紅線費率報件單等待您特批放行。</div>' +
-          '<button class="btn btn-danger btn-sm" onclick="switchTab(\'list\')">👉 前往特批</button>';
+          '<button class="btn btn-danger btn-sm" onclick="switchTab('list')">👉 前往特批</button>';
         return;
       }
       var caseId = document.getElementById('globalCaseSelect').value;
       if (!caseId) {
         box.className = 'smart-banner';
         box.innerHTML = '<div class="smart-banner-txt"><b>💡 下一步提示：</b>建議先從上方「🔗 關聯水庫案件」選取客戶（自動帶入並鎖定引流人），或直接填表新建案件。</div>' +
-          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage(\'staff.html\',\'tab=my\')">🌊 回工作台</button>';
+          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage('staff.html','tab=my')">🌊 回工作台</button>';
         return;
       }
-      var cf = STATE.currentClientForm;
-      var df = STATE.currentDealForm;
+      var cf = STATE.currentClientForm, df = STATE.currentDealForm;
       if (!cf && !df) {
         box.className = 'smart-banner';
-        box.innerHTML = '<div class="smart-banner-txt"><b>📋 案件進度：</b>已帶入案件 <b>' + esc(caseId) + '</b>，尚未建立初審資料表，請先填寫並儲存《客戶資料表》。</div>' +
-          (STATE.activeTab !== 'client' ? '<button class="btn btn-gold btn-sm" onclick="switchTab(\'client\')">👉 填客戶表</button>' : '');
+        box.innerHTML = '<div class="smart-banner-txt"><b>📋 案件進度：</b>已帶入案件 <b>' + esc(caseId) + '</b>，請先填寫並儲存《客戶資料表》。</div>' +
+          (STATE.activeTab !== 'client' ? '<button class="btn btn-gold btn-sm" onclick="switchTab('client')">👉 填客戶表</button>' : '');
         return;
       }
       if (cf && !df) {
         box.className = 'smart-banner ok';
-        box.innerHTML = '<div class="smart-banner-txt"><b>✅ 初審已完成：</b>《客戶資料表》已建檔（' + esc(cf['客戶資料表單號']) + '），核准／對保後即可切換填寫《業績報件單》。</div>' +
-          (STATE.activeTab !== 'deal' ? '<button class="btn btn-gold btn-sm" onclick="switchTab(\'deal\')">💰 填報件單</button>' : '');
+        box.innerHTML = '<div class="smart-banner-txt"><b>✅ 初審已完成：</b>《客戶資料表》已建檔（' + esc(cf['客戶資料表單號']) + '），核准／對保後即可填寫《業績報件單》。</div>' +
+          (STATE.activeTab !== 'deal' ? '<button class="btn btn-gold btn-sm" onclick="switchTab('deal')">💰 填報件單</button>' : '');
         return;
       }
       if (df) {
-        var isRed = String(df['紅線特批狀態'] || '') === '待劉總特批';
-        var hasPaid = Boolean(String(df['完款日期'] || '').trim());
-        if (isRed) {
+        var accSt = String(df['會計初審狀態'] || ''), bossSt = String(df['劉總終審狀態'] || ''), commSt = String(df['算獎拋轉狀態'] || '');
+        if (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1) {
           box.className = 'smart-banner danger';
-          box.innerHTML = '<div class="smart-banner-txt"><b>🚨 特批審核中：</b>本案報件單（' + esc(df['報件單號']) + '）低於費率紅線，等待劉總特批放行（無須重複送單）。</div>' +
-            (STATE.data.staff.isBoss ? '<button class="btn btn-danger btn-sm" onclick="switchTab(\'list\')">👉 立即特批</button>' : '<button class="btn btn-outline btn-sm" onclick="switchTab(\'list\')">查看狀態</button>');
+          box.innerHTML = '<div class="smart-banner-txt"><b>↩️ 本案報件遭退件修正：</b>' + esc(df['會計退件原因'] || '請核對 A/B 區拆帳與存封憑證後重新送審') + '</div>' +
+            '<button class="btn btn-danger btn-sm" onclick="switchTab('deal')">✏️ 立即修正</button>';
           return;
         }
-        if (!hasPaid) {
+        if (commSt.indexOf('已拋轉算獎') !== -1 || bossSt.indexOf('已核准') !== -1) {
+          box.className = 'smart-banner ok';
+          box.innerHTML = '<div class="smart-banner-txt"><b>🎉 本案已完成雙審結案：</b>報件單（' + esc(df['報件單號']) + '）已由劉總終審核准算獎並釋出水位！</div>' +
+            '<button class="btn btn-success btn-sm" onclick="openSiblingPage('staff.html','tab=pool')">🌊 回公海</button>';
+          return;
+        }
+        if (accSt === '待會計初審' || bossSt === '待劉總最終核准') {
+          var stLabel = (bossSt === '待劉總最終核准') ? '會計已初審通過，等待劉總最終核准算獎' : '完款報件已送出，等待會計初審核帳';
           box.className = 'smart-banner warn';
-          box.innerHTML = '<div class="smart-banner-txt"><b>⏳ 報件在途追蹤中：</b>尚未填入「完款日期」。待客戶款項入帳後補填完款日期，即自動結案並拋轉算獎。</div>' +
-            '<button class="btn btn-gold btn-sm" onclick="switchTab(\'deal\');focusFieldById(\'dfPaidOffDate\');">👉 補填完款</button>';
+          box.innerHTML = '<div class="smart-banner-txt"><b>🧾 財務雙審審核中：</b>' + stLabel + '（無須重複送單）。</div>' +
+            '<button class="btn btn-outline btn-sm" onclick="switchTab('list')">查看進度</button>';
           return;
         }
-        box.className = 'smart-banner ok';
-        box.innerHTML = '<div class="smart-banner-txt"><b>🎉 本案已完款結案：</b>報件單（' + esc(df['報件單號']) + '）已結案並拋轉六節點算獎，水位已釋出！</div>' +
-          '<button class="btn btn-success btn-sm" onclick="openSiblingPage(\'staff.html\',\'tab=pool\')">🌊 領新單</button>';
+        box.className = 'smart-banner warn';
+        box.innerHTML = '<div class="smart-banner-txt"><b>⏳ 報件在途追蹤中：</b>尚未填入「完款日期」。款項入帳後補填完款日期，即自動送交會計初審 ➔ 劉總終審。</div>' +
+          '<button class="btn btn-gold btn-sm" onclick="switchTab('deal');focusFieldById('dfPaidOffDate');">👉 補填完款</button>';
       }
     }
 
@@ -1328,11 +1463,24 @@
       STATE.compressedReceiptBase64 = '';
       document.getElementById('receiptPreviewImg').style.display = 'none';
       document.getElementById('existingReceiptLinkWrap').innerHTML = '';
+      var rejBox = document.getElementById('dfRejectAlertBox');
+      if (rejBox) { rejBox.classList.add('hidden'); rejBox.innerHTML = ''; }
       if (!d) {
         document.getElementById('dfDealNo').value = '';
         document.getElementById('dfNoBadge').textContent = '新報件';
+        populateBSectionItems([]);
+        if (document.getElementById('dfAbSplitMemo')) document.getElementById('dfAbSplitMemo').value = '';
         return;
       }
+      var accSt = String(d['會計初審狀態'] || ''), bossSt = String(d['劉總終審狀態'] || '');
+      if (rejBox && (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1)) {
+        rejBox.innerHTML = '<b>↩️ 【' + esc(bossSt.indexOf('退件') !== -1 ? bossSt : accSt) + '】請修正後重新送審：</b><br>📝 退件原因：' +
+          esc(d['會計退件原因'] || d['劉總終審備註'] || '請核對 A/B 區拆帳金額與憑證') +
+          (d['會計初審人員'] ? ('<br><span style="font-size:12px;">審核人員：' + esc(d['會計初審人員']) + '｜' + esc(d['會計初審時間'] || '') + '</span>') : '');
+        rejBox.classList.remove('hidden');
+      }
+      populateBSectionItems(d['B區_代收款明細_JSON']);
+      if (document.getElementById('dfAbSplitMemo')) document.getElementById('dfAbSplitMemo').value = d['AB區_拆帳備註'] || '';
       var dealNo = d['報件單號'] || '';
       document.getElementById('dfDealNo').value = dealNo;
       document.getElementById('dfNoBadge').textContent = dealNo;
@@ -1421,6 +1569,12 @@
       var pct = Number(document.getElementById('dfServicePct').value || 0);
       var redline = Number(STATE.data.config.redlinePct || 10);
       var net = Math.max(0, Math.round(front + back - intro));
+      var bData = collectBSectionItems();
+      document.getElementById('dfTotalCollected').value = bData.total;
+      var aBadge = document.getElementById('lblASectionBadge'), bBadge = document.getElementById('lblBSectionBadge'), bSumTxt = document.getElementById('dfBSectionSummaryTxt');
+      if (aBadge) aBadge.textContent = 'A 區母數 $' + net.toLocaleString();
+      if (bBadge) bBadge.textContent = 'B 區合計 $' + bData.total.toLocaleString();
+      if (bSumTxt) bSumTxt.textContent = '🅱️ B 區代收(不計業績)：NT$ ' + bData.total.toLocaleString();
       document.getElementById('dfNetCommDisplay').textContent = 'NT$ ' + net.toLocaleString();
 
       var alertBox = document.getElementById('redlineAlertBox');
@@ -1574,8 +1728,9 @@
       var paidOffDate = document.getElementById('dfPaidOffDate').value.trim();
       var hadPhoto = Boolean(STATE.compressedReceiptBase64);
       var isBelowRedline = (pct > 0 && pct < redline);
+      var bData = collectBSectionItems();
 
-      setLoading(true, '正在加密歸檔存封憑證、檢核紅線與結算六節點分潤...');
+      setLoading(true, '正在寫入 A/B 區拆帳、加密存封憑證與送審狀態...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('submitDealForm', 'btnSubmitDeal');
@@ -1583,49 +1738,38 @@
           if (!res || !res.success) return showToast(res ? res.message : '報件失敗');
           if (res.caseId) STATE.caseIdParam = res.caseId;
           var savedMsg = res.message || '《數位化業績報件單》已儲存完成！';
+          var caps = (STATE.data && STATE.data.staff && STATE.data.staff.capabilities) || {};
           var isBoss = Boolean(STATE.data && STATE.data.staff && STATE.data.staff.isBoss);
+          var canAudit = Boolean(isBoss || caps.canAuditAccounting);
           initWorkspace(function() {
-            if (isBelowRedline) {
-              var redActions = [];
-              if (isBoss) {
-                redActions.push({ label: '🚨 前往「歷史/特批」立即放行', btnClass: 'btn-danger', onClick: function() { switchTab('list'); } });
-              } else {
-                redActions.push({ label: '🗂️ 檢視報件審核狀態', btnClass: 'btn-gold', onClick: function() { switchTab('list'); } });
+            if (paidOffDate) {
+              var auditActions = [];
+              if (canAudit) {
+                auditActions.push({ label: '🧾 前往戰情室執行「會計初審／劉總終審」', btnClass: 'btn-gold', onClick: function() { openSiblingPage('boss.html', 'tab=comm'); } });
               }
-              redActions.push({ label: '🌊 返回業務工作台處理其他案件', btnClass: 'btn-navy', onClick: function() { openSiblingPage('staff.html', 'tab=my'); } });
+              auditActions.push({ label: '🗂️ 檢視報件與雙審狀態', btnClass: 'btn-navy', onClick: function() { switchTab('list'); } });
+              auditActions.push({ label: '🌊 返回業務工作台', btnClass: 'btn-outline', onClick: function() { openSiblingPage('staff.html', 'tab=my'); } });
               showNextStepModal({
-                title: '🚨 報件已送出・待劉總紅線特批',
+                title: '🧾 完款報件已送交會計初審',
                 desc: savedMsg,
-                extraTone: 'danger',
-                extraHtml: '因服務費率（<b>' + esc(pct) + '%</b>）低於公司底線（<b>' + esc(redline) + '%</b>），系統已鎖定分潤並即時推播通知劉總，<b>請靜待審核、無須重複送單</b>。' +
+                extraTone: isBelowRedline ? 'danger' : 'ok',
+                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b><br>' +
+                           '🅱️ B 區代收(不計業績)：<b>NT$ ' + Number(res.bSectionTotal || 0).toLocaleString() + '</b><br>' +
+                           '📌 審核流程：<b>經辦送件（節點 9 完成）➔ 會計初審 ➔ 劉總終審算獎並結案釋出水位</b>。' +
+                           (isBelowRedline ? '<br>🚨 提醒：費率低於紅線 (' + esc(redline) + '%)，已同步知會劉總特批。' : '') +
                            (hadPhoto ? '<br>🔒 存封照片已加密鎖死歸檔至總管私密憑證庫。' : ''),
-                actions: redActions
-              });
-            } else if (paidOffDate) {
-              var closedActions = [
-                { label: '🌊 返回業務工作台（水位已釋出・領新單）', btnClass: 'btn-gold', onClick: function() { openSiblingPage('staff.html', 'tab=pool'); } }
-              ];
-              if (isBoss) {
-                closedActions.push({ label: '👑 前往總裁戰情室核對／核發獎金', btnClass: 'btn-success', onClick: function() { openSiblingPage('boss.html', 'tab=comm'); } });
-              }
-              closedActions.push({ label: '🗂️ 檢視本次報件與存封紀錄', btnClass: 'btn-navy', onClick: function() { switchTab('list'); } });
-              showNextStepModal({
-                title: '🎉 完款結案成功！已拋轉六節點算獎',
-                desc: savedMsg,
-                extraTone: 'ok',
-                extraHtml: '✅ 本案已自動結案並釋出 <b>1 員活躍水位</b>，六節點分潤（引流／接流／經辦／單位主管／部門主管／總經理）已寫入算獎表。' +
-                           (hadPhoto ? '<br>🔒 存封憑證照片已加密鎖死歸檔至總管私密憑證庫。' : ''),
-                actions: closedActions
+                actions: auditActions
               });
             } else {
               showNextStepModal({
-                title: '✅ 業績報件進度已儲存（在途追蹤中）',
+                title: isBelowRedline ? '🚨 在途報件已存檔・待劉總紅線特批' : '✅ 業績報件進度已儲存（在途追蹤中）',
                 desc: savedMsg,
-                extraTone: 'gold',
-                extraHtml: '💡 本案已列入總裁戰情室「在途現金流」。待客戶款項匯入後，請再回到本單補填<b>「✅ 完款日期」</b>與<b>「匯入明細」</b>，系統即自動結案並結算六節點分潤！' +
+                extraTone: isBelowRedline ? 'danger' : 'gold',
+                extraHtml: '🅰️ A 區預估母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b>｜🅱️ B 區代收：<b>NT$ ' + Number(res.bSectionTotal || 0).toLocaleString() + '</b><br>' +
+                           '💡 款項入帳後請再補填<b>「✅ 完款日期」</b>送交會計初審 ➔ 劉總終審算獎！' +
                            (hadPhoto ? '<br>🔒 存封憑證照片已加密鎖死歸檔至總管私密憑證庫。' : ''),
                 actions: [
-                  { label: '🌊 返回業務工作台更新節點進度', btnClass: 'btn-gold', onClick: function() { openSiblingPage('staff.html', 'tab=my'); } },
+                  { label: '🌊 返回業務工作台更新十節點進度', btnClass: 'btn-gold', onClick: function() { openSiblingPage('staff.html', 'tab=my'); } },
                   { label: '🗂️ 檢視近期報件紀錄', btnClass: 'btn-navy', onClick: function() { switchTab('list'); } }
                 ]
               });
@@ -1659,7 +1803,9 @@
           frontComm: document.getElementById('dfFrontComm').value,
           backComm: document.getElementById('dfBackComm').value,
           serviceFeePct: document.getElementById('dfServicePct').value,
-          totalCollected: document.getElementById('dfTotalCollected').value,
+          totalCollected: bData.total,
+          bSectionItems: bData.items,
+          abSplitMemo: document.getElementById('dfAbSplitMemo') ? document.getElementById('dfAbSplitMemo').value.trim() : '',
           remittanceDetail: document.getElementById('dfRemitDetail').value,
           paidOffDate: paidOffDate,
           introducerName: document.getElementById('dfIntroName').value,
@@ -1677,6 +1823,27 @@
     }
 
     function renderRecordsTab(res) {
+      var caps = (res.staff && res.staff.capabilities) || {};
+      var erpCard = document.getElementById('formsErpShortcutCard');
+      if (erpCard) erpCard.classList.toggle('hidden', !(res.staff.isBoss || caps.canAuditAccounting));
+
+      var rejSec = document.getElementById('rejectedDealsSection');
+      var rejected = res.rejectedDeals || [];
+      if (rejSec && rejected.length > 0) {
+        rejSec.classList.remove('hidden');
+        document.getElementById('rejectedDealsList').innerHTML = rejected.map(function(d) {
+          var cid = d['案件編號'] || '';
+          return '<div class="record-item" style="border-color:#C53030;background:#FFFFFF;">' +
+            '<b style="color:#9B1C1C;">↩️ ' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><br>' +
+            '<span style="font-size:13px;color:#9B1C1C;">退件原因：<b>' + esc(d['會計退件原因'] || d['劉總終審備註'] || '請修正金額或憑證') + '</b></span><br>' +
+            '<span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d['報件單號']) + '｜會計：' + esc(d['會計初審人員'] || '-') + '</span>' +
+            (cid ? '<div style="margin-top:8px;"><button class="btn btn-danger btn-sm" style="width:100%;" onclick="loadCaseToTab(\'' + esc(cid) + '\',\'deal\')">✏️ 立即載入報件單修正重送</button></div>' : '') +
+          '</div>';
+        }).join('');
+      } else if (rejSec) {
+        rejSec.classList.add('hidden');
+      }
+
       var redSec = document.getElementById('bossRedlineSection');
       var pending = res.pendingRedlineDeals || [];
       if (res.staff.isBoss && pending.length > 0) {
@@ -1684,7 +1851,7 @@
         document.getElementById('bossRedlineList').innerHTML = pending.map(function(d) {
           return '<div class="record-item" style="border-color:#C53030;background:#FFFFFF;">' +
             '<b style="color:#3E3024;">' + esc(d['客戶姓名']) + '</b>（' + esc(d['產品專案名稱']) + '）<br>' +
-            '<span style="font-size:13px;color:#9B1C1C;">費率：<b>' + esc(d['服務費率百分比']) + '%</b>｜實收佣金：$' + Number(d['實際總佣收母數'] || 0).toLocaleString() + '｜報件號：' + esc(d['報件單號']) + '</span>' +
+            '<span style="font-size:13px;color:#9B1C1C;">費率：<b>' + esc(d['服務費率百分比']) + '%</b>｜A 區母數：$' + Number(d['A區_業績計算母數'] || d['實際總佣收母數'] || 0).toLocaleString() + '｜報件號：' + esc(d['報件單號']) + '</span>' +
             '<div class="grid-2" style="margin-top:8px;">' +
             '<button class="btn btn-success btn-sm" style="width:100%;" onclick="bossApproveRedline(\'' + esc(d['報件單號']) + '\',\'APPROVE\')">✅ 劉總特批放行</button>' +
             '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="bossApproveRedline(\'' + esc(d['報件單號']) + '\',\'REJECT\')">❌ 駁回調整</button>' +
@@ -1698,14 +1865,20 @@
       document.getElementById('dealRecordsList').innerHTML = deals.length === 0
         ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無業績報件紀錄</div>'
         : deals.map(function(d) {
-            var isRed = String(d['紅線特批狀態']) === '待劉總特批';
-            var dealNo = d['報件單號'] || '';
-            var caseId = d['案件編號'] || '';
-            var hasReceipt = Boolean(d['存封拍照雲端連結']);
+            var dealNo = d['報件單號'] || '', caseId = d['案件編號'] || '', hasReceipt = Boolean(d['存封拍照雲端連結']);
+            var aBase = Number(d['A區_業績計算母數'] || d['實際總佣收母數'] || 0);
+            var bTot = Number(d['B區_代收款總額'] || 0);
+            var accSt = String(d['會計初審狀態'] || '無須審核(在途)');
+            var bossSt = String(d['劉總終審狀態'] || '');
+            var isRej = (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1);
+            var isDone = (bossSt.indexOf('已核准') !== -1 || String(d['算獎拋轉狀態'] || '').indexOf('已拋轉算獎') !== -1);
+            var badgeCls = isRej ? 'badge-red' : (isDone ? 'badge-ok' : 'badge-blue');
+            var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
-              '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + (isRed ? 'badge-red' : 'badge-ok') + '">' + esc(d['紅線特批狀態']) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜實收佣金 <b style="color:#9A5B1F;">$' + Number(d['實際總佣收母數'] || 0).toLocaleString() + '</b><br>' +
-              '算獎狀態：' + esc(d['算獎拋轉狀態']) + '</div>' +
+              '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b><br>' +
+              '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
+              (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
               '<div class="rec-btn-row">' +
                 (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">✏️ 載入編輯</button>' : '') +
                 (hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureReceipt(\'' + esc(dealNo) + '\')">📸 調閱存封</button>' : '') +
