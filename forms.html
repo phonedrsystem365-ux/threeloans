@@ -1020,34 +1020,34 @@
       if (rejectedList.length > 0 && STATE.activeTab !== 'list') {
         box.className = 'smart-banner danger';
         box.innerHTML = '<div class="smart-banner-txt"><b>↩️ 會計／總裁退件待修正：</b>有 <b>' + rejectedList.length + ' 筆</b>報件單遭退件，請儘速載入修正重送。</div>' +
-          '<button class="btn btn-danger btn-sm" onclick="switchTab('list')">👉 查看退件</button>';
+          '<button class="btn btn-danger btn-sm" onclick="switchTab(\'list\')">👉 查看退件</button>';
         return;
       }
       var pending = STATE.data.pendingRedlineDeals || [];
       if (STATE.data.staff && STATE.data.staff.isBoss && pending.length > 0 && STATE.activeTab !== 'list') {
         box.className = 'smart-banner danger';
         box.innerHTML = '<div class="smart-banner-txt"><b>🚨 待辦提醒：</b>目前有 <b>' + pending.length + ' 筆</b>低於紅線費率報件單等待您特批放行。</div>' +
-          '<button class="btn btn-danger btn-sm" onclick="switchTab('list')">👉 前往特批</button>';
+          '<button class="btn btn-danger btn-sm" onclick="switchTab(\'list\')">👉 前往特批</button>';
         return;
       }
       var caseId = document.getElementById('globalCaseSelect').value;
       if (!caseId) {
         box.className = 'smart-banner';
         box.innerHTML = '<div class="smart-banner-txt"><b>💡 下一步提示：</b>建議先從上方「🔗 關聯水庫案件」選取客戶（自動帶入並鎖定引流人），或直接填表新建案件。</div>' +
-          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage('staff.html','tab=my')">🌊 回工作台</button>';
+          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage(\'staff.html\',\'tab=my\')">🌊 回工作台</button>';
         return;
       }
       var cf = STATE.currentClientForm, df = STATE.currentDealForm;
       if (!cf && !df) {
         box.className = 'smart-banner';
         box.innerHTML = '<div class="smart-banner-txt"><b>📋 案件進度：</b>已帶入案件 <b>' + esc(caseId) + '</b>，請先填寫並儲存《客戶資料表》。</div>' +
-          (STATE.activeTab !== 'client' ? '<button class="btn btn-gold btn-sm" onclick="switchTab('client')">👉 填客戶表</button>' : '');
+          (STATE.activeTab !== 'client' ? '<button class="btn btn-gold btn-sm" onclick="switchTab(\'client\')">👉 填客戶表</button>' : '');
         return;
       }
       if (cf && !df) {
         box.className = 'smart-banner ok';
         box.innerHTML = '<div class="smart-banner-txt"><b>✅ 初審已完成：</b>《客戶資料表》已建檔（' + esc(cf['客戶資料表單號']) + '），核准／對保後即可填寫《業績報件單》。</div>' +
-          (STATE.activeTab !== 'deal' ? '<button class="btn btn-gold btn-sm" onclick="switchTab('deal')">💰 填報件單</button>' : '');
+          (STATE.activeTab !== 'deal' ? '<button class="btn btn-gold btn-sm" onclick="switchTab(\'deal\')">💰 填報件單</button>' : '');
         return;
       }
       if (df) {
@@ -1055,25 +1055,25 @@
         if (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1) {
           box.className = 'smart-banner danger';
           box.innerHTML = '<div class="smart-banner-txt"><b>↩️ 本案報件遭退件修正：</b>' + esc(df['會計退件原因'] || '請核對 A/B 區拆帳與存封憑證後重新送審') + '</div>' +
-            '<button class="btn btn-danger btn-sm" onclick="switchTab('deal')">✏️ 立即修正</button>';
+            '<button class="btn btn-danger btn-sm" onclick="switchTab(\'deal\')">✏️ 立即修正</button>';
           return;
         }
         if (commSt.indexOf('已拋轉算獎') !== -1 || bossSt.indexOf('已核准') !== -1) {
           box.className = 'smart-banner ok';
           box.innerHTML = '<div class="smart-banner-txt"><b>🎉 本案已完成雙審結案：</b>報件單（' + esc(df['報件單號']) + '）已由劉總終審核准算獎並釋出水位！</div>' +
-            '<button class="btn btn-success btn-sm" onclick="openSiblingPage('staff.html','tab=pool')">🌊 回公海</button>';
+            '<button class="btn btn-success btn-sm" onclick="openSiblingPage(\'staff.html\',\'tab=pool\')">🌊 回公海</button>';
           return;
         }
         if (accSt === '待會計初審' || bossSt === '待劉總最終核准') {
           var stLabel = (bossSt === '待劉總最終核准') ? '會計已初審通過，等待劉總最終核准算獎' : '完款報件已送出，等待會計初審核帳';
           box.className = 'smart-banner warn';
           box.innerHTML = '<div class="smart-banner-txt"><b>🧾 財務雙審審核中：</b>' + stLabel + '（無須重複送單）。</div>' +
-            '<button class="btn btn-outline btn-sm" onclick="switchTab('list')">查看進度</button>';
+            '<button class="btn btn-outline btn-sm" onclick="switchTab(\'list\')">查看進度</button>';
           return;
         }
         box.className = 'smart-banner warn';
         box.innerHTML = '<div class="smart-banner-txt"><b>⏳ 報件在途追蹤中：</b>尚未填入「完款日期」。款項入帳後補填完款日期，即自動送交會計初審 ➔ 劉總終審。</div>' +
-          '<button class="btn btn-gold btn-sm" onclick="switchTab('deal');focusFieldById('dfPaidOffDate');">👉 補填完款</button>';
+          '<button class="btn btn-gold btn-sm" onclick="switchTab(\'deal\');focusFieldById(\'dfPaidOffDate\');">👉 補填完款</button>';
       }
     }
 
@@ -1950,3 +1950,5 @@
   </script>
 </body>
 </html>
+
+
