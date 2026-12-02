@@ -1173,12 +1173,12 @@
       var unboundStaff = (res.staffList || []).filter(function(s) { return s['在職狀態'] === '在職' && !String(s['綁定LINE_UID'] || '').trim(); });
       if (u.isBoss && pBossCnt > 0) {
         box.className = 'smart-banner danger';
-        box.innerHTML = '<div class="smart-banner-txt"><b>👑 劉總終審待辦：</b>有 <b>' + pBossCnt + ' 筆</b>會計已初審通過之完款報件，待您最終核准算獎結案！</div><button class="btn btn-gold btn-sm" onclick="switchTab('comm');scrollToElementById('commBossFinalCard');">👉 立即終審</button>';
+        box.innerHTML = '<div class="smart-banner-txt"><b>👑 劉總終審待辦：</b>有 <b>' + pBossCnt + ' 筆</b>會計已初審通過之完款報件，待您最終核准算獎結案！</div><button class="btn btn-gold btn-sm" onclick="switchTab(\'comm\');scrollToElementById(\'commBossFinalCard\');">👉 立即終審</button>';
         return;
       }
       if ((u.isBoss || caps.canAuditAccounting) && pAccCnt > 0) {
         box.className = 'smart-banner warn';
-        box.innerHTML = '<div class="smart-banner-txt"><b>🧾 會計初審待辦：</b>目前有 <b>' + pAccCnt + ' 筆</b>完款報件單待會計核帳初審。</div><button class="btn btn-vault btn-sm" onclick="switchTab('comm');scrollToElementById('commAccAuditCard');">👉 前往初審</button>';
+        box.innerHTML = '<div class="smart-banner-txt"><b>🧾 會計初審待辦：</b>目前有 <b>' + pAccCnt + ' 筆</b>完款報件單待會計核帳初審。</div><button class="btn btn-vault btn-sm" onclick="switchTab(\'comm\');scrollToElementById(\'commAccAuditCard\');">👉 前往初審</button>';
         return;
       }
       if (u.isBoss && redList.length > 0) {
@@ -2023,3 +2023,4 @@
   </script>
 </body>
 </html>
+
