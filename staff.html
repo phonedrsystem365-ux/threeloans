@@ -151,6 +151,17 @@
     .spinner { width: 42px; height: 42px; border: 4px solid rgba(255,253,249,0.3); border-top-color: #E8C79B; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 98; background: var(--espresso); color: #FFF8EE; padding: 12px 18px; border-radius: 12px; font-size: 14.5px; font-weight: 700; border: 1.5px solid var(--milk-tea); display: none; max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(62,48,36,0.28); }
+    .batch-bar { background: #FAF5EC; border: 1.5px solid #DFC4A3; border-radius: 13px; padding: 11px 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(62,48,36,0.05); }
+    .batch-bar.danger-bar { background: #FFF7F7; border-color: #F3A6A6; }
+    .batch-bar-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; }
+    .batch-bar-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .batch-chk-wrap { display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; font-weight: 900; color: var(--espresso); }
+    .batch-chk { width: 20px; height: 20px; min-width: 20px; padding: 0; margin: 0; accent-color: #A67F53; cursor: pointer; flex-shrink: 0; }
+    .batch-chk-danger { accent-color: #C53030; }
+    .case-card.batch-selected { border-color: #C53030 !important; box-shadow: 0 0 0 2px rgba(197,48,48,0.18); }
+    .case-card.batch-selected-my { border-color: #A67F53 !important; box-shadow: 0 0 0 2px rgba(166,127,83,0.22); }
+    .btn-batch-toggle.active { background: var(--espresso); color: #FFF8EE; border-color: var(--espresso); }
+    .batch-preview-list { max-height: 150px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #FCF9F4; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.65; margin-bottom: 11px; color: var(--espresso-mid); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -256,7 +267,23 @@
       </div>
       <div class="section-title">
         <span>🌊 我的活躍水位名單（V8.0 十節點）</span>
-        <button class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 強制刷新</button>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" id="btnToggleMyBatch" class="btn btn-outline btn-sm btn-batch-toggle" onclick="toggleMyBatchMode()">☑️ 批次管理</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 強制刷新</button>
+        </div>
+      </div>
+      <div id="myBatchBar" class="batch-bar hidden">
+        <div class="batch-bar-top">
+          <div style="font-size:13.5px;font-weight:900;color:#3E3024;">☑️ 活躍名單批次管理（已選 <span id="myBatchCount" style="color:#C53030;">0</span> 筆）</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:5px 9px;font-size:12px;" onclick="selectAllMyActive()">全選顯示中</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:5px 9px;font-size:12px;" onclick="clearMyBatchSelection()">清除</button>
+          </div>
+        </div>
+        <div class="batch-bar-actions">
+          <button type="button" id="btnMyBatchClose" class="btn btn-success btn-sm" style="width:100%;" onclick="openBatchActionModal('MY', 'CLOSE')" disabled>✅ 批次結案 (0)</button>
+          <button type="button" id="btnMyBatchCancel" class="btn btn-danger btn-sm" style="width:100%;" onclick="openBatchActionModal('MY', 'CANCEL')" disabled>⚠️ 批次撤銷 (0)</button>
+        </div>
       </div>
       <div id="myActiveList"></div>
       <div class="section-title" style="margin-top:20px;border-left-color:#C53030;"><span>🛡️ 已撤銷／改派防飛單遮罩紀錄</span></div>
@@ -266,6 +293,21 @@
     <section id="tab-pool" class="tab-pane">
       <div id="managerApprovalSection" class="hidden">
         <div class="section-title" style="border-left-color:#C53030;"><span>🚨 主管待審批：撤銷／轉派申請 (<span id="pendingCnt">0</span>)</span></div>
+        <div id="pendingBatchBar" class="batch-bar danger-bar">
+          <div class="batch-bar-top">
+            <div style="font-size:13.5px;font-weight:900;color:#9B1C1C;">☑️ 批量審批（已選 <span id="pendingBatchCount">0</span> 筆｜待撤銷 <span id="pendingCancelEligibleCnt">0</span> 筆）</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" style="padding:5px 8px;font-size:12px;border-color:#F3A6A6;color:#9B1C1C;" onclick="selectPendingBatch('CANCEL_ONLY')">全選待撤銷</button>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:5px 8px;font-size:12px;" onclick="selectPendingBatch('ALL')">全選全部</button>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:5px 8px;font-size:12px;" onclick="clearPendingBatchSelection()">清除</button>
+            </div>
+          </div>
+          <div class="batch-bar-actions">
+            <button type="button" id="btnPendingBatchCancel" class="btn btn-danger btn-sm" style="width:100%;" onclick="openBatchActionModal('PENDING', 'CANCEL')" disabled>🛡️ 批量核准撤銷遮罩 (0)</button>
+            <button type="button" id="btnPendingBatchReject" class="btn btn-outline btn-sm" style="width:100%;border-color:#8A6B4E;color:#4B392B;" onclick="openBatchActionModal('PENDING', 'REJECT')" disabled>↩️ 批量駁回申請 (0)</button>
+          </div>
+          <div id="pendingBatchHint" style="font-size:11.5px;color:#7A6A5B;margin-top:6px;">💡「批量核准撤銷遮罩」自動僅套用於【撤銷申請】卡片（排除轉派單防誤撤）；「批量駁回申請」適用所有已勾選待審批卡片。</div>
+        </div>
         <div id="pendingApprovalList"></div>
       </div>
       <div class="section-title">
@@ -473,6 +515,30 @@
     </div>
   </div>
 
+  <!-- 彈窗 8（V8.0.2）：批量核准撤銷／批量駁回／活躍名單批次結案確認視窗 -->
+  <div id="modalBatchAction" class="modal-bg" onclick="if(event.target===this) closeModal('modalBatchAction');">
+    <div class="modal-sheet">
+      <div class="section-title" id="batchModalTitle" style="border-left-color:#C53030;">
+        <span>🛡️ 批量作業確認</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalBatchAction')" aria-label="關閉">✕</button>
+      </div>
+      <div id="batchModalBanner" style="background:#FFF5F5;border:1px solid #F3A6A6;padding:10px 12px;border-radius:10px;font-size:13.5px;color:#9B1C1C;margin-bottom:10px;"></div>
+      <input type="hidden" id="batchSourceScope">
+      <input type="hidden" id="batchActionType">
+      <div style="font-size:12.5px;font-weight:800;color:#7C5225;margin-bottom:4px;">📋 本次預計執行名單（共 <span id="batchPreviewCount">0</span> 筆）：</div>
+      <div id="batchPreviewList" class="batch-preview-list"></div>
+      <div class="form-group">
+        <label id="batchReasonLabel">共用批示／原因備註 *</label>
+        <textarea id="batchReasonInput" rows="2" placeholder="請輸入本次批次作業之共用摘要或原因..."></textarea>
+      </div>
+      <div id="batchImpactHint" class="boss-tip-box"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modalBatchAction')">取消</button>
+        <button type="button" id="btnConfirmBatchAction" class="btn btn-danger" onclick="submitBatchAction()">確認執行</button>
+      </div>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nav-my" onclick="switchTab('my')"><span class="ico">🌊</span><span>我的水位</span></button>
     <button class="nav-btn" id="nav-pool" onclick="switchTab('pool')"><span class="ico">📥</span><span>公海派單</span></button>
@@ -611,7 +677,8 @@
       lineUid: RAW_PARAMS.uid || SAVED_SESSION.lineUid || '',
       staffCode: (RAW_PARAMS.ref || SAVED_SESSION.staffCode || '').toUpperCase(),
       phone: RAW_PARAMS.uid ? '' : (SAVED_SESSION.phone || ''),
-      data: null, phase2Meta: null, activePdfBlobUrl: '', autoOpenedEsign: false, poolRenderLimit: POOL_PAGE_STEP
+      data: null, phase2Meta: null, activePdfBlobUrl: '', autoOpenedEsign: false, poolRenderLimit: POOL_PAGE_STEP,
+      pendingSelected: {}, myBatchMode: false, mySelected: {}, pendingBatchIds: []
     };
 
     window.addEventListener('DOMContentLoaded', function() {
@@ -994,7 +1061,7 @@
     }
     function clearStaffSession() { try { localStorage.removeItem(STAFF_STORAGE_KEY); } catch (e) {} clearAllSwrCache(); }
     function logoutStaffSession() {
-      clearStaffSession(); APP.lineUid = ''; APP.phone = ''; APP.staffCode = ''; APP.data = null; APP.phase2Meta = null; setSwrStatus(null);
+      clearStaffSession(); APP.lineUid = ''; APP.phone = ''; APP.staffCode = ''; APP.data = null; APP.phase2Meta = null; APP.pendingSelected = {}; APP.mySelected = {}; APP.myBatchMode = false; APP.pendingBatchIds = []; setSwrStatus(null);
       document.getElementById('mainApp').classList.add('hidden'); document.getElementById('waterBarBox').classList.add('hidden');
       document.getElementById('hdrLineShareBtn').classList.add('hidden'); document.getElementById('hdrStaffInfo').textContent = '請輸入實名資料重新驗證';
       document.getElementById('hdrRoleBadge').textContent = '未驗證'; document.getElementById('inpStaffPhone').value = ''; document.getElementById('inpStaffCode').value = '';
@@ -1125,6 +1192,7 @@
       document.getElementById('lnkFormsClient').href = buildDeptUrl('forms', { tab: 'client' });
       document.getElementById('lnkFormsDeal').href = buildDeptUrl('forms', { tab: 'deal' });
       updateBossRoomShortcut();
+      pruneBatchSelections();
       renderMyActiveCases(); renderMaskedCases(); renderPendingApprovals();
       renderPublicPool(); renderShareCenter(); renderTeamWaterList();
     }
@@ -1147,6 +1215,7 @@
       var q = (document.getElementById('searchMyInput').value || '').trim().toLowerCase();
       var list = (APP.data.myActiveCases || []).filter(function(c) { return !q || (c.clientName + c.caseId + c.currentNode + c.status + c.loanType + c.phone).toLowerCase().indexOf(q) !== -1; });
       var box = document.getElementById('myActiveList');
+      updateMyBatchBar();
       if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;">目前水位內尚無符合條件之活躍案件，可前往「公海派單」領單或點擊「＋ 新增客戶」。</div>'; return; }
       var caps = getMyCapabilities();
       var canManageBlacklist = Boolean(caps.canManageBlacklist);
@@ -1166,9 +1235,14 @@
         var blBannerHtml = c.isBlacklisted ? '<div class="bl-alert-bar">🚫 已列入公司黑名單封鎖' + (c.blacklistReason ? ('｜原因：' + escHtml(c.blacklistReason)) : '') + '</div>' : '';
         var blBtnHtml = canManageBlacklist ? (c.isBlacklisted ? '<button type="button" class="btn btn-unblock btn-sm" style="width:100%;" onclick="openBlacklistModal(\'' + escHtml(c.caseId) + '\', true)">✅ 解除黑名單</button>' : '<button type="button" class="btn btn-blacklist btn-sm" style="width:100%;" onclick="openBlacklistModal(\'' + escHtml(c.caseId) + '\', false)">🚫 黑名單封鎖</button>') : '';
         var tlSpanStyle = canManageBlacklist ? 'width:100%;' : 'width:100%;grid-column:1 / span 2;';
+        var canBatchSel = isMyCaseBatchEligible(c);
+        var isSelMy = Boolean(APP.myBatchMode && canBatchSel && APP.mySelected[c.caseId]);
+        var myChkHtml = (APP.myBatchMode && canBatchSel)
+          ? '<input type="checkbox" class="batch-chk" style="margin-right:6px;vertical-align:middle;" ' + (isSelMy ? 'checked ' : '') + 'onchange="toggleMySelection(\'' + escHtml(c.caseId) + '\', this.checked)">'
+          : '';
 
-        return '<div class="case-card' + (c.isBlacklisted ? ' blacklisted' : '') + '">' +
-          '<div class="case-top"><div><div class="case-name">' + escHtml(c.clientName) + ' ' + phoneHtml + '</div><div style="font-size:12.5px;color:#7A6A5B;margin-top:3px;">' + escHtml(c.caseId) + '｜來源：' + escHtml(c.source) + '</div></div><span class="badge ' + statusCls + '">' + (c.isBlacklisted ? '🚫 黑名單' : (escHtml(c.currentNode) + '・' + escHtml(c.status))) + '</span></div>' +
+        return '<div class="case-card' + (c.isBlacklisted ? ' blacklisted' : '') + (isSelMy ? ' batch-selected-my' : '') + '">' +
+          '<div class="case-top"><div><div class="case-name">' + myChkHtml + escHtml(c.clientName) + ' ' + phoneHtml + '</div><div style="font-size:12.5px;color:#7A6A5B;margin-top:3px;">' + escHtml(c.caseId) + '｜來源：' + escHtml(c.source) + '</div></div><span class="badge ' + statusCls + '">' + (c.isBlacklisted ? '🚫 黑名單' : (escHtml(c.currentNode) + '・' + escHtml(c.status))) + '</span></div>' +
           blBannerHtml + buildTenStepBar(c.currentNode, c.status) +
           '<div class="case-meta">💼 類別：<b>' + escHtml(c.loanType) + '</b>' + (c.amountWan ? ('（需求 ' + escHtml(c.amountWan) + ' 萬）') : '') + '<br>📣 引流：' + escHtml(c.referralName) + '｜經辦：<b>' + escHtml(c.handlerLabel) + '</b><br>📝 摘要：' + escHtml(c.lastSummary || c.note || '等待聯繫') + '<br><span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + (c.esignNo ? ('｜✅已加密簽單:' + escHtml(c.esignNo)) : '') + '</span></div>' +
           '<div class="case-actions">' +
@@ -1195,13 +1269,302 @@
       }).join('');
     }
 
+    function isPendingCancelCase(c) {
+      return Boolean(c && String(c.lastSummary || '').indexOf('[待主管核准撤銷]') !== -1);
+    }
+    function isPendingTransferCase(c) {
+      return Boolean(c && String(c.lastSummary || '').indexOf('[待主管核准轉派]') !== -1);
+    }
+    function isMyCaseBatchEligible(c) {
+      if (!c || c.isBlacklisted || c.isDeadPhone) return false;
+      var st = String(c.status || '').trim();
+      var nd = String(c.currentNode || '').trim();
+      return !(st === '已結案' || st === '結案' || st === '撤銷' || nd === '結案');
+    }
+    function pruneBatchSelections() {
+      var pendMap = {}, myMap = {};
+      ((APP.data && APP.data.pendingApprovals) || []).forEach(function(c) { if (c && c.caseId) pendMap[c.caseId] = true; });
+      ((APP.data && APP.data.myActiveCases) || []).forEach(function(c) { if (c && c.caseId && isMyCaseBatchEligible(c)) myMap[c.caseId] = true; });
+      Object.keys(APP.pendingSelected || {}).forEach(function(k) { if (!pendMap[k]) delete APP.pendingSelected[k]; });
+      Object.keys(APP.mySelected || {}).forEach(function(k) { if (!myMap[k]) delete APP.mySelected[k]; });
+    }
     function renderPendingApprovals() {
-      var sec = document.getElementById('managerApprovalSection'), list = APP.data.pendingApprovals || [];
-      if (!APP.data.staff.isManager || list.length === 0) { sec.classList.add('hidden'); return; }
-      sec.classList.remove('hidden'); document.getElementById('pendingCnt').textContent = list.length;
+      var sec = document.getElementById('managerApprovalSection'), list = (APP.data && APP.data.pendingApprovals) || [];
+      if (!APP.data || !APP.data.staff || !APP.data.staff.isManager || list.length === 0) {
+        sec.classList.add('hidden');
+        APP.pendingSelected = {};
+        return;
+      }
+      sec.classList.remove('hidden');
+      document.getElementById('pendingCnt').textContent = list.length;
       document.getElementById('pendingApprovalList').innerHTML = list.map(function(c) {
-        return '<div class="case-card" style="border-color:#E3B26B;background:#FFFBF2;"><div class="case-top"><div class="case-name">' + escHtml(c.clientName) + ' (' + escHtml(c.phone) + ')</div><span class="badge badge-warn">待主管審批</span></div><div class="case-meta">📋 ' + escHtml(c.caseId) + '｜原經辦：' + escHtml(c.handlerLabel) + '<br><b>申請詳情：</b>' + escHtml(c.lastSummary) + '</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;"><button class="btn btn-danger btn-sm" style="width:100%;" onclick="quickApproveCancel(\'' + escHtml(c.caseId) + '\')">核准撤銷遮罩</button><button class="btn btn-navy btn-sm" style="width:100%;" onclick="openDispatchModal(\'' + escHtml(c.caseId) + '\', \'TRANSFER\')">核准改派他人</button><button class="btn btn-outline btn-sm" style="width:100%;" onclick="quickRejectReq(\'' + escHtml(c.caseId) + '\')">駁回申請</button></div><div style="margin-top:8px;"><button type="button" class="btn btn-timeline btn-sm" style="width:100%;" onclick="openCaseTimelineModal(\'' + escHtml(c.caseId) + '\')">🕒 查閱本案經手軌跡</button></div></div>';
+        var isCancelReq = isPendingCancelCase(c);
+        var isTransferReq = isPendingTransferCase(c);
+        var isChecked = Boolean(APP.pendingSelected[c.caseId]);
+        var reqBadge = isCancelReq
+          ? '<span class="badge badge-mask">待核准撤銷</span>'
+          : (isTransferReq ? '<span class="badge badge-warn">待核准轉派</span>' : '<span class="badge badge-warn">待主管審批</span>');
+        return '<div class="case-card' + (isChecked ? ' batch-selected' : '') + '" style="border-color:#E3B26B;background:#FFFBF2;">' +
+          '<div class="case-top">' +
+            '<label class="batch-chk-wrap" style="font-size:17px;">' +
+              '<input type="checkbox" class="batch-chk batch-chk-danger" ' + (isChecked ? 'checked ' : '') + 'onchange="togglePendingSelection(\'' + escHtml(c.caseId) + '\', this.checked)">' +
+              '<span>' + escHtml(c.clientName) + ' (' + escHtml(c.phone) + ')</span>' +
+            '</label>' +
+            reqBadge +
+          '</div>' +
+          '<div class="case-meta">📋 ' + escHtml(c.caseId) + '｜原經辦：' + escHtml(c.handlerLabel) + '<br><b>申請詳情：</b>' + escHtml(c.lastSummary) + '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;">' +
+            '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="quickApproveCancel(\'' + escHtml(c.caseId) + '\')">核准撤銷遮罩</button>' +
+            '<button class="btn btn-navy btn-sm" style="width:100%;" onclick="openDispatchModal(\'' + escHtml(c.caseId) + '\', \'TRANSFER\')">核准改派他人</button>' +
+            '<button class="btn btn-outline btn-sm" style="width:100%;" onclick="quickRejectReq(\'' + escHtml(c.caseId) + '\')">駁回申請</button>' +
+          '</div>' +
+          '<div style="margin-top:8px;"><button type="button" class="btn btn-timeline btn-sm" style="width:100%;" onclick="openCaseTimelineModal(\'' + escHtml(c.caseId) + '\')">🕒 查閱本案經手軌跡</button></div>' +
+        '</div>';
       }).join('');
+      updatePendingBatchBar();
+    }
+    function togglePendingSelection(caseId, checked) {
+      if (checked) APP.pendingSelected[caseId] = true;
+      else delete APP.pendingSelected[caseId];
+      renderPendingApprovals();
+    }
+    function selectPendingBatch(mode) {
+      var list = (APP.data && APP.data.pendingApprovals) || [];
+      APP.pendingSelected = {};
+      list.forEach(function(c) {
+        if (!c || !c.caseId) return;
+        if (mode === 'ALL' || (mode === 'CANCEL_ONLY' && isPendingCancelCase(c))) {
+          APP.pendingSelected[c.caseId] = true;
+        }
+      });
+      renderPendingApprovals();
+    }
+    function clearPendingBatchSelection() {
+      APP.pendingSelected = {};
+      renderPendingApprovals();
+    }
+    function updatePendingBatchBar() {
+      var list = (APP.data && APP.data.pendingApprovals) || [];
+      var totalCancelEligible = 0, selAllCnt = 0, selCancelCnt = 0;
+      list.forEach(function(c) {
+        var isCan = isPendingCancelCase(c);
+        if (isCan) totalCancelEligible++;
+        if (APP.pendingSelected[c.caseId]) {
+          selAllCnt++;
+          if (isCan) selCancelCnt++;
+        }
+      });
+      var cntEl = document.getElementById('pendingBatchCount');
+      var eligEl = document.getElementById('pendingCancelEligibleCnt');
+      var btnCan = document.getElementById('btnPendingBatchCancel');
+      var btnRej = document.getElementById('btnPendingBatchReject');
+      if (cntEl) cntEl.textContent = selAllCnt;
+      if (eligEl) eligEl.textContent = totalCancelEligible;
+      if (btnCan) {
+        btnCan.disabled = (selCancelCnt === 0);
+        btnCan.textContent = '🛡️ 批量核准撤銷遮罩 (' + selCancelCnt + ')';
+      }
+      if (btnRej) {
+        btnRej.disabled = (selAllCnt === 0);
+        btnRej.textContent = '↩️ 批量駁回申請 (' + selAllCnt + ')';
+      }
+    }
+    function toggleMyBatchMode() {
+      APP.myBatchMode = !APP.myBatchMode;
+      if (!APP.myBatchMode) APP.mySelected = {};
+      renderMyActiveCases();
+    }
+    function toggleMySelection(caseId, checked) {
+      if (checked) APP.mySelected[caseId] = true;
+      else delete APP.mySelected[caseId];
+      renderMyActiveCases();
+    }
+    function selectAllMyActive() {
+      var q = (document.getElementById('searchMyInput').value || '').trim().toLowerCase();
+      var list = ((APP.data && APP.data.myActiveCases) || []).filter(function(c) {
+        return isMyCaseBatchEligible(c) && (!q || (c.clientName + c.caseId + c.currentNode + c.status + c.loanType + c.phone).toLowerCase().indexOf(q) !== -1);
+      });
+      list.forEach(function(c) { APP.mySelected[c.caseId] = true; });
+      renderMyActiveCases();
+    }
+    function clearMyBatchSelection() {
+      APP.mySelected = {};
+      renderMyActiveCases();
+    }
+    function updateMyBatchBar() {
+      var bar = document.getElementById('myBatchBar');
+      var toggleBtn = document.getElementById('btnToggleMyBatch');
+      if (bar) bar.classList.toggle('hidden', !APP.myBatchMode);
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('active', APP.myBatchMode);
+        toggleBtn.textContent = APP.myBatchMode ? '✕ 結束批次' : '☑️ 批次管理';
+      }
+      var list = (APP.data && APP.data.myActiveCases) || [];
+      var selCnt = 0;
+      list.forEach(function(c) {
+        if (isMyCaseBatchEligible(c) && APP.mySelected[c.caseId]) selCnt++;
+      });
+      var isMgr = Boolean(APP.data && APP.data.staff && APP.data.staff.isManager);
+      var cntEl = document.getElementById('myBatchCount');
+      var btnClose = document.getElementById('btnMyBatchClose');
+      var btnCan = document.getElementById('btnMyBatchCancel');
+      if (cntEl) cntEl.textContent = selCnt;
+      if (btnClose) {
+        btnClose.disabled = (selCnt === 0);
+        btnClose.textContent = '✅ 批次結案 (' + selCnt + ')';
+      }
+      if (btnCan) {
+        btnCan.disabled = (selCnt === 0);
+        btnCan.textContent = (isMgr ? '🔒 批次撤銷遮罩 (' : '⚠️ 批次申請撤銷 (') + selCnt + ')';
+      }
+    }
+    function openBatchActionModal(scope, actionType) {
+      var isMgr = Boolean(APP.data && APP.data.staff && APP.data.staff.isManager);
+      var targetCases = [], excludedTransferCnt = 0;
+      if (scope === 'PENDING') {
+        ((APP.data && APP.data.pendingApprovals) || []).forEach(function(c) {
+          if (!APP.pendingSelected[c.caseId]) return;
+          if (actionType === 'CANCEL') {
+            if (isPendingCancelCase(c)) targetCases.push(c);
+            else excludedTransferCnt++;
+          } else {
+            targetCases.push(c);
+          }
+        });
+      } else {
+        ((APP.data && APP.data.myActiveCases) || []).forEach(function(c) {
+          if (isMyCaseBatchEligible(c) && APP.mySelected[c.caseId]) targetCases.push(c);
+        });
+      }
+      if (!targetCases.length) {
+        return showToast(actionType === 'CANCEL' && scope === 'PENDING' ? '請先勾選至少 1 筆「待核准撤銷」申請（轉派單不納入批量撤銷）' : '請先勾選至少 1 筆案件');
+      }
+      APP.pendingBatchIds = targetCases.map(function(c) { return c.caseId; });
+      document.getElementById('batchSourceScope').value = scope;
+      document.getElementById('batchActionType').value = actionType;
+      document.getElementById('batchPreviewCount').textContent = targetCases.length;
+      document.getElementById('batchPreviewList').innerHTML = targetCases.map(function(c, i) {
+        return '<div>' + (i + 1) + '. <b>' + escHtml(c.clientName) + '</b>（' + escHtml(c.phone) + '）｜' + escHtml(c.caseId) + '｜經辦：' + escHtml(c.handlerLabel) + '</div>';
+      }).join('');
+
+      var titleEl = document.getElementById('batchModalTitle');
+      var titleSpan = titleEl ? titleEl.querySelector('span') : null;
+      var bannerEl = document.getElementById('batchModalBanner');
+      var reasonLbl = document.getElementById('batchReasonLabel');
+      var reasonInp = document.getElementById('batchReasonInput');
+      var hintEl = document.getElementById('batchImpactHint');
+      var btnEl = document.getElementById('btnConfirmBatchAction');
+
+      if (actionType === 'CLOSE') {
+        if (titleEl) titleEl.style.borderLeftColor = '#1E7E5A';
+        if (titleSpan) titleSpan.textContent = '✅ 確認批次一鍵結案（' + targetCases.length + ' 筆）';
+        bannerEl.style.background = '#EDF9F3'; bannerEl.style.borderColor = '#7AD0AE'; bannerEl.style.color = '#145C41';
+        bannerEl.innerHTML = '✅ 即將把勾選之 <b>' + targetCases.length + ' 筆</b>案件統一推進至節點 10「結案／已結案」，並同步釋出對應 30 員水位。';
+        reasonLbl.textContent = '共用結案摘要備註 *';
+        reasonInp.value = '批次一鍵結案歸檔';
+        hintEl.textContent = '⚡ 系統將於單一鎖定交易內寫回《表 1》、封存《表 2》軌跡、扣除原經辦水位、依現行補位模式觸發補水位並合併推播 1 則通知。';
+        btnEl.className = 'btn btn-success';
+        btnEl.textContent = '✅ 確認批次結案 (' + targetCases.length + ' 筆)';
+      } else if (actionType === 'REJECT') {
+        if (titleEl) titleEl.style.borderLeftColor = '#654E3B';
+        if (titleSpan) titleSpan.textContent = '↩️ 確認主管批量駁回申請（' + targetCases.length + ' 筆）';
+        bannerEl.style.background = '#FDF7EE'; bannerEl.style.borderColor = '#DFC4A3'; bannerEl.style.color = '#6E4B23';
+        bannerEl.innerHTML = '↩️ 即將駁回勾選之 <b>' + targetCases.length + ' 筆</b>撤銷／轉派申請，案件將移出待審批清單並由原經辦持續跟進。';
+        reasonLbl.textContent = '主管共用駁回批示（選填）';
+        reasonInp.value = '';
+        hintEl.textContent = '📌 批量駁回不會變更原經辦 30 員水位，也不會觸發電話遮罩，所有駁回軌跡將一次寫入《表 2》封存稽核。';
+        btnEl.className = 'btn btn-navy';
+        btnEl.textContent = '↩️ 確認批量駁回 (' + targetCases.length + ' 筆)';
+      } else if (isMgr) {
+        if (titleEl) titleEl.style.borderLeftColor = '#C53030';
+        if (titleSpan) titleSpan.textContent = '🛡️ 確認主管批量核准撤銷遮罩（' + targetCases.length + ' 筆）';
+        bannerEl.style.background = '#FFF5F5'; bannerEl.style.borderColor = '#F3A6A6'; bannerEl.style.color = '#9B1C1C';
+        bannerEl.innerHTML = '🛡️ 即將一次核准撤銷 <b>' + targetCases.length + ' 筆</b>案件，原業務端電話立即遮罩為 <code>09XX-***-XXX</code> 並釋出水位空位！' +
+          (excludedTransferCnt > 0 ? ('<br>⚠️ 已自動排除 ' + excludedTransferCnt + ' 筆「轉派申請」避免誤撤。') : '');
+        reasonLbl.textContent = '主管共用批示備註 *';
+        reasonInp.value = (scope === 'PENDING') ? '主管批量核准撤銷遮罩' : '主管批次撤銷歸檔';
+        hintEl.textContent = '🔒 原業務各自填報的撤銷原因將完整保留於《表 2》歷史軌跡；系統將於單次鎖定內完成《表 1》寫回、水位扣減與補位觸發，不連發推播洗版。';
+        btnEl.className = 'btn btn-danger';
+        btnEl.textContent = '🛡️ 確認批量核准撤銷 (' + targetCases.length + ' 筆)';
+      } else {
+        if (titleEl) titleEl.style.borderLeftColor = '#C53030';
+        if (titleSpan) titleSpan.textContent = '⚠️ 確認批次申請撤銷（' + targetCases.length + ' 筆）';
+        bannerEl.style.background = '#FFF5F5'; bannerEl.style.borderColor = '#F3A6A6'; bannerEl.style.color = '#9B1C1C';
+        bannerEl.innerHTML = '📩 即將把 <b>' + targetCases.length + ' 筆</b>案件合併送交主管審批撤銷，待主管核准後即自動遮罩電話並釋出水位。';
+        reasonLbl.textContent = '共用申請撤銷原因（必填）*';
+        reasonInp.value = '';
+        hintEl.textContent = '📨 系統將把本次申請合併為 1 則 LINE 通知推播給所屬主管審批。';
+        btnEl.className = 'btn btn-danger';
+        btnEl.textContent = '📩 送交主管批量審批 (' + targetCases.length + ' 筆)';
+      }
+      openModal('modalBatchAction');
+    }
+    function submitBatchAction() {
+      var scope = document.getElementById('batchSourceScope').value;
+      var actionType = document.getElementById('batchActionType').value;
+      var reason = document.getElementById('batchReasonInput').value.trim();
+      var caseIds = (APP.pendingBatchIds || []).slice();
+      var isMgr = Boolean(APP.data && APP.data.staff && APP.data.staff.isManager);
+      if (!caseIds.length) return showToast('目前沒有可執行的勾選案件');
+      if (actionType === 'CANCEL' && !isMgr && !reason) return showToast('批次申請撤銷請務必填寫共用撤銷原因');
+      var lockKey = 'batch_' + scope + '_' + actionType;
+      if (!acquireActionLock(lockKey, 'btnConfirmBatchAction')) return;
+
+      var loadingLabel = (actionType === 'CLOSE')
+        ? ('正在極速批次結案 ' + caseIds.length + ' 筆案件...')
+        : (actionType === 'REJECT'
+          ? ('正在批次駁回 ' + caseIds.length + ' 筆待審批申請...')
+          : (isMgr ? ('正在批量核准撤銷遮罩 ' + caseIds.length + ' 筆並重算水位...') : ('正在批次送出 ' + caseIds.length + ' 筆撤銷申請...')));
+      setLoading(true, loadingLabel);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          releaseActionLock(lockKey, 'btnConfirmBatchAction');
+          setLoading(false);
+          closeModal('modalBatchAction');
+          if (!res || !res.success) return showToast((res && res.message) || '批次作業未能完成');
+          if (scope === 'PENDING') APP.pendingSelected = {};
+          else APP.mySelected = {};
+          APP.pendingBatchIds = [];
+          clearAllSwrCache();
+          var refillList = Array.isArray(res.refillMessages) ? res.refillMessages : [];
+          reloadDashboard(function(fresh) {
+            var remPending = (fresh && fresh.pendingApprovals) ? fresh.pendingApprovals.length : 0;
+            var extraLines = ['📦 成功處理：<b>' + (res.processedCount || 0) + ' 筆</b>' + (res.skippedCount ? ('（略過 ' + res.skippedCount + ' 筆）') : '')];
+            if (refillList.length > 0) extraLines.push('🌊 補水位引擎：' + escHtml(refillList.join('；')));
+            var acts = [];
+            if (scope === 'PENDING' && remPending > 0) {
+              acts.push({ label: '🚨 繼續處理剩餘待審批（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
+            }
+            if (scope === 'PENDING') {
+              acts.push({ label: '📥 前往「公海派單」補派新單', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
+              acts.push({ label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-navy', onClick: function() { switchTab('team'); } });
+            } else {
+              acts.push({ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } });
+              acts.push({ label: '📥 前往「公海派單」', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } });
+            }
+            showNextStepModal({
+              title: actionType === 'REJECT' ? '↩️ 批量駁回已完成' : (actionType === 'CLOSE' ? '✅ 批次結案已完成' : (res.isPendingApproval ? '📩 批次撤銷申請已送出' : '🛡️ 批量核准撤銷已完成')),
+              desc: res.message || '批次作業已完成！',
+              extraTone: res.isPendingApproval ? 'gold' : 'ok',
+              extraHtml: extraLines.join('<br>'),
+              actions: acts
+            });
+          }, { silent: false, forceRefresh: true });
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock(lockKey, 'btnConfirmBatchAction');
+          setLoading(false);
+          showToast('批次作業連線異常：' + err.message);
+        })
+        .Dept04_apiBatchCloseOrCancelCases({
+          staffCode: APP.staffCode,
+          lineUid: APP.lineUid,
+          phone: APP.phone,
+          caseIds: caseIds,
+          actionType: actionType,
+          onlyPendingCancel: (scope === 'PENDING' && actionType === 'CANCEL'),
+          reason: reason
+        });
     }
 
     function resetAndRenderPublicPool() { APP.poolRenderLimit = POOL_PAGE_STEP; renderPublicPool(); }
