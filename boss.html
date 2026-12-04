@@ -67,7 +67,7 @@
     .m-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 13.5px; font-weight: 800; color: var(--espresso-mid); margin-bottom: 5px; }
-    input, select, textarea { width: 100%; padding: 11px 12px; font-size: 15.5px; border: 1.5px solid #D9C9B6; border-radius: 10px; background: #FFFDF9; color: var(--text-main); outline: none; transition: 0.18s; }
+    input, select, textarea { width: 100%; padding: 11px 12px; font-size: 16px; border: 1.5px solid #D9C9B6; border-radius: 10px; background: #FFFDF9; color: var(--text-main); outline: none; transition: 0.18s; }
     input:focus, select:focus, textarea:focus { background: #FFFFFF; border-color: var(--milk-tea-deep); box-shadow: 0 0 0 3px rgba(200,168,130,0.26); }
     .btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; width: 100%; padding: 13px 15px; border-radius: 12px; font-size: 15px; font-weight: 800; border: none; cursor: pointer; text-decoration: none; text-align: center; transition: 0.16s; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -160,6 +160,11 @@
     .spinner { width: 42px; height: 42px; border: 4px solid rgba(255,253,249,0.3); border-top-color: #E8C79B; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 98; background: var(--espresso); color: #FFF8EE; padding: 12px 18px; border-radius: 12px; font-size: 14.5px; font-weight: 700; border: 1.5px solid var(--milk-tea); display: none; max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(62,48,36,0.28); }
+    .skeleton-card { background: #FFFFFF; border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .skeleton-line { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #F3EAE0 25%, #FAF5EC 50%, #F3EAE0 75%); background-size: 200% 100%; animation: skShimmer 1.3s infinite linear; margin-bottom: 10px; }
+    .skeleton-line.short { width: 55%; } .skeleton-line.med { width: 78%; }
+    @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .modal-sheet { -webkit-overflow-scrolling: touch; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -505,7 +510,7 @@
             <div class="form-group"><label>全體預設水位上限 (員)</label><input type="number" id="pWaterLimit" class="boss-only"></div>
           </div>
           <div class="form-group"><label>五職級差異化水位配額 JSON</label><input type="text" id="pRankWaterJson" class="boss-only"></div>
-          <div class="form-group" style="margin-bottom:0;">
+          <div class="form-group">
             <label>🌊 結案自動補齊 30 水位雙模式（WATER_POOL_REFILL_MODE）</label>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="pWaterRefillMode" class="boss-only" style="flex:1;">
@@ -513,6 +518,24 @@
                 <option value="隨機派公海">🎲 隨機派公海（結案釋出後系統自動隨機補滿 30 員）</option>
               </select>
               <button type="button" id="btnQuickSwitchRefill" class="btn btn-navy btn-sm boss-only" onclick="quickSwitchRefillMode()">⚡ 立即切換</button>
+            </div>
+          </div>
+          <div style="margin-top:10px;padding:12px;border-radius:11px;background:#FFFFFF;border:1.5px solid #C8A882;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <span style="font-size:14px;font-weight:900;color:#7C4D16;">🔒 V8.0.3 封閉式純隨機派單與雙人白名單控管</span>
+              <span id="v803PoolRemainBadge" class="badge badge-gold">水庫待派 0 筆</span>
+            </div>
+            <label class="chk-pill" style="margin-bottom:10px;width:100%;">
+              <input type="checkbox" id="pPublicPoolClosedMode" class="boss-only" checked>
+              <span>啟用封閉模式（業務不可見公海、每人只看自己 30 位、審批集中白名單、自動純隨機補滿）</span>
+            </label>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>👑 全名單檢視與統一審批白名單員工代碼（逗號分隔）</label>
+              <input type="text" id="pFullPoolWhitelist" class="boss-only" value="S001,S000" placeholder="S001,S000">
+            </div>
+            <div class="grid-2">
+              <button type="button" id="btnQuickSaveClosedPool" class="btn btn-navy btn-sm boss-only" style="width:100%;" onclick="quickSaveClosedPoolConfig()">💾 儲存封閉與白名單</button>
+              <button type="button" id="btnBossAutoRefillAll" class="btn btn-success btn-sm boss-only" style="width:100%;" onclick="execBossAutoRefillAll()">🎲 立即補滿全員 30 位</button>
             </div>
           </div>
         </div>
@@ -644,9 +667,13 @@
       <div class="card" id="opsCronCard">
         <div class="section-title">⏰ 每日自動化巡檢（逾時紅燈督導 ＋ 舊客到期喚醒）</div>
         <p style="font-size:13.5px;color:#7A6A5B;margin-top:0;">系統每日 09:00 自動巡檢全水庫逾時未回報案件並推播主管，同時針對「再追蹤年月」到期舊客自動重新入水庫喚醒二次增貸開發。</p>
-        <div class="grid-2">
+        <div class="grid-2" style="margin-bottom:8px;">
           <button id="btnInstallCron" class="btn btn-success boss-only" onclick="installDailyCron()">⏰ 安裝每日 09:00 自動排程</button>
           <button id="btnRunCronNow" class="btn btn-gold boss-only" onclick="runCronNow()">⚡ 立即手動執行一次巡檢</button>
+        </div>
+        <div class="grid-2">
+          <button type="button" id="btnBossWarmupNow" class="btn btn-navy boss-only" onclick="execBossWarmupNow()">🚀 立即暖機全站快取</button>
+          <button type="button" id="btnBossInitV803" class="btn btn-outline boss-only" onclick="execBossInitV803()">⚙️ V8.0.3 參數一鍵初始化</button>
         </div>
       </div>
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutBossSession()">🔄 切換登入帳號／清除本機記憶與快取</button>
@@ -664,8 +691,8 @@
   <script>
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
-    var BOSS_SWR_PREFIX = 'THREELOANS_BOSS_SWR_V8P3_';
-    var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 6;
+    var BOSS_SWR_PREFIX = 'THREELOANS_BOSS_SWR_V803_';
+    var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 24;
 
     function parseUrlParams() {
       var obj = {};
@@ -779,6 +806,22 @@
       data: null, parsedCsvRows: [], vaultContracts: [], activeVaultBlobUrl: ''
     };
 
+    function renderBossColdBootSkeleton() {
+      if (BOSS.staffCode) {
+        document.getElementById('hdrBossInfo').textContent = '管理代碼 ' + BOSS.staffCode + '｜背景同步最新戰情中...';
+        document.getElementById('hdrEnvBadge').textContent = '極速連線';
+      }
+      var box = document.getElementById('bossSmartBanner');
+      if (box) {
+        box.className = 'smart-banner';
+        box.innerHTML = '<div class="smart-banner-txt"><b>⚡ 戰情室主畫面已秒開：</b>正在背景同步最新財務損益、雙審待辦與組織權限（您現在即可自由切換各分頁）。</div>';
+      }
+      var itBox = document.getElementById('finInTransitList');
+      if (itBox) {
+        itBox.innerHTML = '<div class="skeleton-card"><div class="skeleton-line med"></div><div class="skeleton-line short"></div></div>';
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', function() {
       initNotifyCheckboxes();
       document.querySelectorAll('.period-pill[data-period]').forEach(function(btn) { btn.classList.toggle('active', btn.getAttribute('data-period') === BOSS.period); });
@@ -786,14 +829,19 @@
       if (['war', 'comm', 'params', 'hr', 'ops'].indexOf(initTab) !== -1) switchTab(initTab);
       if (BOSS.lineUid || BOSS.phone) {
         var cached = loadBossSwrCache(BOSS.period);
+        document.getElementById('loginWall').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
         if (cached) {
           BOSS.data = cached;
-          document.getElementById('loginWall').classList.add('hidden');
-          document.getElementById('mainApp').classList.remove('hidden');
           renderAllBossPanels(cached);
           setSwrStatus('syncing', '⚡ 快取秒開・背景同步雲端最新戰情中...');
           reloadWarRoom(null, { silent: true, forceRefresh: false });
-        } else { reloadWarRoom(null, { silent: false, forceRefresh: false }); }
+        } else {
+          // V8.0.3 0 秒免黑幕秒開：取消「正在彙整全公司戰情...」全螢幕轉圈遮罩
+          renderBossColdBootSkeleton();
+          setSwrStatus('syncing', '⚡ 主畫面秒開・背景載入雲端最新戰情中...');
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
+        }
       } else {
         if (BOSS.staffCode) document.getElementById('inpBossCode').value = BOSS.staffCode;
         document.getElementById('loginWall').classList.remove('hidden');
@@ -967,7 +1015,7 @@
           if (!res || !res.success) return showToast((res && res.message) || '黑名單狀態更新失敗');
           clearAllBossSwrCache();
           showToast(res.message || (isLock ? '🚫 已列入黑名單並隱藏公海' : '✅ 已解除黑名單'));
-          reloadWarRoom(null, { silent: false, forceRefresh: true });
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('bl_' + caseId, 'btnSubmitBlacklist'); setLoading(false); showToast('黑名單操作異常：' + err.message); })
         .Phase1_apiSetBlacklist({
@@ -1044,7 +1092,7 @@
                 { label: '⚖️ 留在法務合約庫檢視版本列表', btnClass: 'btn-navy', onClick: function() { scrollToElementById('legalCenterCard'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('saveLegalTpl', btnId); setLoading(false); showToast('儲存異常：' + err.message); })
         .Phase2_apiSaveLegalContractDraft({
@@ -1067,7 +1115,7 @@
           releaseActionLock('pubLegal_' + tplId); setLoading(false);
           if (!r || !r.success) return showToast((r && r.message) || '發版失敗');
           clearAllBossSwrCache(); showToast(r.message || '✅ 法務合約核准發版成功！');
-          reloadWarRoom(null, { silent: false, forceRefresh: true });
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('pubLegal_' + tplId); setLoading(false); showToast('發版異常：' + err.message); })
         .Phase2_apiPublishLegalContract({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, tplId: tplId });
@@ -1255,18 +1303,21 @@
       if (cached) {
         BOSS.data = cached; renderAllBossPanels(cached); setSwrStatus('syncing', '⚡ 快取秒切・背景同步區間最新戰情中...');
         reloadWarRoom(null, { silent: true, forceRefresh: false });
-      } else { reloadWarRoom(null, { silent: false, forceRefresh: false }); }
+      } else {
+        setSwrStatus('syncing', '⚡ 正在背景切換區間戰情（免等待遮罩）...');
+        reloadWarRoom(null, { silent: true, forceRefresh: false });
+      }
     }
     function doBossLogin() {
       var ph = document.getElementById('inpBossPhone').value.trim(), cd = document.getElementById('inpBossCode').value.trim().toUpperCase();
       if (!ph) return showToast('請輸入授權手機門號');
       if (!acquireActionLock('bossLogin', 'btnDoBossLogin')) return;
       BOSS.phone = ph; BOSS.staffCode = cd; clearAllBossSwrCache();
-      reloadWarRoom(function() { releaseActionLock('bossLogin', 'btnDoBossLogin'); }, { silent: false, forceRefresh: true });
+      reloadWarRoom(function() { releaseActionLock('bossLogin', 'btnDoBossLogin'); }, { silent: false, forceRefresh: false });
     }
     function manualHardRefresh() {
-      clearAllBossSwrCache();
-      reloadWarRoom(function() { showToast('✅ 已同步雲端最新戰情、組織與表 9 法務資料'); }, { silent: false, forceRefresh: true });
+      setSwrStatus('syncing', '🔄 正在背景強制同步雲端最新戰情並校正水位...');
+      reloadWarRoom(function() { showToast('✅ 已同步雲端最新戰情、組織與表 9 法務資料'); }, { silent: true, forceRefresh: true });
     }
 
     function reloadWarRoom(onAfterLoad, opts) {
@@ -1470,7 +1521,10 @@
       document.getElementById('rBoss').value = (rates.boss !== undefined ? rates.boss : 5);
       document.getElementById('pRedline').value = p.serviceFeeRedline; document.getElementById('pWaterLimit').value = p.defaultWaterLimit;
       document.getElementById('pRankWaterJson').value = p.rankWaterJson; document.getElementById('pOverdueHrs').value = p.overdueContactHours;
-      if (document.getElementById('pWaterRefillMode')) document.getElementById('pWaterRefillMode').value = p.waterRefillMode || (res.phase3 && res.phase3.waterRefillMode) || '主管指派';
+      if (document.getElementById('pWaterRefillMode')) document.getElementById('pWaterRefillMode').value = p.waterRefillMode || (res.phase3 && res.phase3.waterRefillMode) || '隨機派公海';
+      if (document.getElementById('pPublicPoolClosedMode')) document.getElementById('pPublicPoolClosedMode').checked = (p.publicPoolClosedMode !== undefined ? Boolean(p.publicPoolClosedMode) : true);
+      if (document.getElementById('pFullPoolWhitelist')) document.getElementById('pFullPoolWhitelist').value = p.fullPoolWhitelist || ((res.phase3 && Array.isArray(res.phase3.fullPoolWhitelist)) ? res.phase3.fullPoolWhitelist.join(',') : 'S001,S000');
+      if (document.getElementById('v803PoolRemainBadge') && res.phase3) document.getElementById('v803PoolRemainBadge').textContent = '水庫待派 ' + Number(res.phase3.unassignedPoolCount || 0) + ' 筆';
       if (document.getElementById('erpMappingVerBadge') && res.phase3) document.getElementById('erpMappingVerBadge').textContent = (res.phase3.erpMappingVersion || 'V8.0-LA01-v2-live39') + '｜' + (res.phase3.erpColumnCount || 48) + ' 欄';
       document.getElementById('pOverdueDays').value = p.overdueFollowupDays; document.getElementById('pWakeupDays').value = p.retrackWakeupDays;
       document.getElementById('pRefProtect').value = p.referralProtectDays; document.getElementById('pShareText').value = p.unifiedShareText;
@@ -1518,7 +1572,11 @@
       });
       document.getElementById('wfFilteredCnt').textContent = filtered.length + ' 件';
       var box = document.getElementById('wfCaseList');
-      if (filtered.length === 0) { box.innerHTML = '<div style="text-align:center;color:#7A6A5B;font-size:13.5px;padding:12px;">無符合篩選條件之工作流案件。</div>'; return; }
+      if (filtered.length === 0) {
+        var isClosedNonWl = Boolean(BOSS.data && BOSS.data.phase3 && BOSS.data.phase3.publicPoolClosedMode && BOSS.data.user && !BOSS.data.user.isWhitelisted);
+        box.innerHTML = '<div style="text-align:center;color:#7A6A5B;font-size:13.5px;padding:12px;">' + (isClosedNonWl ? '🔒 封閉模式已啟用：全公司單案名冊僅開放白名單（劉總／總管窗口）檢視。' : '無符合篩選條件之工作流案件。') + '</div>';
+        return;
+      }
       box.innerHTML = filtered.slice(0, 60).map(function(c) {
         var stepHtml = ALL_NODES.map(function(nd, idx) {
           var cls = (c.status === '結案' || c.status === '已結案' || idx < c.nodeIdx) ? 'done' : (idx === c.nodeIdx ? 'curr' : '');
@@ -1550,7 +1608,7 @@
                 { label: '💰 前往戰情室看財務損益', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('finance'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('redline_' + dealNo); setLoading(false); showToast('特批異常：' + err.message); })
         .Dept05_apiBossApproveRedline({ bossCode: BOSS.staffCode, dealNo: dealNo, decision: 'APPROVE' });
@@ -1571,7 +1629,7 @@
                 { label: '💰 回戰情室看公司毛利總覽', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('finance'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('recalcAllComm', 'btnRecalcComm'); setLoading(false); showToast('重算異常：' + err.message); })
         .Dept06_apiRecalculateAllCommissions(BOSS.staffCode);
@@ -1592,7 +1650,7 @@
                 { label: '💰 查看已核發／待核發財務總額', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('finance'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('markPaid_' + commId); setLoading(false); showToast('核發異常：' + err.message); })
         .Dept06_apiMarkCommissionPaid({ bossCode: BOSS.staffCode, commId: commId });
@@ -1627,7 +1685,7 @@
                 { label: '📊 返回戰情室檢視最新指標', btnClass: 'btn-navy', onClick: function() { switchTab('war'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('saveBossParams', 'btnSaveBossParams'); setLoading(false); showToast('儲存失敗：' + err.message); })
         .Dept06_apiSaveBossParams({
@@ -1635,7 +1693,10 @@
           params: {
             tierBonusJson: document.getElementById('pTierJson').value.trim(), nodeSplitJson: JSON.stringify(splitObj),
             serviceFeeRedline: document.getElementById('pRedline').value, defaultWaterLimit: document.getElementById('pWaterLimit').value,
-            rankWaterJson: document.getElementById('pRankWaterJson').value.trim(), waterRefillMode: document.getElementById('pWaterRefillMode') ? document.getElementById('pWaterRefillMode').value : '主管指派', overdueContactHours: document.getElementById('pOverdueHrs').value,
+            rankWaterJson: document.getElementById('pRankWaterJson').value.trim(), waterRefillMode: document.getElementById('pWaterRefillMode') ? document.getElementById('pWaterRefillMode').value : '隨機派公海',
+            publicPoolClosedMode: document.getElementById('pPublicPoolClosedMode') ? document.getElementById('pPublicPoolClosedMode').checked : true,
+            fullPoolWhitelist: document.getElementById('pFullPoolWhitelist') ? document.getElementById('pFullPoolWhitelist').value.trim() : 'S001,S000',
+            overdueContactHours: document.getElementById('pOverdueHrs').value,
             overdueFollowupDays: document.getElementById('pOverdueDays').value, retrackWakeupDays: document.getElementById('pWakeupDays').value,
             referralProtectDays: document.getElementById('pRefProtect').value, unifiedShareText: document.getElementById('pShareText').value.trim(),
             orgTreeJson: document.getElementById('pOrgTreeJson').value.trim(), rbacMatrixJson: document.getElementById('pRbacJson').value.trim(),
@@ -1705,7 +1766,7 @@
                 ]
               });
             }
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('saveStaffProfile', 'btnSaveStaffProfile'); setLoading(false); showToast('寫入失敗：' + err.message); })
         .Phase2_apiHrSaveStaff({
@@ -1742,7 +1803,7 @@
                 { label: '🔍 前往全案工作流核對軌跡', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('workflow'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('execResign', 'btnExecResign'); setLoading(false); showToast('離職處置異常：' + err.message); })
         .Phase2_apiHrApproveResign({ operatorCode: BOSS.staffCode, bossCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, resignCode: rCode, releaseMode: mode, successorCode: sCode, note: note });
@@ -1790,7 +1851,7 @@
                 { label: '🌊 開啟業務工作台進行公海派單', btnClass: 'btn-navy', onClick: function() { openSiblingPage('staff.html', 'tab=pool'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('batchImport', 'btnRunImport'); setLoading(false); showToast('匯入失敗：' + err.message); })
         .Dept06_apiBatchImportLegacyClients({ bossCode: BOSS.staffCode, rows: BOSS.parsedCsvRows });
@@ -1811,7 +1872,7 @@
               desc: r.message || '環境切換完成。',
               actions: [{ label: '📊 返回戰情室確認環境標籤', btnClass: 'btn-gold', onClick: function() { switchTab('war'); } }]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('switchEnv', btnId); setLoading(false); showToast('切換異常：' + err.message); })
         .Dept06_apiSwitchProductionEnv({ bossCode: BOSS.staffCode, targetMode: targetMode, prodAccessToken: document.getElementById('opsProdToken').value.trim(), clearTestUids: document.getElementById('opsClearUids').checked });
@@ -1847,7 +1908,7 @@
                 { label: '📊 返回總裁戰情室總覽', btnClass: 'btn-navy', onClick: function() { switchTab('war'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('runCronNow', 'btnRunCronNow'); setLoading(false); showToast('巡檢異常：' + err.message); })
         .Dept06_apiRunCronManually(BOSS.staffCode);
@@ -1920,7 +1981,7 @@
           releaseActionLock('accAudit_' + dealNo); setLoading(false);
           if (!r || !r.success) return showToast((r && r.message) || '會計初審失敗');
           clearAllBossSwrCache(); showToast(r.message || '✅ 會計初審通過！');
-          reloadWarRoom(null, { silent: false, forceRefresh: true });
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('accAudit_' + dealNo); setLoading(false); showToast('會計初審異常：' + err.message); })
         .Phase3_apiAccountingAuditDeal({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dealNo: dealNo, decision: decision });
@@ -1946,7 +2007,7 @@
                 { label: '💰 查看戰情室財務現金總覽', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('finance'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('bossFinal_' + dealNo); setLoading(false); showToast('劉總終審異常：' + err.message); })
         .Phase3_apiBossFinalApproveDeal({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dealNo: dealNo, decision: decision });
@@ -1970,7 +2031,7 @@
           releaseActionLock('auditRej_' + dealNo, 'btnSubmitAuditReject'); setLoading(false); closeModal('modalAuditReject');
           if (!r || !r.success) return showToast((r && r.message) || '退件處理失敗');
           clearAllBossSwrCache(); showToast(r.message || '↩️ 已退件並通知修正');
-          reloadWarRoom(null, { silent: false, forceRefresh: true });
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('auditRej_' + dealNo, 'btnSubmitAuditReject'); setLoading(false); showToast('退件異常：' + err.message); });
       if (stage === 'BOSS') {
@@ -1988,10 +2049,86 @@
           releaseActionLock('switchRefill', 'btnQuickSwitchRefill'); setLoading(false);
           if (!r || !r.success) return showToast((r && r.message) || '切換失敗');
           clearAllBossSwrCache(); showToast(r.message || ('✅ 已切換為【' + mode + '】'));
-          reloadWarRoom(null, { silent: false, forceRefresh: true });
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('switchRefill', 'btnQuickSwitchRefill'); setLoading(false); showToast('切換異常：' + err.message); })
         .Phase3_apiSetWaterRefillMode({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, mode: mode });
+    }
+    function quickSaveClosedPoolConfig() {
+      var closedMode = document.getElementById('pPublicPoolClosedMode').checked;
+      var wl = (document.getElementById('pFullPoolWhitelist').value || '').trim() || 'S001,S000';
+      if (!acquireActionLock('saveClosedPool', 'btnQuickSaveClosedPool')) return;
+      setLoading(true, '正在儲存 V8.0.3 封閉模式與白名單設定...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('saveClosedPool', 'btnQuickSaveClosedPool'); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '儲存失敗');
+          clearAllBossSwrCache();
+          showToast('✅ 已套用封閉模式（' + (closedMode ? '開啟' : '關閉') + '）與白名單：' + wl);
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('saveClosedPool', 'btnQuickSaveClosedPool'); setLoading(false); showToast('儲存異常：' + err.message); })
+        .Dept06_apiSaveBossParams({
+          bossCode: BOSS.staffCode,
+          params: { publicPoolClosedMode: closedMode, fullPoolWhitelist: wl, waterRefillMode: closedMode ? '隨機派公海' : document.getElementById('pWaterRefillMode').value }
+        });
+    }
+    function execBossAutoRefillAll() {
+      if (!confirm('🎲 確定立即執行「全體在職業務純隨機補滿 30 位」？（系統將自總水庫隨機抽籤配發給未滿 30 位的業務並合併推播通知）')) return;
+      if (!acquireActionLock('bossAutoRefillAll', 'btnBossAutoRefillAll')) return;
+      setLoading(true, '正在執行全體純隨機抽籤補滿 30 水位...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('bossAutoRefillAll', 'btnBossAutoRefillAll'); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '全體自動補位失敗');
+          clearAllBossSwrCache();
+          var det = Array.isArray(r.details) ? r.details : [];
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
+          showNextStepModal({
+            title: '🎲 全體純隨機補滿 30 位已完成',
+            desc: r.message || '已完成全體自動補位！',
+            extraTone: 'ok',
+            extraHtml: det.length ? ('📋 本次補位明細：<br>' + det.map(esc).join('<br>')) : '全體在職業務水位皆已達標或水庫無待派名單。',
+            actions: [
+              { label: '🌊 開啟行動工作台檢視水位', btnClass: 'btn-gold', onClick: function() { openSiblingPage('staff.html', 'tab=team'); } },
+              { label: '📊 返回總裁戰情室', btnClass: 'btn-navy', onClick: function() { switchTab('war'); } }
+            ]
+          });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('bossAutoRefillAll', 'btnBossAutoRefillAll'); setLoading(false); showToast('自動補位異常：' + err.message); })
+        .Phase3_apiRunAutoRefillAll({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone });
+    }
+    function execBossWarmupNow() {
+      if (!acquireActionLock('bossWarmupNow', 'btnBossWarmupNow')) return;
+      setLoading(true, '正在背景校正水位、純隨機兜底補位並暖機全站快取...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('bossWarmupNow', 'btnBossWarmupNow'); setLoading(false);
+          if (!r || r.success === false) return showToast((r && (r.message || r.reason)) || '暖機略過或失敗');
+          var warmedTxt = Array.isArray(r.warmed) ? r.warmed.join('、') : '';
+          showNextStepModal({
+            title: '🚀 全站快取暖機完成！',
+            desc: '共預熱 ' + (r.warmedCount || 0) + ' 組快取（耗時 ' + Math.round((r.elapsedMs || 0) / 100) / 10 + ' 秒）！',
+            extraTone: 'ok',
+            extraHtml: (warmedTxt ? ('⚡ 已預熱清單：' + esc(warmedTxt)) : '已完成全站索引預熱') + ((r.refillSummary && r.refillSummary.assignedTotal) ? ('<br>🎲 同步自動補位：' + r.refillSummary.assignedTotal + ' 筆') : ''),
+            actions: [{ label: '📊 返回戰情室', btnClass: 'btn-gold', onClick: function() { switchTab('war'); } }]
+          });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('bossWarmupNow', 'btnBossWarmupNow'); setLoading(false); showToast('暖機異常：' + err.message); })
+        .Phase1_apiWarmupNow();
+    }
+    function execBossInitV803() {
+      if (!acquireActionLock('bossInitV803', 'btnBossInitV803')) return;
+      setLoading(true, '正在執行 V8.0.3 參數初始化（白名單 S001,S000 ＋ 封閉模式）...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('bossInitV803', 'btnBossInitV803'); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '初始化失敗');
+          clearAllBossSwrCache(); showToast('✅ V8.0.3 參數初始化完成！');
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('bossInitV803', 'btnBossInitV803'); setLoading(false); showToast('初始化異常：' + err.message); })
+        .Step4B_V803封閉隨機派單與極速快取初始化();
     }
     function execExportErpCsv() {
       if (!acquireActionLock('exportErpCsv', 'btnExportErpCsv')) return;
