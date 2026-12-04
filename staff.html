@@ -162,6 +162,11 @@
     .case-card.batch-selected-my { border-color: #A67F53 !important; box-shadow: 0 0 0 2px rgba(166,127,83,0.22); }
     .btn-batch-toggle.active { background: var(--espresso); color: #FFF8EE; border-color: var(--espresso); }
     .batch-preview-list { max-height: 150px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #FCF9F4; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.65; margin-bottom: 11px; color: var(--espresso-mid); }
+    .skeleton-card { background: #FFFFFF; border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .skeleton-line { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #F3EAE0 25%, #FAF5EC 50%, #F3EAE0 75%); background-size: 200% 100%; animation: skShimmer 1.3s infinite linear; margin-bottom: 10px; }
+    .skeleton-line.short { width: 55%; } .skeleton-line.med { width: 78%; }
+    @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .modal-sheet { -webkit-overflow-scrolling: touch; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -290,7 +295,7 @@
       <div id="myMaskedList"></div>
     </section>
 
-    <section id="tab-pool" class="tab-pane">
+    <section id="tab-pool" class="tab-pane hidden">
       <div id="managerApprovalSection" class="hidden">
         <div class="section-title" style="border-left-color:#C53030;"><span>🚨 主管待審批：撤銷／轉派申請 (<span id="pendingCnt">0</span>)</span></div>
         <div id="pendingBatchBar" class="batch-bar danger-bar">
@@ -310,11 +315,12 @@
         </div>
         <div id="pendingApprovalList"></div>
       </div>
-      <div class="section-title">
+      <div class="section-title" style="flex-wrap:wrap;">
         <span>📥 總水庫公海待派名單 (<span id="publicCnt">0</span>)</span>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 刷新</button>
-          <button class="btn btn-gold btn-sm" onclick="openOfflineLeadModal()">＋ 建檔</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btnAutoRefillAll" class="btn btn-success btn-sm" onclick="execAutoRefillAllStaffs()">🎲 補滿全員30位</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 刷新</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="openOfflineLeadModal()">＋ 建檔</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
@@ -369,7 +375,7 @@
         </div>
       </div>
       <div class="card">
-        <div class="section-title"><span>👥 全公司即時名單水位與引流實績</span><span id="teamRefillModeTag" class="refill-pill">🎯 補位：主管指派</span></div>
+        <div class="section-title"><span id="teamWaterTitle">👤 我的水位與個人引流實績</span><span id="teamRefillModeTag" class="refill-pill auto">🎲 補位：隨機派公海</span></div>
         <div id="teamWaterList"></div>
       </div>
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutStaffSession()">🔄 切換登入帳號／清除本機記憶與快取</button>
@@ -446,7 +452,7 @@
       </div>
       <div class="form-group"><label>申辦業務類別</label><select id="newLoanType"><option value="信用貸款與工作收入增貸">信用貸款與工作收入增貸</option><option value="房屋貸款與二胎活化轉增貸">房屋貸款與二胎活化轉增貸</option><option value="汽機車原車融資與降息增貸">汽機車原車融資與降息增貸</option><option value="高額負債整合與代償高利帳單">高額負債整合與代償高利帳單</option><option value="信用瑕疵、法扣、協商與急件破局">信用瑕疵、法扣、協商與急件破局</option></select></div>
       <div class="form-group"><label>備註說明</label><textarea id="newNote" rows="2" placeholder="簡述客戶工作或負債條件..."></textarea></div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:14px;color:#5C4735;"><input type="checkbox" id="newAssignSelf" checked style="width:20px;height:20px;accent-color:#B4834E;"><span>建檔後立即歸入我的 30 員個人水位直接跟進</span></label>
+      <label id="newAssignSelfWrap" style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:14px;color:#5C4735;"><input type="checkbox" id="newAssignSelf" checked style="width:20px;height:20px;accent-color:#B4834E;"><span id="newAssignSelfLabel">建檔後直接歸入我的個人水位（允許自建超額，滿 30 位僅暫停自動派公海）</span></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button class="btn btn-outline" onclick="closeModal('modalOfflineLead')">取消</button>
         <button id="btnSubmitOfflineLead" class="btn btn-gold" onclick="submitOfflineLead()">💾 確認建檔並檢核舊客</button>
@@ -541,7 +547,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nav-my" onclick="switchTab('my')"><span class="ico">🌊</span><span>我的水位</span></button>
-    <button class="nav-btn" id="nav-pool" onclick="switchTab('pool')"><span class="ico">📥</span><span>公海派單</span></button>
+    <button class="nav-btn hidden" id="nav-pool" onclick="switchTab('pool')"><span class="ico">📥</span><span>公海派單</span></button>
     <button class="nav-btn" id="nav-share" onclick="switchTab('share')"><span class="ico">📣</span><span>分享引流</span></button>
     <button class="nav-btn" id="nav-team" onclick="switchTab('team')"><span class="ico">👥</span><span>團隊/報表</span></button>
   </nav>
@@ -549,11 +555,12 @@
   <script>
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
-    var STAFF_SWR_PREFIX = 'THREELOANS_STAFF_SWR_V8P3_';
-    var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 6;
+    var STAFF_SWR_PREFIX = 'THREELOANS_STAFF_SWR_V803_';
+    var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 24;
     var POOL_PAGE_STEP = 50;
     var TEN_NODES = ['洽談', '委託', '收件', '進件', '照會', '核准', '對保', '撥款', '完成', '結案'];
     var TEN_STATUSES = ['持續追蹤', '補件', '已結案', '撤銷', '黑名單封鎖', '無效門號(空號/停話)'];
+    var DEFAULT_SOURCES = ['官方LINE分享引流', '廣告', '舊客', '陌生開發', '親友介紹', '白單'];
 
     function parseUrlParams() {
       var obj = {};
@@ -681,19 +688,70 @@
       pendingSelected: {}, myBatchMode: false, mySelected: {}, pendingBatchIds: []
     };
 
+    function isClosedPoolMode() {
+      if (!APP.data) return true;
+      return APP.data.publicPoolClosedMode !== false;
+    }
+    function canViewPublicPool() {
+      if (!APP.data) return false;
+      if (APP.data.publicPoolClosedMode === false) return true;
+      return Boolean(APP.data.canViewPublicPool === true || (APP.data.staff && APP.data.staff.canViewPublicPool === true));
+    }
+    function canApprovePool() {
+      if (!APP.data) return false;
+      if (APP.data.publicPoolClosedMode === false) return Boolean(APP.data.staff && APP.data.staff.isManager);
+      return Boolean(APP.data.canApprovePool === true || (APP.data.staff && APP.data.staff.canApprovePool === true));
+    }
+    function applyPoolAccessVisibility() {
+      var showPool = canViewPublicPool();
+      var navPool = document.getElementById('nav-pool');
+      var tabPool = document.getElementById('tab-pool');
+      if (navPool) navPool.classList.toggle('hidden', !showPool);
+      if (tabPool) tabPool.classList.toggle('hidden', !showPool);
+      var teamTitle = document.getElementById('teamWaterTitle');
+      if (teamTitle) teamTitle.textContent = showPool ? '👥 全公司即時名單水位與引流實績' : '👤 我的水位與個人引流實績';
+      if (!showPool && tabPool && tabPool.classList.contains('active')) {
+        switchTab('my');
+      }
+    }
+    function renderColdBootSkeleton() {
+      if (APP.staffCode) {
+        document.getElementById('hdrStaffInfo').textContent = '員工代碼 ' + APP.staffCode + '｜背景同步中...';
+        document.getElementById('hdrRoleBadge').textContent = '極速連線';
+      }
+      var box = document.getElementById('myActiveList');
+      if (box) {
+        box.innerHTML = '<div class="skeleton-card"><div style="font-size:13.5px;font-weight:800;color:#7C5225;margin-bottom:10px;">⚡ 正在同步您的專屬水位名單（您現在即可直接點擊「＋ 新增客戶」作業）...</div><div class="skeleton-line med"></div><div class="skeleton-line short"></div></div>' +
+          '<div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>';
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', function() {
+      fillSelect('newSource', DEFAULT_SOURCES);
+      fillSelect('repSource', DEFAULT_SOURCES);
+      fillSelect('repNode', TEN_NODES);
+      fillSelect('repStatus', TEN_STATUSES);
+      applyPoolAccessVisibility();
       var initTab = String(RAW_PARAMS.tab || '').toLowerCase();
       if (['my', 'pool', 'share', 'team'].indexOf(initTab) !== -1) switchTab(initTab);
       if (APP.lineUid || APP.phone) {
         var cached = loadSwrCache();
+        document.getElementById('loginWall').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
         if (cached && (!APP.lineUid || !cached.staff.lineUid || cached.staff.lineUid === APP.lineUid)) {
           APP.data = cached;
-          document.getElementById('loginWall').classList.add('hidden');
-          document.getElementById('mainApp').classList.remove('hidden');
           renderAllSections();
+          if (initTab === 'pool' && canViewPublicPool()) switchTab('pool');
           setSwrStatus('syncing', '⚡ 快取秒開・背景同步雲端最新水位中...');
           reloadDashboard(null, { silent: true, forceRefresh: false });
-        } else { reloadDashboard(null, { silent: false, forceRefresh: false }); }
+        } else {
+          // V8.0.3 0 秒免黑幕秒開：首次或無快取時一樣立即呈現主畫面，不鎖死「＋ 新增客戶」按鈕
+          renderColdBootSkeleton();
+          setSwrStatus('syncing', '⚡ 主畫面秒開・背景載入雲端水位中（可直接新增客戶）...');
+          reloadDashboard(function() {
+            if (initTab === 'pool' && canViewPublicPool()) switchTab('pool');
+          }, { silent: true, forceRefresh: false });
+        }
       } else {
         if (APP.staffCode) document.getElementById('inpStaffCode').value = APP.staffCode;
         document.getElementById('loginWall').classList.remove('hidden');
@@ -702,17 +760,20 @@
 
     // ==================== V8.0 Phase 2：載入動態 RBAC 與表 9 法務生效範本 ====================
     function getMyCapabilities() {
-      var caps = (APP.phase2Meta && APP.phase2Meta.operator && APP.phase2Meta.operator.capabilities) || null;
-      if (caps) return caps;
       var st = (APP.data && APP.data.staff) || {};
-      if (st.capabilities) return st.capabilities;
+      var baseCaps = (APP.phase2Meta && APP.phase2Meta.operator && APP.phase2Meta.operator.capabilities) || st.capabilities || null;
       var isMgr = Boolean(st.isManager || st.isBoss);
-      return {
+      var out = baseCaps ? Object.assign({}, baseCaps) : {
         isBoss: Boolean(st.isBoss),
         canDispatchContract: isMgr,
         canManageBlacklist: isMgr,
         canAccessWarRoom: Boolean(st.isBoss || st.role === '部門主管')
       };
+      if (isClosedPoolMode() && !canViewPublicPool()) {
+        out.isBoss = false;
+        out.canManageBlacklist = false;
+      }
+      return out;
     }
 
     function loadPhase2Meta(showFeedback) {
@@ -746,7 +807,11 @@
       var bossBtn = document.getElementById('lnkBossRoom');
       if (!bossBtn || !APP.data || !APP.data.staff) return;
       var caps = getMyCapabilities();
-      if (caps.canAccessWarRoom || APP.data.staff.isBoss || APP.data.staff.role === '部門主管') {
+      var hasBackOffice = Boolean(caps.canAuditAccounting || caps.canManageLegal || caps.canManageHr);
+      var canSeeBoss = isClosedPoolMode()
+        ? (canViewPublicPool() || APP.data.staff.isBoss || hasBackOffice)
+        : (caps.canAccessWarRoom || APP.data.staff.isBoss || APP.data.staff.role === '部門主管');
+      if (canSeeBoss) {
         bossBtn.classList.remove('hidden');
         bossBtn.href = buildDeptUrl('boss', {});
       } else {
@@ -864,7 +929,7 @@
                 { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }
               ]
             });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: false, forceRefresh: false });
         })
         .withFailureHandler(function(err) {
           releaseActionLock('dispContract_' + caseId, 'btnSubmitDispatchContract');
@@ -982,7 +1047,7 @@
           if (!res || !res.success) return showToast((res && res.message) || '黑名單狀態更新失敗');
           if (isLock) removeCaseFromPublicPoolOptimistic(caseId);
           clearAllSwrCache(); showToast(res.message || (isLock ? '🚫 已列入黑名單並隱藏公海' : '✅ 已解除黑名單'));
-          reloadDashboard(null, { silent: false, forceRefresh: true });
+          reloadDashboard(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('blacklist_' + caseId, 'btnSubmitBlacklist'); setLoading(false); showToast('黑名單操作異常：' + err.message); })
         .Phase1_apiSetBlacklist({
@@ -1026,21 +1091,24 @@
     function renderStaffSmartBanner() {
       var box = document.getElementById('staffSmartBanner'); if (!box || !APP.data) return;
       var st = APP.data.staff || {}, pending = APP.data.pendingApprovals || [], poolCount = APP.data._swrTotalPublicCount || (APP.data.publicPoolCases || []).length;
+      var showPool = canViewPublicPool(), showApprove = canApprovePool(), closedMode = isClosedPoolMode();
       var suppCases = (APP.data.myActiveCases || []).filter(function(c) { return c.status === '補件'; });
-      if (st.isManager && pending.length > 0) {
+      if (showApprove && pending.length > 0) {
         box.className = 'smart-banner danger';
-        box.innerHTML = '<div class="smart-banner-txt"><b>🚨 待辦審批：</b>目前有 <b>' + pending.length + ' 件</b>撤銷／轉派申請待您審批處理。</div><button class="btn btn-danger btn-sm" onclick="switchTab(\'pool\')">👉 立即審批</button>';
+        box.innerHTML = '<div class="smart-banner-txt"><b>🚨 總部待審批：</b>目前有 <b>' + pending.length + ' 件</b>撤銷／轉派申請待您統一審批處理。</div><button class="btn btn-danger btn-sm" onclick="switchTab(\'pool\')">👉 立即審批</button>';
         return;
       }
       if (st.isFull && !st.isBoss) {
-        box.className = 'smart-banner danger';
-        box.innerHTML = '<div class="smart-banner-txt"><b>🚫 水位已滿（' + st.activeCount + '/' + st.waterLimit + ' 員）：</b>請將舊案推進「結案」或申請「撤銷／轉派」釋出空位才能再接新單。</div><button class="btn btn-outline btn-sm" onclick="filterMyCasesByKeyword(\'\')">🌊 整理名單</button>';
+        box.className = closedMode ? 'smart-banner' : 'smart-banner danger';
+        box.innerHTML = closedMode
+          ? '<div class="smart-banner-txt"><b>🌊 個人水位已達標（' + st.activeCount + '/' + st.waterLimit + ' 員）：</b>結案或經總部核准撤銷釋出空位後，系統將自動隨機補派新單；自建線下客戶仍可隨時新增。</div><button class="btn btn-navy btn-sm" onclick="openOfflineLeadModal()">＋ 新增客戶</button>'
+          : '<div class="smart-banner-txt"><b>🚫 水位已滿（' + st.activeCount + '/' + st.waterLimit + ' 員）：</b>請將舊案推進「結案」或申請「撤銷／轉派」釋出空位才能再接新單。</div><button class="btn btn-outline btn-sm" onclick="filterMyCasesByKeyword(\'\')">🌊 整理名單</button>';
         return;
       }
-      if (poolCount > 0) {
-        if (st.isManager) {
+      if (showPool && poolCount > 0) {
+        if (showApprove) {
           box.className = 'smart-banner warn';
-          box.innerHTML = '<div class="smart-banner-txt"><b>📥 公海有新單待派：</b>總水庫目前有 <b>' + poolCount + ' 件</b>新進名單等待主管指派同仁。</div><button class="btn btn-gold btn-sm" onclick="switchTab(\'pool\')">🎯 前往派單</button>';
+          box.innerHTML = '<div class="smart-banner-txt"><b>📥 總水庫待派名單：</b>目前尚有 <b>' + poolCount + ' 件</b>待派名單（可手動指派或一鍵純隨機補滿全員 30 位）。</div><button class="btn btn-gold btn-sm" onclick="switchTab(\'pool\')">🎲 前往派單</button>';
           return;
         }
         box.className = 'smart-banner';
@@ -1053,7 +1121,9 @@
         return;
       }
       box.className = 'smart-banner ok';
-      box.innerHTML = '<div class="smart-banner-txt"><b>✅ 今日作業順暢：</b>目前無待審批與公海積壓，分享專屬連結給好友即可自動累積引流分潤！</div><button class="btn btn-line btn-sm" onclick="switchTab(\'share\')">📣 分享引流</button>';
+      box.innerHTML = closedMode
+        ? '<div class="smart-banner-txt"><b>✅ 今日作業順暢：</b>您的專屬 30 員水位運作正常（空位將由系統自動隨機補齊），分享專屬連結即可累積引流分潤！</div><button class="btn btn-line btn-sm" onclick="switchTab(\'share\')">📣 分享引流</button>'
+        : '<div class="smart-banner-txt"><b>✅ 今日作業順暢：</b>目前無待審批與公海積壓，分享專屬連結給好友即可自動累積引流分潤！</div><button class="btn btn-line btn-sm" onclick="switchTab(\'share\')">📣 分享引流</button>';
     }
 
     function saveStaffSession(staffObj) {
@@ -1065,6 +1135,7 @@
       document.getElementById('mainApp').classList.add('hidden'); document.getElementById('waterBarBox').classList.add('hidden');
       document.getElementById('hdrLineShareBtn').classList.add('hidden'); document.getElementById('hdrStaffInfo').textContent = '請輸入實名資料重新驗證';
       document.getElementById('hdrRoleBadge').textContent = '未驗證'; document.getElementById('inpStaffPhone').value = ''; document.getElementById('inpStaffCode').value = '';
+      applyPoolAccessVisibility();
       document.getElementById('loginWall').classList.remove('hidden'); showToast('已清除本機登入記憶與 SWR 快取，請重新驗證');
     }
 
@@ -1076,9 +1147,12 @@
     }
     function setLoading(show, text) { document.getElementById('loadingText').textContent = text || '雲端資料同步中...'; document.getElementById('loadingMask').style.display = show ? 'flex' : 'none'; }
     function switchTab(name) {
+      if (name === 'pool' && !canViewPublicPool()) name = 'my';
       ['my', 'pool', 'share', 'team'].forEach(function(t) {
-        document.getElementById('tab-' + t).classList.toggle('active', t === name);
-        document.getElementById('nav-' + t).classList.toggle('active', t === name);
+        var pane = document.getElementById('tab-' + t);
+        var nav = document.getElementById('nav-' + t);
+        if (pane) pane.classList.toggle('active', t === name);
+        if (nav) nav.classList.toggle('active', t === name);
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1090,11 +1164,11 @@
       if (!ph) return showToast('請輸入實名手機號碼');
       if (!acquireActionLock('staffLogin', 'btnDoStaffLogin')) return;
       APP.phone = ph; APP.staffCode = cd; clearAllSwrCache();
-      reloadDashboard(function() { releaseActionLock('staffLogin', 'btnDoStaffLogin'); }, { silent: false, forceRefresh: true });
+      reloadDashboard(function() { releaseActionLock('staffLogin', 'btnDoStaffLogin'); }, { silent: false, forceRefresh: false });
     }
     function manualHardRefresh() {
-      clearAllSwrCache();
-      reloadDashboard(function() { showToast('✅ 已同步雲端最新水位、公海名單與法務合約'); }, { silent: false, forceRefresh: true });
+      setSwrStatus('syncing', '🔄 正在強制同步雲端最新水位資料...');
+      reloadDashboard(function() { showToast('✅ 已同步雲端最新水位與法務合約'); }, { silent: true, forceRefresh: true });
     }
 
     function reloadDashboard(onAfterLoad, opts) {
@@ -1146,22 +1220,48 @@
       }).join('') + '</div>';
     }
     function manualRefillStaffWater(targetCode, staffName) {
-      if (!confirm('🌊 確定針對【' + staffName + ' (' + targetCode + ')】立即執行補齊 30 水位檢核？（將依現行補位模式自動補派或通知主管）')) return;
+      if (!confirm('🌊 確定針對【' + staffName + ' (' + targetCode + ')】立即執行純隨機補齊 30 水位？')) return;
       if (!acquireActionLock('refill_' + targetCode)) return;
-      setLoading(true, '正在檢核水位缺口並執行補位引擎...');
+      setLoading(true, '正在檢核水位缺口並執行純隨機補位...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('refill_' + targetCode); setLoading(false);
           if (!res || !res.success) return showToast((res && res.message) || '補位執行失敗');
-          clearAllSwrCache(); showToast(res.message || '✅ 補位檢核完成');
-          reloadDashboard(null, { silent: false, forceRefresh: true });
+          showToast(res.message || '✅ 補位檢核完成');
+          reloadDashboard(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('refill_' + targetCode); setLoading(false); showToast('補位異常：' + err.message); })
         .Phase3_apiManualTriggerRefill({ operatorCode: APP.staffCode, lineUid: APP.lineUid, phone: APP.phone, targetStaffCode: targetCode });
     }
+    function execAutoRefillAllStaffs() {
+      if (!canApprovePool()) return showToast('🔒 僅最高授權白名單（劉總／總管窗口）可執行全體隨機補位');
+      if (!confirm('🎲 確定立即執行「全體在職業務純隨機補滿 30 位」？（系統將自公海隨機抽籤配發給所有未滿 30 位業務，並每人合併推播 1 則通知）')) return;
+      if (!acquireActionLock('autoRefillAll', 'btnAutoRefillAll')) return;
+      setLoading(true, '正在執行全體純隨機抽籤補滿 30 水位...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          releaseActionLock('autoRefillAll', 'btnAutoRefillAll'); setLoading(false);
+          if (!res || !res.success) return showToast((res && res.message) || '全體自動補位失敗');
+          var det = Array.isArray(res.details) ? res.details : [];
+          reloadDashboard(null, { silent: true, forceRefresh: false });
+          showNextStepModal({
+            title: '🎲 全體純隨機補滿 30 位已完成',
+            desc: res.message || '已完成純隨機補位！',
+            extraTone: 'ok',
+            extraHtml: det.length ? ('📋 本次補位明細：\<br\>' + det.map(escHtml).join('\<br\>')) : '全體在職業務水位皆已達標或公海無待派名單。',
+            actions: [
+              { label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-gold', onClick: function() { switchTab('team'); } },
+              { label: '📥 留在總水庫檢視剩餘名單', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } }
+            ]
+          });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('autoRefillAll', 'btnAutoRefillAll'); setLoading(false); showToast('全體自動補位異常：' + err.message); })
+        .Phase3_apiRunAutoRefillAll({ operatorCode: APP.staffCode, lineUid: APP.lineUid, phone: APP.phone });
+    }
     function renderAllSections() {
       var d = APP.data, st = d.staff, pkg = d.refPackage || {}, perf = d.myReferralStats || {};
-      var refillMode = String(d.waterRefillMode || (d.runtime && d.runtime.waterRefillMode) || '主管指派');
+      var refillMode = isClosedPoolMode() ? '隨機派公海' : String(d.waterRefillMode || (d.runtime && d.runtime.waterRefillMode) || '隨機派公海');
+      applyPoolAccessVisibility();
       renderStaffSmartBanner();
       document.getElementById('hdrStaffInfo').textContent = st.staffName + ' (' + st.staffCode + ')｜' + st.unitName;
       document.getElementById('hdrRoleBadge').textContent = st.role + '・' + st.rank;
@@ -1184,10 +1284,15 @@
       document.getElementById('stActive').textContent = st.activeCount;
       document.getElementById('stRef').textContent = perf.referredTotalCount || st.referralCount || 0;
       document.getElementById('stClosed').textContent = st.closedCount;
+      var availStatuses = ((d.metaOptions && d.metaOptions.statuses) || TEN_STATUSES).slice();
+      if (isClosedPoolMode() && !canViewPublicPool()) {
+        availStatuses = availStatuses.filter(function(s) { return s !== '黑名單封鎖'; });
+      }
+      var availSources = (d.metaOptions && d.metaOptions.sources && d.metaOptions.sources.length) ? d.metaOptions.sources : DEFAULT_SOURCES;
       fillSelect('repNode', (d.metaOptions && d.metaOptions.nodes) || TEN_NODES);
-      fillSelect('repStatus', (d.metaOptions && d.metaOptions.statuses) || TEN_STATUSES);
-      fillSelect('repSource', (d.metaOptions && d.metaOptions.sources) || []);
-      fillSelect('newSource', (d.metaOptions && d.metaOptions.sources) || []);
+      fillSelect('repStatus', availStatuses);
+      fillSelect('repSource', availSources);
+      fillSelect('newSource', availSources);
       fillStaffSelect('dispTargetStaff', d.teamList); fillStaffSelect('canSuggestStaff', d.teamList, true);
       document.getElementById('lnkFormsClient').href = buildDeptUrl('forms', { tab: 'client' });
       document.getElementById('lnkFormsDeal').href = buildDeptUrl('forms', { tab: 'deal' });
@@ -1216,7 +1321,7 @@
       var list = (APP.data.myActiveCases || []).filter(function(c) { return !q || (c.clientName + c.caseId + c.currentNode + c.status + c.loanType + c.phone).toLowerCase().indexOf(q) !== -1; });
       var box = document.getElementById('myActiveList');
       updateMyBatchBar();
-      if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;">目前水位內尚無符合條件之活躍案件，可前往「公海派單」領單或點擊「＋ 新增客戶」。</div>'; return; }
+      if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;">' + (canViewPublicPool() ? '目前水位內尚無符合條件之活躍案件，可前往「公海派單」派單或點擊「＋ 新增客戶」。' : '目前水位內尚無符合條件之活躍案件，系統將自動隨機派單補滿 30 位，您亦可隨時點擊「＋ 新增客戶」。') + '</div>'; return; }
       var caps = getMyCapabilities();
       var canManageBlacklist = Boolean(caps.canManageBlacklist);
       var canDispatchContract = Boolean(caps.canDispatchContract);
@@ -1290,7 +1395,7 @@
     }
     function renderPendingApprovals() {
       var sec = document.getElementById('managerApprovalSection'), list = (APP.data && APP.data.pendingApprovals) || [];
-      if (!APP.data || !APP.data.staff || !APP.data.staff.isManager || list.length === 0) {
+      if (!APP.data || !APP.data.staff || !canApprovePool() || list.length === 0) {
         sec.classList.add('hidden');
         APP.pendingSelected = {};
         return;
@@ -1525,31 +1630,41 @@
           if (scope === 'PENDING') APP.pendingSelected = {};
           else APP.mySelected = {};
           APP.pendingBatchIds = [];
-          clearAllSwrCache();
           var refillList = Array.isArray(res.refillMessages) ? res.refillMessages : [];
-          reloadDashboard(function(fresh) {
-            var remPending = (fresh && fresh.pendingApprovals) ? fresh.pendingApprovals.length : 0;
-            var extraLines = ['📦 成功處理：<b>' + (res.processedCount || 0) + ' 筆</b>' + (res.skippedCount ? ('（略過 ' + res.skippedCount + ' 筆）') : '')];
-            if (refillList.length > 0) extraLines.push('🌊 補水位引擎：' + escHtml(refillList.join('；')));
-            var acts = [];
-            if (scope === 'PENDING' && remPending > 0) {
-              acts.push({ label: '🚨 繼續處理剩餘待審批（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
+          var processedSet = {};
+          (res.processedCaseIds || []).forEach(function(id) { processedSet[id] = true; });
+          if (APP.data) {
+            if (scope === 'PENDING' && Array.isArray(APP.data.pendingApprovals)) {
+              APP.data.pendingApprovals = APP.data.pendingApprovals.filter(function(c) { return !processedSet[c.caseId]; });
             }
-            if (scope === 'PENDING') {
-              acts.push({ label: '📥 前往「公海派單」補派新單', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
-              acts.push({ label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-navy', onClick: function() { switchTab('team'); } });
-            } else {
-              acts.push({ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } });
-              acts.push({ label: '📥 前往「公海派單」', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } });
+            if ((actionType === 'CLOSE' || (actionType === 'CANCEL' && !res.isPendingApproval)) && Array.isArray(APP.data.myActiveCases)) {
+              APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return !processedSet[c.caseId]; });
             }
-            showNextStepModal({
-              title: actionType === 'REJECT' ? '↩️ 批量駁回已完成' : (actionType === 'CLOSE' ? '✅ 批次結案已完成' : (res.isPendingApproval ? '📩 批次撤銷申請已送出' : '🛡️ 批量核准撤銷已完成')),
-              desc: res.message || '批次作業已完成！',
-              extraTone: res.isPendingApproval ? 'gold' : 'ok',
-              extraHtml: extraLines.join('<br>'),
-              actions: acts
-            });
-          }, { silent: false, forceRefresh: true });
+            saveSwrCache(APP.data);
+            renderAllSections();
+          }
+          var remPending = (APP.data && APP.data.pendingApprovals) ? APP.data.pendingApprovals.length : 0;
+          var extraLines = ['📦 成功處理：<b>' + (res.processedCount || 0) + ' 筆</b>' + (res.skippedCount ? ('（略過 ' + res.skippedCount + ' 筆）') : '')];
+          if (refillList.length > 0) extraLines.push('🌊 補水位引擎：' + escHtml(refillList.join('；')));
+          var acts = [];
+          if (scope === 'PENDING' && remPending > 0 && canApprovePool()) {
+            acts.push({ label: '🚨 繼續處理剩餘待審批（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
+          }
+          if (scope === 'PENDING' && canViewPublicPool()) {
+            acts.push({ label: '📥 前往「公海派單」補派新單', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
+            acts.push({ label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-navy', onClick: function() { switchTab('team'); } });
+          } else {
+            acts.push({ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } });
+            if (canViewPublicPool()) acts.push({ label: '📥 前往「公海派單」', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } });
+          }
+          showNextStepModal({
+            title: actionType === 'REJECT' ? '↩️ 批量駁回已完成' : (actionType === 'CLOSE' ? '✅ 批次結案已完成' : (res.isPendingApproval ? '📩 批次撤銷申請已送出' : '🛡️ 批量核准撤銷已完成')),
+            desc: res.message || '批次作業已完成！',
+            extraTone: res.isPendingApproval ? 'gold' : 'ok',
+            extraHtml: extraLines.join('<br>'),
+            actions: acts
+          });
+          reloadDashboard(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) {
           releaseActionLock(lockKey, 'btnConfirmBatchAction');
@@ -1612,7 +1727,7 @@
     }
 
     function renderTeamWaterList() {
-      var isMgr = Boolean(APP.data && APP.data.staff && APP.data.staff.isManager);
+      var isMgr = canApprovePool();
       document.getElementById('teamWaterList').innerHTML = (APP.data.teamList || []).map(function(t) {
         var limitStr = t.role === '劉總' ? '無限' : (t.activeCount + ' / ' + t.waterLimit + ' 員');
         var canRefill = (isMgr && t.role !== '劉總' && !t.isFull && (t.department === '業務部' || ['經辦', '接流', '單位主管', '部門主管'].indexOf(t.role) !== -1));
@@ -1654,10 +1769,12 @@
       document.getElementById('repStatus').value = (c.status === '結案') ? '已結案' : (TEN_STATUSES.indexOf(c.status) !== -1 ? c.status : '持續追蹤');
       document.getElementById('repSource').value = c.source; document.getElementById('repRetrackYm').value = c.retrackYm || ''; document.getElementById('repNote').value = '';
       var cfg = (APP.data && APP.data.bossNotifyConfig) || {};
-      var rfMode = String((APP.data && APP.data.waterRefillMode) || '主管指派');
-      document.getElementById('repBossNotifyHint').innerHTML = (cfg.enabled
-        ? ('🔔 <b>分層通報：</b>回報後推播主管；關鍵節點【' + ((cfg.nodes || []).join('、') || '無') + '】或狀態【' + ((cfg.statuses || []).join('、') || '無') + '】同步通報劉總。')
-        : '🔔 <b>分層通報：</b>回報後即時推播所屬主管。') + '<br>🌊 <b>結案補位模式：</b>進入節點 10「結案」將自動觸發【' + escHtml(rfMode) + '】補齊 30 水位。';
+      var rfMode = isClosedPoolMode() ? '純隨機自動補滿 30 位' : String((APP.data && APP.data.waterRefillMode) || '隨機派公海');
+      document.getElementById('repBossNotifyHint').innerHTML = isClosedPoolMode()
+        ? ('🔔 <b>進度同步：</b>回報後即時更新戰情室（關鍵節點同步通報劉總）。<br>🎲 <b>結案補位：</b>進入節點 10「結案」釋出空位後，系統將自動【' + escHtml(rfMode) + '】；若選「撤銷」將送交總部統一審批。')
+        : ((cfg.enabled
+            ? ('🔔 <b>分層通報：</b>回報後推播主管；關鍵節點【' + ((cfg.nodes || []).join('、') || '無') + '】或狀態【' + ((cfg.statuses || []).join('、') || '無') + '】同步通報劉總。')
+            : '🔔 <b>分層通報：</b>回報後即時推播所屬主管。') + '<br>🌊 <b>結案補位模式：</b>進入節點 10「結案」將自動觸發【' + escHtml(rfMode) + '】補齊 30 水位。');
       openModal('modalReport');
     }
     function submitNodeReport() {
@@ -1670,29 +1787,48 @@
         .withSuccessHandler(function(res) {
           releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); closeModal('modalReport');
           if (!res || !res.success) return showToast(res ? res.message : '回報失敗');
-          clearAllSwrCache();
           var msg = res.message || '進度回報已完成！', rf = res.refillResult || null;
           var rfExtra = (rf && rf.message) ? ('<br>🌊 <b>補水位引擎：</b>' + escHtml(rf.message)) : '';
           var finalNode = res.node || node, finalStatus = res.status || status;
-          reloadDashboard(function() {
-            if (['核准', '對保', '撥款', '完成', '結案'].indexOf(finalNode) !== -1 || finalStatus === '已結案') {
-              var dealActs = [
-                { label: '💰 立即填寫本案《數位化業績報件單》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'deal', caseId: caseId }), '_blank', 'noopener'); } },
-                { label: '📋 檢視／補齊本案《客戶資料表》', btnClass: 'btn-navy', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }
-              ];
-              if (finalStatus === '已結案') dealActs.push({ label: '📥 水位已釋出・檢視公海名單', btnClass: 'btn-success', onClick: function() { switchTab('pool'); } });
-              showNextStepModal({ title: '✅ 已更新節點：' + finalNode + '・' + finalStatus, desc: msg, extraTone: 'ok', extraHtml: '💡 建議立即前往填寫《業績報件單》（A/B 區拆帳送會計初審 ➔ 劉總終審算獎）。' + rfExtra, actions: dealActs });
-            } else if (finalNode === '委託' || finalNode === '收件') {
-              showNextStepModal({ title: '✅ 已更新節點：' + finalNode + '・' + finalStatus, desc: msg, extraTone: 'ok', extraHtml: '💡 建議立即建立《數位化客戶資料表》完成初審盤點！' + rfExtra, actions: [{ label: '📋 立即填寫本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }, { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }] });
-            } else if (finalStatus === '補件') {
-              var suppActs = [];
-              if (clientPhone) suppActs.push({ label: '📞 立即撥打客戶電話提醒補件 (' + clientPhone + ')', btnClass: 'btn-success', keepOpen: true, onClick: function() { window.location.href = 'tel:' + clientPhone; } });
-              suppActs.push({ label: '📋 開啟本案《客戶資料表》補登資料', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } });
-              showNextStepModal({ title: '📎 已回報「補件」狀態並通知主管', desc: msg, extraTone: 'gold', extraHtml: '⏰ 提醒：補件停留逾時將觸發紅燈督導，建議立刻聯繫客戶。', actions: suppActs });
+          // V8.0.3 局部即時更新列表並改背景靜默同步（零第二次轉圈）
+          if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+            var shouldRemove = (finalStatus === '已結案' || finalStatus === '結案' || (finalStatus === '撤銷' && canApprovePool()) || finalStatus.indexOf('無效門號') !== -1 || finalStatus === '黑名單封鎖');
+            if (shouldRemove) {
+              APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
             } else {
-              showNextStepModal({ title: '✅ 案件十節點已回報並推播主管', desc: msg, extraTone: rfExtra ? 'ok' : '', extraHtml: rfExtra ? ('🌊 <b>補水位引擎：</b>' + escHtml(rf.message)) : '', actions: [{ label: '📋 開啟本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }, { label: '📥 前往「公海派單」', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } }] });
+              APP.data.myActiveCases.forEach(function(c) {
+                if (c.caseId === caseId) {
+                  c.currentNode = finalNode;
+                  c.status = finalStatus;
+                  c.lastSummary = '【' + finalNode + '｜' + finalStatus + '】' + note;
+                  if (res.updatedAt) c.lastUpdate = res.updatedAt;
+                }
+              });
             }
-          }, { silent: false, forceRefresh: true });
+            saveSwrCache(APP.data);
+            renderAllSections();
+          }
+          if (['核准', '對保', '撥款', '完成', '結案'].indexOf(finalNode) !== -1 || finalStatus === '已結案') {
+            var dealActs = [
+              { label: '💰 立即填寫本案《數位化業績報件單》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'deal', caseId: caseId }), '_blank', 'noopener'); } },
+              { label: '📋 檢視／補齊本案《客戶資料表》', btnClass: 'btn-navy', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }
+            ];
+            if (finalStatus === '已結案' && canViewPublicPool()) dealActs.push({ label: '📥 水位已釋出・檢視公海名單', btnClass: 'btn-success', onClick: function() { switchTab('pool'); } });
+            showNextStepModal({ title: '✅ 已更新節點：' + finalNode + '・' + finalStatus, desc: msg, extraTone: 'ok', extraHtml: '💡 建議立即前往填寫《業績報件單》（A/B 區拆帳送會計初審 ➔ 劉總終審算獎）。' + rfExtra, actions: dealActs });
+          } else if (finalNode === '委託' || finalNode === '收件') {
+            showNextStepModal({ title: '✅ 已更新節點：' + finalNode + '・' + finalStatus, desc: msg, extraTone: 'ok', extraHtml: '💡 建議立即建立《數位化客戶資料表》完成初審盤點！' + rfExtra, actions: [{ label: '📋 立即填寫本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }, { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }] });
+          } else if (finalStatus === '補件') {
+            var suppActs = [];
+            if (clientPhone) suppActs.push({ label: '📞 立即撥打客戶電話提醒補件 (' + clientPhone + ')', btnClass: 'btn-success', keepOpen: true, onClick: function() { window.location.href = 'tel:' + clientPhone; } });
+            suppActs.push({ label: '📋 開啟本案《客戶資料表》補登資料', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } });
+            showNextStepModal({ title: '📎 已回報「補件」狀態並通知主管', desc: msg, extraTone: 'gold', extraHtml: '⏰ 提醒：補件停留逾時將觸發紅燈督導，建議立刻聯繫客戶。', actions: suppActs });
+          } else {
+            var normalActs = [{ label: '📋 開啟本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: caseId }), '_blank', 'noopener'); } }];
+            if (canViewPublicPool()) normalActs.push({ label: '📥 前往「公海派單」', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } });
+            else normalActs.push({ label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } });
+            showNextStepModal({ title: '✅ 案件十節點已回報並更新進度', desc: msg, extraTone: rfExtra ? 'ok' : '', extraHtml: rfExtra ? ('🌊 <b>補水位引擎：</b>' + escHtml(rf.message)) : '', actions: normalActs });
+          }
+          reloadDashboard(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); showToast('回報失敗：' + err.message); })
         .Dept04_apiUpdateCaseNode({ staffCode: APP.staffCode, caseId: caseId, node: node, status: status, source: document.getElementById('repSource').value, retrackYm: document.getElementById('repRetrackYm').value.trim(), reportNote: note });
@@ -1700,23 +1836,26 @@
     function openCancelModal(caseId) {
       var c = findCaseInApp(caseId); if (!c) return;
       document.getElementById('canCaseId').value = c.caseId;
-      document.getElementById('canCaseBanner').innerHTML = '⚠️ 申請案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>主管核准後將自動遮罩客戶電話為 09XX-***-XXX 並釋出水位空位。';
+      document.getElementById('canCaseBanner').innerHTML = '⚠️ 申請案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>' + (isClosedPoolMode() ? '總部（劉總／窗口）核准後將自動遮罩客戶電話為 09XX-***-XXX、釋出空位並自動隨機補派新單。' : '主管核准後將自動遮罩客戶電話為 09XX-***-XXX 並釋出水位空位。');
       document.getElementById('canReason').value = ''; toggleSuggestStaff(); openModal('modalCancel');
     }
-    function toggleSuggestStaff() { document.getElementById('canSuggestWrap').classList.toggle('hidden', document.getElementById('canType').value !== 'TRANSFER'); }
+    function toggleSuggestStaff() { document.getElementById('canSuggestWrap').classList.toggle('hidden', !canViewPublicPool() || document.getElementById('canType').value !== 'TRANSFER'); }
     function submitCancelRequest() {
       var reason = document.getElementById('canReason').value.trim(); if (!reason) return showToast('請填寫具體撤銷或轉派原因');
       var caseId = document.getElementById('canCaseId').value, reqType = document.getElementById('canType').value;
       if (!acquireActionLock('cancel_' + caseId, 'btnSubmitCancel')) return;
-      setLoading(true, '正在送交主管審批並發送推播...');
+      setLoading(true, '正在送交總部審批並發送推播...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('cancel_' + caseId, 'btnSubmitCancel'); setLoading(false); closeModal('modalCancel');
           if (!res || !res.success) return showToast(res ? res.message : '申請送出失敗');
-          clearAllSwrCache();
-          reloadDashboard(function() {
-            showNextStepModal({ title: '📩 ' + (reqType === 'TRANSFER' ? '轉派' : '撤銷') + '申請已送交主管', desc: res.message || '申請已送交主管審批！', extraTone: 'gold', extraHtml: '⏳ 核准後系統會自動遮罩原電話並釋出空位，請靜待審批。', actions: [{ label: '🌊 回到「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }, { label: '📣 前往「分享引流」', btnClass: 'btn-line', onClick: function() { switchTab('share'); } }] });
-          }, { silent: false, forceRefresh: true });
+          if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+            var tag = (reqType === 'TRANSFER') ? '[待主管核准轉派]' : '[待主管核准撤銷]';
+            APP.data.myActiveCases.forEach(function(c) { if (c.caseId === caseId) c.lastSummary = tag + ' 原因：' + reason; });
+            saveSwrCache(APP.data); renderMyActiveCases();
+          }
+          showNextStepModal({ title: '📩 ' + (reqType === 'TRANSFER' ? '轉派' : '撤銷') + '申請已送交總部審批', desc: res.message || '申請已送交審批！', extraTone: 'gold', extraHtml: '⏳ 核准後系統會自動遮罩原電話、釋出空位並自動補派新單，請靜待審批。', actions: [{ label: '🌊 回到「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }, { label: '📣 前往「分享引流」', btnClass: 'btn-line', onClick: function() { switchTab('share'); } }] });
+          reloadDashboard(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('cancel_' + caseId, 'btnSubmitCancel'); setLoading(false); showToast('送出申請失敗：' + err.message); })
         .Dept04_apiRequestCancelOrTransfer({ staffCode: APP.staffCode, caseId: caseId, requestType: reqType, suggestedStaffCode: document.getElementById('canSuggestStaff').value, reason: reason });
@@ -1738,7 +1877,7 @@
             ];
             if (clientPhone && clientPhone.indexOf('*') === -1) acts.push({ label: '📞 立即撥打客戶電話 (' + clientPhone + ')', btnClass: 'btn-success', keepOpen: true, onClick: function() { window.location.href = 'tel:' + clientPhone; } });
             showNextStepModal({ title: '⚡ 領單成功！已納入您的活躍水位', desc: res.message || '領單成功！', extraTone: 'ok', extraHtml: '⏰ 提醒：接單後逾時未聯繫將觸發紅燈督導！', actions: acts });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: false, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('claim_' + caseId); setLoading(false); showToast('領單失敗：' + err.message); })
         .Dept04_apiDispatchOrClaimCase({ operatorCode: APP.staffCode, caseId: caseId, targetStaffCode: APP.staffCode, assignRoleField: '經辦人員代碼' });
@@ -1769,7 +1908,7 @@
               if (remPending > 0) acts.push({ label: '🚨 繼續審批下一筆待辦（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
               acts.push({ label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-gold', onClick: function() { switchTab('team'); } });
               showNextStepModal({ title: '🔄 已核准轉派移交並執行防飛單遮罩', desc: res.message || '轉派移交已完成！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並已推播通知接手同仁。' + ((res.refillResult && res.refillResult.message) ? ('<br>🌊 ' + escHtml(res.refillResult.message)) : ''), actions: acts });
-            }, { silent: false, forceRefresh: true });
+            }, { silent: false, forceRefresh: false });
           })
           .withFailureHandler(function(err) { releaseActionLock('dispatch_' + caseId, 'btnSubmitDispatch'); setLoading(false); showToast('轉派失敗：' + err.message); })
           .Dept04_apiApproveCancelOrTransfer({ managerCode: APP.staffCode, caseId: caseId, decision: 'APPROVE_TRANSFER', newOwnerCode: targetCode, managerNote: document.getElementById('dispManagerNote').value.trim() });
@@ -1784,7 +1923,7 @@
               if (remPool > 0) acts.push({ label: '📥 繼續派發下一筆公海名單（剩 ' + remPool + ' 件）', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
               acts.push({ label: '👥 查看「團隊／報表」即時水位分佈', btnClass: 'btn-navy', onClick: function() { switchTab('team'); } });
               showNextStepModal({ title: '🎯 主管派單完成並已推播通知同仁', desc: res.message || '派單已完成！', actions: acts });
-            }, { silent: false, forceRefresh: true });
+            }, { silent: false, forceRefresh: false });
           })
           .withFailureHandler(function(err) { releaseActionLock('dispatch_' + caseId, 'btnSubmitDispatch'); setLoading(false); showToast('派單失敗：' + err.message); })
           .Dept04_apiDispatchOrClaimCase({ operatorCode: APP.staffCode, caseId: caseId, targetStaffCode: targetCode, assignRoleField: document.getElementById('dispRoleField').value });
@@ -1805,7 +1944,7 @@
             if (remPending > 0) acts.push({ label: '🚨 繼續審批下一筆申請（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
             acts.push({ label: '📥 前往「公海派單」補派新單給同仁', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
             showNextStepModal({ title: '🛡️ 已核准撤銷並完成防飛單遮罩', desc: res.message || '已核准撤銷！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並釋出 1 員水位。' + ((res.refillResult && res.refillResult.message) ? ('<br>🌊 ' + escHtml(res.refillResult.message)) : ''), actions: acts });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: false, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('approveCancel_' + caseId); setLoading(false); showToast('操作失敗：' + err.message); })
         .Dept04_apiApproveCancelOrTransfer({ managerCode: APP.staffCode, caseId: caseId, decision: 'APPROVE_CANCEL' });
@@ -1822,37 +1961,74 @@
           reloadDashboard(function(fresh) {
             var remPending = (fresh && fresh.pendingApprovals) ? fresh.pendingApprovals.length : 0;
             showNextStepModal({ title: '↩️ 已駁回該筆撤銷／轉派申請', desc: (res.message || '已駁回申請') + '，系統已通知原經辦持續跟進。', actions: [{ label: remPending > 0 ? ('🚨 繼續審批下一筆（剩 ' + remPending + ' 件）') : '📥 返回「公海／審批」', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } }, { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }] });
-          }, { silent: false, forceRefresh: true });
+          }, { silent: false, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('rejectReq_' + caseId); setLoading(false); showToast('操作失敗：' + err.message); })
         .Dept04_apiApproveCancelOrTransfer({ managerCode: APP.staffCode, caseId: caseId, decision: 'REJECT' });
     }
 
     function openOfflineLeadModal() {
+      var srcSel = document.getElementById('newSource');
+      if (srcSel && srcSel.options.length === 0) fillSelect('newSource', DEFAULT_SOURCES);
       document.getElementById('newName').value = ''; document.getElementById('newPhone').value = '';
       document.getElementById('newAmt').value = ''; document.getElementById('newNote').value = '';
+      var chk = document.getElementById('newAssignSelf');
+      var lbl = document.getElementById('newAssignSelfLabel');
+      var mustSelf = (isClosedPoolMode() && !canViewPublicPool());
+      if (chk) {
+        chk.checked = true;
+        chk.disabled = mustSelf;
+      }
+      if (lbl) {
+        lbl.textContent = mustSelf
+          ? '✅ 建檔後直接歸入我的個人水位（允許自建超額，滿 30 位僅暫停自動派公海）'
+          : '建檔後立即歸入我的個人水位直接跟進（取消勾選將放入總水庫待派）';
+      }
       openModal('modalOfflineLead');
     }
     function submitOfflineLead() {
       var name = document.getElementById('newName').value.trim(), ph = document.getElementById('newPhone').value.trim();
       if (!name || !/^09\d{8}$/.test(ph.replace(/\D/g, ''))) return showToast('請填寫正確的客戶姓名與 10 碼手機');
+      if (!APP.staffCode) return showToast('⏳ 正在確認您的員工代碼（約 1 秒），請稍候再點一次送出');
       if (!acquireActionLock('offlineLead', 'btnSubmitOfflineLead')) return;
-      var assignSelf = document.getElementById('newAssignSelf').checked;
-      setLoading(true, '正在穿透歷史封存庫識破舊客並寫入水庫...');
+      var mustSelf = (isClosedPoolMode() && !canViewPublicPool());
+      var assignSelf = mustSelf ? true : document.getElementById('newAssignSelf').checked;
+      setLoading(true, '⚡ 極速寫入新客戶資料中...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('offlineLead', 'btnSubmitOfflineLead'); setLoading(false);
           if (!res || !res.success) return showToast(res ? res.message : '建檔失敗');
-          closeModal('modalOfflineLead'); clearAllSwrCache();
+          closeModal('modalOfflineLead');
           var newCaseId = res.caseId || '', alertMsg = res.alertMessage || '';
-          reloadDashboard(function() {
-            var extraTone = alertMsg ? 'danger' : (assignSelf ? 'ok' : 'gold');
-            var extraHtml = alertMsg ? ('<b>⚠️ 舊客歷史軌跡識破提醒：</b><br>' + escHtml(alertMsg)) : ('案件編號 <b>' + escHtml(newCaseId) + '</b> 已成功建檔！');
-            var acts = (assignSelf && newCaseId)
-              ? [{ label: '📋 立即填寫本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: newCaseId }), '_blank', 'noopener'); } }, { label: '📊 立刻回報案件進度節點', btnClass: 'btn-navy', onClick: function() { switchTab('my'); openReportModal(newCaseId); } }]
-              : [{ label: '📥 前往「公海派單」立即指派同仁', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } }, { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }];
-            showNextStepModal({ title: alertMsg ? '⚠️ 新客戶已建檔（偵測舊客紀錄）' : '✅ 新客戶建檔成功！', desc: res.message || '新客戶建檔完成！', extraTone: extraTone, extraHtml: extraHtml, actions: acts });
-          }, { silent: false, forceRefresh: true });
+          var finalAssignSelf = (res.assignToSelf !== undefined) ? Boolean(res.assignToSelf) : assignSelf;
+          // V8.0.3 局部秒寫：直接插入本地名單並更新快取，免重刷、免全螢幕轉圈
+          if (APP.data && res.createdCase) {
+            if (finalAssignSelf) {
+              APP.data.myActiveCases = [res.createdCase].concat((APP.data.myActiveCases || []).filter(function(c) { return c.caseId !== newCaseId; }));
+              if (APP.data.staff) {
+                APP.data.staff.activeCount = (typeof res.newActiveCount === 'number') ? res.newActiveCount : ((APP.data.staff.activeCount || 0) + 1);
+                APP.data.staff.isFull = (!APP.data.staff.isBoss && APP.data.staff.activeCount >= (APP.data.staff.waterLimit || 30));
+              }
+            } else if (canViewPublicPool()) {
+              APP.data.publicPoolCases = [res.createdCase].concat((APP.data.publicPoolCases || []).filter(function(c) { return c.caseId !== newCaseId; }));
+              APP.data._swrTotalPublicCount = (APP.data._swrTotalPublicCount || 0) + 1;
+            }
+            saveSwrCache(APP.data);
+            renderAllSections();
+          } else {
+            reloadDashboard(null, { silent: true, forceRefresh: false });
+          }
+          var extraTone = alertMsg ? 'danger' : (finalAssignSelf ? 'ok' : 'gold');
+          var extraHtml = alertMsg ? ('<b>⚠️ 舊客歷史軌跡識破提醒：</b><br>' + escHtml(alertMsg)) : ('案件編號 <b>' + escHtml(newCaseId) + '</b> 已極速寫入並顯示於列表頂端！');
+          var acts = (finalAssignSelf && newCaseId)
+            ? [
+                { label: '📋 立即填寫本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: newCaseId }), '_blank', 'noopener'); } },
+                { label: '📊 立刻回報案件進度節點', btnClass: 'btn-navy', onClick: function() { switchTab('my'); openReportModal(newCaseId); } }
+              ]
+            : (canViewPublicPool()
+              ? [{ label: '📥 前往「公海派單」立即指派同仁', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } }, { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }]
+              : [{ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]);
+          showNextStepModal({ title: alertMsg ? '⚠️ 新客戶已建檔（偵測舊客紀錄）' : '⚡ 新客戶極速建檔成功！', desc: res.message || '新客戶建檔完成！', extraTone: extraTone, extraHtml: extraHtml, actions: acts });
         })
         .withFailureHandler(function(err) { releaseActionLock('offlineLead', 'btnSubmitOfflineLead'); setLoading(false); showToast('建檔失敗：' + err.message); })
         .Dept04_apiCreateOfflineLead({ staffCode: APP.staffCode, clientName: name, phone: ph, source: document.getElementById('newSource').value, loanType: document.getElementById('newLoanType').value, amountWan: document.getElementById('newAmt').value.trim(), note: document.getElementById('newNote').value.trim(), assignToSelf: assignSelf });
