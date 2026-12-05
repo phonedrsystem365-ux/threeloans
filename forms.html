@@ -287,6 +287,19 @@
       font-size: 14.5px; font-weight: 700; border: 1.5px solid var(--milk-tea); display: none;
       max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(62,48,36,0.28);
     }
+    /* V8.0.3 頁首輕量背景同步提示條（0 秒免黑幕秒開引擎） */
+    .bg-sync-bar {
+      margin-top: 8px; padding: 6px 11px; border-radius: 9px;
+      background: #FDF7EC; border: 1px solid #DFC4A3; color: #7C5225;
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 7px;
+    }
+    .bg-sync-bar.done { background: #EDF9F3; border-color: #96D8BC; color: #145C41; }
+    .bg-sync-bar.err { background: #FFF5F5; border-color: #F3A6A6; color: #9B1C1C; }
+    .mini-spin {
+      width: 13px; height: 13px; border: 2px solid rgba(124,82,37,0.25);
+      border-top-color: #9A5B1F; border-radius: 50%; animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -302,8 +315,12 @@
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
         <button class="hdr-btn" onclick="openSiblingPage('staff.html','tab=my')">🌊 工作台</button>
-        <button class="hdr-btn" onclick="initWorkspace()">🔄 刷新</button>
+        <button class="hdr-btn" id="btnHdrRefresh" onclick="manualHardRefresh()">🔄 刷新</button>
       </div>
+    </div>
+    <div id="bgSyncBar" class="bg-sync-bar hidden">
+      <span class="mini-spin" id="bgSyncSpin"></span>
+      <span id="bgSyncTxt">背景同步案件水庫中，您可直接填寫表單...</span>
     </div>
     <div id="casePickerWrap" class="case-picker-bar hidden">
       <div style="font-size:12.5px;color:#8A5316;font-weight:800;margin-bottom:5px;">🔗 關聯水庫案件（選擇後自動帶入客戶資料、角色與鎖定引流人）：</div>
@@ -638,9 +655,12 @@
   </nav>
 
   <script>
-    // ==================== V8.0 GitHub Pages ➔ GAS 總管 JSON API 橋接中樞 ====================
+    // ==================== V8.0.3 GitHub Pages ➔ GAS 總管 JSON API 橋接中樞 ====================
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
+    var FORMS_SWR_PREFIX = 'THREELOANS_FORMS_SWR_V803_';
+    var FORMS_SWR_TTL_MS = 24 * 60 * 60 * 1000;
+    var DEFAULT_LOAN_CATEGORIES = ['汽機車貸款', '個人信用貸款', '房屋一二胎', '企業週轉金', '債務整合', '其他專案'];
 
     function parseUrlParams() {
       var obj = {};
@@ -749,7 +769,11 @@
       currentClientForm: null,
       currentDealForm: null,
       compressedReceiptBase64: '',
-      activeVaultBlobUrl: ''
+      activeVaultBlobUrl: '',
+      userDirtyClient: false,
+      userDirtyDeal: false,
+      isSyncingBg: false,
+      swrHydrated: false
     };
 
     var B_SECTION_ITEMS = ['對保費', '介紹費', '開辦費', '代書費', '過車費', '預繳', '代收', '其他'];
@@ -824,10 +848,12 @@
     window.addEventListener('DOMContentLoaded', function() {
       buildDynamicDebtTables();
       buildBSectionGrid();
+      bindFormDirtyTrackers();
       if (STATE.tabParam === 'deal') switchTab('deal');
       else if (STATE.tabParam === 'list') switchTab('list');
       if (STATE.lineUid || STATE.phone) {
-        initWorkspace();
+        openFormsInstantShell();
+        initWorkspace(null, { silent: true });
       } else {
         if (STATE.staffCode) document.getElementById('inpCode').value = STATE.staffCode;
         document.getElementById('loginWall').classList.remove('hidden');
@@ -1091,19 +1117,178 @@
       try { localStorage.removeItem(STAFF_STORAGE_KEY); } catch (e) {}
     }
 
+    function getFormsSwrKey() {
+      var idPart = STATE.lineUid || STATE.phone || STATE.staffCode || 'anon';
+      return FORMS_SWR_PREFIX + String(idPart).trim().toUpperCase();
+    }
+
+    function readFormsSwrCache() {
+      try {
+        var raw = localStorage.getItem(getFormsSwrKey());
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (!parsed || !parsed.ts || !parsed.data) return null;
+        if ((Date.now() - Number(parsed.ts)) > FORMS_SWR_TTL_MS) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeFormsSwrCache(res) {
+      if (!res || !res.success) return;
+      try {
+        localStorage.setItem(getFormsSwrKey(), JSON.stringify({ ts: Date.now(), data: res }));
+      } catch (e) {}
+    }
+
+    function clearFormsSwrCache() {
+      try { localStorage.removeItem(getFormsSwrKey()); } catch (e) {}
+    }
+
+    function getLocalTodayStr() {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function setBgSync(show, txt, tone) {
+      var bar = document.getElementById('bgSyncBar');
+      var spin = document.getElementById('bgSyncSpin');
+      var lbl = document.getElementById('bgSyncTxt');
+      if (!bar || !lbl) return;
+      clearTimeout(bar._hideTimer);
+      if (!show) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.className = 'bg-sync-bar' + (tone ? ' ' + tone : '');
+      if (spin) spin.style.display = (tone === 'done' || tone === 'err') ? 'none' : 'inline-block';
+      lbl.textContent = txt || '背景同步案件水庫中...';
+      bar.classList.remove('hidden');
+      if (tone === 'done') {
+        bar._hideTimer = setTimeout(function() { bar.classList.add('hidden'); }, 2200);
+      }
+    }
+
+    function bindFormDirtyTrackers() {
+      var tabClient = document.getElementById('tab-client');
+      var tabDeal = document.getElementById('tab-deal');
+      if (tabClient) {
+        tabClient.addEventListener('input', function() { STATE.userDirtyClient = true; });
+        tabClient.addEventListener('change', function() { STATE.userDirtyClient = true; });
+      }
+      if (tabDeal) {
+        tabDeal.addEventListener('input', function() { STATE.userDirtyDeal = true; });
+        tabDeal.addEventListener('change', function() { STATE.userDirtyDeal = true; });
+      }
+    }
+
+    function hasUserTypedClientForm() {
+      if (STATE.userDirtyClient) return true;
+      var checkIds = ['cfName', 'cfIdCard', 'cfPhone', 'cfDevBank', 'cfLineId', 'cfHomeAddr', 'cfCompName', 'cfAssessNote'];
+      for (var i = 0; i < checkIds.length; i++) {
+        var el = document.getElementById(checkIds[i]);
+        if (el && String(el.value || '').trim() !== '') return true;
+      }
+      return false;
+    }
+
+    function hasUserTypedDealForm() {
+      if (STATE.userDirtyDeal) return true;
+      var checkIds = ['dfClientName', 'dfPhone', 'dfProduct', 'dfApprovedWan', 'dfWindow', 'dfRemitDetail'];
+      for (var i = 0; i < checkIds.length; i++) {
+        var el = document.getElementById(checkIds[i]);
+        if (el && String(el.value || '').trim() !== '') return true;
+      }
+      return false;
+    }
+
+    function openFormsInstantShell() {
+      document.getElementById('loginWall').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('casePickerWrap').classList.remove('hidden');
+
+      var todayStr = getLocalTodayStr();
+      var cfDateEl = document.getElementById('cfDate');
+      var dfSubEl = document.getElementById('dfSubmitDate');
+      if (cfDateEl && !cfDateEl.value) cfDateEl.value = todayStr;
+      if (dfSubEl && !dfSubEl.value) dfSubEl.value = todayStr;
+
+      var cached = readFormsSwrCache();
+      if (cached && cached.data && cached.data.success) {
+        STATE.swrHydrated = true;
+        applyWorkspaceData(cached.data, { fromCache: true });
+        return;
+      }
+
+      // 首次冷啟動（無 SWR 快取）：0 毫秒直接顯示可填寫空白表單，下拉清單背景靜默補齊
+      var idLabel = STATE.staffCode ? (' (' + STATE.staffCode + ')') : '';
+      document.getElementById('hdrStaffTxt').textContent = '已開啟極速填單模式' + idLabel + '｜背景同步案件與權限中...';
+
+      var cSel = document.getElementById('globalCaseSelect');
+      if (cSel && cSel.options.length === 0) {
+        cSel.innerHTML = '<option value="">＋ 不關聯舊案（填表時自動新建水庫案件・背景同步清單中...）</option>';
+      }
+      var ltSel = document.getElementById('cfLoanType');
+      if (ltSel && ltSel.options.length === 0) {
+        DEFAULT_LOAN_CATEGORIES.forEach(function(cat) {
+          var opt = document.createElement('option');
+          opt.value = cat; opt.textContent = cat;
+          ltSel.appendChild(opt);
+        });
+      }
+      var staffDropdownIds = [
+        'cfBindDeptMgr', 'cfBindUnitMgr', 'cfBindHandler', 'cfBindIntake', 'cfBindRef',
+        'dfBindRef', 'dfBindIntake', 'dfBindHandler', 'dfBindUnitMgr', 'dfBindDeptMgr', 'dfBindBoss'
+      ];
+      staffDropdownIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el && el.options.length === 0) {
+          el.innerHTML = '<option value="">-- 背景同步人員選單中... --</option>';
+        }
+      });
+
+      var banner = document.getElementById('formsSmartBanner');
+      if (banner) {
+        banner.className = 'smart-banner';
+        banner.innerHTML = '<div class="smart-banner-txt"><b>⚡ 極速開單就緒：</b>您現在即可直接輸入客戶資料！上方「🔗 關聯水庫案件」正於背景靜默同步。</div>' +
+          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage('staff.html','tab=my')">🌊 回工作台</button>';
+      }
+      recalcDealSummary();
+    }
+
+    function manualHardRefresh() {
+      if (STATE.isSyncingBg) {
+        showToast('⏳ 正在背景同步最新資料，請稍候...');
+        return;
+      }
+      showToast('🔄 背景同步最新案件水庫與表單紀錄中...');
+      initWorkspace(function() {
+        showToast('✅ 已同步最新案件水庫資料！');
+      }, { silent: true, forceRefresh: true });
+    }
+
     function logoutFormsSession() {
+      clearFormsSwrCache();
       clearFormsSession();
       STATE.lineUid = '';
       STATE.phone = '';
       STATE.staffCode = '';
       STATE.data = null;
+      STATE.swrHydrated = false;
+      STATE.userDirtyClient = false;
+      STATE.userDirtyDeal = false;
+      setBgSync(false);
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('casePickerWrap').classList.add('hidden');
       document.getElementById('hdrStaffTxt').textContent = '請輸入實名資料重新驗證';
       document.getElementById('inpPhone').value = '';
       document.getElementById('inpCode').value = '';
       document.getElementById('loginWall').classList.remove('hidden');
-      showToast('已清除本機登入記憶，請重新驗證');
+      showToast('已清除本機登入記憶與快取，請重新驗證');
     }
 
     function esc(s) {
@@ -1180,60 +1365,121 @@
       STATE.staffCode = cd;
       initWorkspace(function() {
         releaseActionLock('formsLogin', 'btnDoLogin');
-      });
+      }, { silent: false, forceRefresh: true });
     }
 
-    function initWorkspace(onAfterLoad) {
-      setLoading(true, '載入案件水庫與兩大數位表單系統...');
+    function applyWorkspaceData(res, opts) {
+      opts = opts || {};
+      var fromCache = Boolean(opts.fromCache);
+      var preserveTyping = Boolean(opts.preserveTyping);
+      var skipCaseReload = Boolean(opts.skipCaseReload);
+
+      STATE.data = res;
+      STATE.staffCode = res.staff.code;
+      STATE.phone = res.staff.phone;
+      if (!fromCache) {
+        saveFormsSession(res.staff);
+        writeFormsSwrCache(res);
+      }
+
+      document.getElementById('loginWall').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('casePickerWrap').classList.remove('hidden');
+      document.getElementById('hdrStaffTxt').textContent = res.staff.name + ' (' + res.staff.code + '｜' + res.staff.role + ')｜服務費紅線：' + res.config.redlinePct + '%';
+
+      populateDropdowns(res, preserveTyping);
+      renderRecordsTab(res);
+
+      var curSelectedCase = document.getElementById('globalCaseSelect').value || STATE.caseIdParam;
+      if (STATE.caseIdParam && !skipCaseReload) {
+        document.getElementById('globalCaseSelect').value = STATE.caseIdParam;
+        if (fromCache) {
+          // 命中 SWR 快取時先即時帶入基本欄位，不跳黑幕
+          prefillCaseQuickFields(STATE.caseIdParam);
+          renderFormsSmartBanner();
+        } else {
+          onGlobalCaseChange(opts.onAfterLoad, { silent: Boolean(opts.silent) });
+          return;
+        }
+      } else if (!curSelectedCase) {
+        STATE.currentClientForm = null;
+        STATE.currentDealForm = null;
+        document.getElementById('btnViewCaseContract').classList.add('hidden');
+        setDefaultNewFormValues(res, preserveTyping);
+        renderFormsSmartBanner();
+      } else {
+        renderFormsSmartBanner();
+      }
+
+      if (typeof opts.onAfterLoad === 'function') opts.onAfterLoad(res);
+    }
+
+    function initWorkspace(onAfterLoad, opts) {
+      opts = opts || {};
+      var silent = (opts.silent !== undefined) ? Boolean(opts.silent) : Boolean(STATE.data || STATE.lineUid || STATE.phone);
+      var forceRefresh = Boolean(opts.forceRefresh);
+      var alreadyVisible = !document.getElementById('mainApp').classList.contains('hidden');
+
+      STATE.isSyncingBg = true;
+      if (silent && alreadyVisible) {
+        setBgSync(true, STATE.swrHydrated ? '🔄 背景更新最新案件水庫與權限清單中...' : '🔄 背景同步案件水庫中，您可直接填寫表單...');
+      } else {
+        setLoading(true, '驗證身分並載入數位表單系統...');
+      }
+
       google.script.run
         .withSuccessHandler(function(res) {
+          STATE.isSyncingBg = false;
           releaseActionLock('formsLogin', 'btnDoLogin');
           setLoading(false);
           if (!res || !res.success) {
+            setBgSync(false);
+            clearFormsSwrCache();
             clearFormsSession();
             document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('casePickerWrap').classList.add('hidden');
             document.getElementById('loginWall').classList.remove('hidden');
             if (res && res.message) showToast(res.message);
             return;
           }
-          STATE.data = res;
-          STATE.staffCode = res.staff.code;
-          STATE.phone = res.staff.phone;
-          saveFormsSession(res.staff);
-          document.getElementById('loginWall').classList.add('hidden');
-          document.getElementById('mainApp').classList.remove('hidden');
-          document.getElementById('casePickerWrap').classList.remove('hidden');
-          document.getElementById('hdrStaffTxt').textContent = res.staff.name + ' (' + res.staff.code + '｜' + res.staff.role + ')｜服務費紅線：' + res.config.redlinePct + '%';
-          populateDropdowns(res);
-          renderRecordsTab(res);
-          if (STATE.caseIdParam) {
-            document.getElementById('globalCaseSelect').value = STATE.caseIdParam;
-            onGlobalCaseChange(onAfterLoad);
-          } else {
-            STATE.currentClientForm = null;
-            STATE.currentDealForm = null;
-            document.getElementById('btnViewCaseContract').classList.add('hidden');
-            setDefaultNewFormValues(res);
-            renderFormsSmartBanner();
-            if (typeof onAfterLoad === 'function') onAfterLoad(res);
+          var preserveTyping = silent && !STATE.caseIdParam && (hasUserTypedClientForm() || hasUserTypedDealForm());
+          var skipCaseReload = Boolean(opts.skipCaseReload);
+          applyWorkspaceData(res, {
+            fromCache: false,
+            preserveTyping: preserveTyping,
+            skipCaseReload: skipCaseReload,
+            silent: silent,
+            onAfterLoad: onAfterLoad
+          });
+          if (silent && alreadyVisible) {
+            var caseCnt = (res.accessibleCases || []).length;
+            setBgSync(true, '✅ 水庫案件已同步（可關聯 ' + caseCnt + ' 筆）', 'done');
           }
         })
         .withFailureHandler(function(err) {
+          STATE.isSyncingBg = false;
           releaseActionLock('formsLogin', 'btnDoLogin');
           setLoading(false);
-          document.getElementById('loginWall').classList.remove('hidden');
-          showToast('連線異常：' + err.message);
+          if (alreadyVisible) {
+            setBgSync(true, '⚠️ 背景同步暫時失敗（仍可離線填表，存檔時會重試）', 'err');
+            showToast('背景同步異常：' + err.message);
+          } else {
+            document.getElementById('loginWall').classList.remove('hidden');
+            showToast('連線異常：' + err.message);
+          }
         })
         .Dept05_apiInitFormsWorkspace({
           lineUid: STATE.lineUid,
           phone: STATE.phone,
           staffCode: STATE.staffCode,
-          caseId: STATE.caseIdParam
+          caseId: STATE.caseIdParam,
+          forceRefresh: forceRefresh
         });
     }
 
-    function populateDropdowns(res) {
+    function populateDropdowns(res, preserveSelection) {
       var cSel = document.getElementById('globalCaseSelect');
+      var prevCaseVal = preserveSelection ? cSel.value : '';
       cSel.innerHTML = '<option value="">＋ 不關聯舊案（填表時自動新建水庫案件）</option>';
       (res.accessibleCases || []).forEach(function(c) {
         var opt = document.createElement('option');
@@ -1241,14 +1487,17 @@
         opt.textContent = c.clientName + ' (' + (c.phone || '無電話') + ')｜' + c.currentNode + '｜' + c.caseId;
         cSel.appendChild(opt);
       });
+      if (prevCaseVal) cSel.value = prevCaseVal;
 
       var ltSel = document.getElementById('cfLoanType');
+      var prevLoanVal = preserveSelection ? ltSel.value : '';
       ltSel.innerHTML = '';
-      (res.config.loanCategories || []).forEach(function(cat) {
+      (res.config.loanCategories || DEFAULT_LOAN_CATEGORIES).forEach(function(cat) {
         var opt = document.createElement('option');
         opt.value = cat; opt.textContent = cat;
         ltSel.appendChild(opt);
       });
+      if (prevLoanVal) ltSel.value = prevLoanVal;
 
       var staffDropdownIds = [
         'cfBindDeptMgr', 'cfBindUnitMgr', 'cfBindHandler', 'cfBindIntake', 'cfBindRef',
@@ -1257,6 +1506,7 @@
       staffDropdownIds.forEach(function(id) {
         var el = document.getElementById(id);
         if (!el) return;
+        var prevVal = preserveSelection ? el.value : '';
         el.innerHTML = '<option value="">-- 無／未指派 --</option>';
         (res.staffList || []).forEach(function(st) {
           var opt = document.createElement('option');
@@ -1264,6 +1514,7 @@
           opt.textContent = st.name + ' (' + st.code + '｜' + st.role + ')';
           el.appendChild(opt);
         });
+        if (prevVal) el.value = prevVal;
       });
       document.getElementById('lblRedlinePct').textContent = res.config.redlinePct;
     }
@@ -1273,48 +1524,40 @@
       return (dataObj && dataObj.config && dataObj.config.defaultBossCode) || 'S001';
     }
 
-    function setDefaultNewFormValues(res) {
+    function setDefaultNewFormValues(res, preserveTyping) {
+      if (!res || !res.config || !res.staff) return;
       var bossCode = getDefaultBossCode(res);
-      document.getElementById('cfDate').value = res.config.todayStr;
-      document.getElementById('dfUnitName').value = res.staff.unitName || '';
-      document.getElementById('dfWeek').value = res.config.defaultWeek || '';
-      document.getElementById('dfSubmitDate').value = res.config.todayStr;
-      document.getElementById('cfBindDeptMgr').value = res.staff.deptMgrCode || '';
-      document.getElementById('cfBindUnitMgr').value = res.staff.unitMgrCode || '';
-      document.getElementById('cfBindHandler').value = res.staff.code || '';
-      document.getElementById('cfBindIntake').value = res.staff.code || '';
-      document.getElementById('dfBindRef').value = '';
-      document.getElementById('dfBindIntake').value = res.staff.code || '';
-      document.getElementById('dfBindHandler').value = res.staff.code || '';
-      document.getElementById('dfBindUnitMgr').value = res.staff.unitMgrCode || '';
-      document.getElementById('dfBindDeptMgr').value = res.staff.deptMgrCode || '';
-      document.getElementById('dfBindBoss').value = bossCode;
+      function setVal(id, val, onlyIfEmpty) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (onlyIfEmpty && String(el.value || '').trim() !== '') return;
+        el.value = val;
+      }
+      var keep = Boolean(preserveTyping);
+      setVal('cfDate', res.config.todayStr || getLocalTodayStr(), keep);
+      setVal('dfUnitName', res.staff.unitName || '', keep);
+      setVal('dfWeek', res.config.defaultWeek || '', keep);
+      setVal('dfSubmitDate', res.config.todayStr || getLocalTodayStr(), keep);
+      setVal('cfBindDeptMgr', res.staff.deptMgrCode || '', keep);
+      setVal('cfBindUnitMgr', res.staff.unitMgrCode || '', keep);
+      setVal('cfBindHandler', res.staff.code || '', keep);
+      setVal('cfBindIntake', res.staff.code || '', keep);
+      if (!keep) setVal('dfBindRef', '', false);
+      setVal('dfBindIntake', res.staff.code || '', keep);
+      setVal('dfBindHandler', res.staff.code || '', keep);
+      setVal('dfBindUnitMgr', res.staff.unitMgrCode || '', keep);
+      setVal('dfBindDeptMgr', res.staff.deptMgrCode || '', keep);
+      setVal('dfBindBoss', bossCode, keep);
       recalcDealSummary();
     }
 
-    function onGlobalCaseChange(onDone) {
-      var caseId = document.getElementById('globalCaseSelect').value;
-      STATE.caseIdParam = caseId;
-      var viewContractBtn = document.getElementById('btnViewCaseContract');
-      viewContractBtn.classList.toggle('hidden', !caseId);
+    function prefillCaseQuickFields(caseId) {
+      if (!caseId || !STATE.data) return;
       var cfRefSel = document.getElementById('cfBindRef');
       var dfRefSel = document.getElementById('dfBindRef');
       cfRefSel.disabled = false; cfRefSel.classList.remove('locked-field');
       dfRefSel.disabled = false; dfRefSel.classList.remove('locked-field');
-
-      if (!caseId) {
-        STATE.currentClientForm = null;
-        STATE.currentDealForm = null;
-        document.getElementById('cfFormNo').value = '';
-        document.getElementById('cfNoBadge').textContent = '新表單';
-        document.getElementById('dfDealNo').value = '';
-        document.getElementById('dfNoBadge').textContent = '新報件';
-        document.getElementById('existingReceiptLinkWrap').innerHTML = '';
-        setDefaultNewFormValues(STATE.data);
-        renderFormsSmartBanner();
-        if (typeof onDone === 'function') onDone();
-        return;
-      }
+      document.getElementById('btnViewCaseContract').classList.toggle('hidden', !caseId);
 
       var bossCode = getDefaultBossCode(STATE.data);
       var c = (STATE.data.accessibleCases || []).find(function(x) { return x.caseId === caseId; });
@@ -1346,11 +1589,47 @@
           dfRefSel.disabled = true; dfRefSel.classList.add('locked-field');
         }
       }
+    }
 
-      setLoading(true, '載入此案件既有數位表單資料...');
+    function onGlobalCaseChange(onDone, opts) {
+      opts = opts || {};
+      var silent = Boolean(opts.silent);
+      var caseId = document.getElementById('globalCaseSelect').value;
+      STATE.caseIdParam = caseId;
+      STATE.userDirtyClient = false;
+      STATE.userDirtyDeal = false;
+      var viewContractBtn = document.getElementById('btnViewCaseContract');
+      viewContractBtn.classList.toggle('hidden', !caseId);
+      var cfRefSel = document.getElementById('cfBindRef');
+      var dfRefSel = document.getElementById('dfBindRef');
+      cfRefSel.disabled = false; cfRefSel.classList.remove('locked-field');
+      dfRefSel.disabled = false; dfRefSel.classList.remove('locked-field');
+
+      if (!caseId) {
+        STATE.currentClientForm = null;
+        STATE.currentDealForm = null;
+        document.getElementById('cfFormNo').value = '';
+        document.getElementById('cfNoBadge').textContent = '新表單';
+        document.getElementById('dfDealNo').value = '';
+        document.getElementById('dfNoBadge').textContent = '新報件';
+        document.getElementById('existingReceiptLinkWrap').innerHTML = '';
+        setDefaultNewFormValues(STATE.data, false);
+        renderFormsSmartBanner();
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+
+      prefillCaseQuickFields(caseId);
+
+      if (silent) {
+        setBgSync(true, '🔄 背景載入此案件既有數位表單資料...');
+      } else {
+        setLoading(true, '載入此案件既有數位表單資料...');
+      }
       google.script.run
         .withSuccessHandler(function(res) {
-          setLoading(false);
+          if (silent) setBgSync(true, '✅ 案件既有表單已載入', 'done');
+          else setLoading(false);
           if (res && res.success) {
             STATE.currentClientForm = res.clientForm || null;
             STATE.currentDealForm = res.dealForm || null;
@@ -1365,7 +1644,8 @@
           if (typeof onDone === 'function') onDone(res);
         })
         .withFailureHandler(function(err) {
-          setLoading(false);
+          if (silent) setBgSync(true, '⚠️ 載入案件既有表單失敗', 'err');
+          else setLoading(false);
           showToast('載入案件表單異常：' + err.message);
           if (typeof onDone === 'function') onDone();
         })
@@ -1562,12 +1842,11 @@
     }
 
     function recalcDealSummary() {
-      if (!STATE.data) return;
       var front = Number(document.getElementById('dfFrontComm').value || 0);
       var back = Number(document.getElementById('dfBackComm').value || 0);
       var intro = Number(document.getElementById('dfIntroFee').value || 0);
       var pct = Number(document.getElementById('dfServicePct').value || 0);
-      var redline = Number(STATE.data.config.redlinePct || 10);
+      var redline = Number((STATE.data && STATE.data.config && STATE.data.config.redlinePct) || 10);
       var net = Math.max(0, Math.round(front + back - intro));
       var bData = collectBSectionItems();
       document.getElementById('dfTotalCollected').value = bData.total;
@@ -1581,7 +1860,7 @@
       alertBox.style.display = (pct > 0 && pct < redline) ? 'block' : 'none';
 
       // V8.0 六節點定案：引流、接流、經辦、單位主管、部門主管、總經理
-      var rates = (STATE.data.config && STATE.data.config.splitRates) || {};
+      var rates = (STATE.data && STATE.data.config && STATE.data.config.splitRates) || {};
       var rRef  = Number(rates.referral !== undefined ? rates.referral : 5);
       var rInt  = Number(rates.intake   !== undefined ? rates.intake   : 5);
       var rHan  = Number(rates.handler  !== undefined ? rates.handler  : 5);
@@ -1649,6 +1928,7 @@
           STATE.caseIdParam = res.caseId;
           var alerts = res.historyAlerts || [];
           var savedMsg = res.message || '《數位化客戶資料表》已存檔並同步主水庫！';
+          STATE.userDirtyClient = false;
           initWorkspace(function() {
             var extraHtml = '';
             var extraTone = 'ok';
@@ -1669,7 +1949,7 @@
                 { label: '🗂️ 檢視已建檔歷史紀錄', btnClass: 'btn-outline', onClick: function() { switchTab('list'); } }
               ]
             });
-          });
+          }, { silent: true, forceRefresh: true });
         })
         .withFailureHandler(function(err) {
           releaseActionLock('submitClientForm', 'btnSubmitClient');
@@ -1741,6 +2021,7 @@
           var caps = (STATE.data && STATE.data.staff && STATE.data.staff.capabilities) || {};
           var isBoss = Boolean(STATE.data && STATE.data.staff && STATE.data.staff.isBoss);
           var canAudit = Boolean(isBoss || caps.canAuditAccounting);
+          STATE.userDirtyDeal = false;
           initWorkspace(function() {
             if (paidOffDate) {
               var auditActions = [];
@@ -1774,7 +2055,7 @@
                 ]
               });
             }
-          });
+          }, { silent: true, forceRefresh: true });
         })
         .withFailureHandler(function(err) {
           releaseActionLock('submitDealForm', 'btnSubmitDeal');
@@ -1938,7 +2219,7 @@
                 ]
               });
             }
-          });
+          }, { silent: true, forceRefresh: true });
         })
         .withFailureHandler(function(err) {
           releaseActionLock('redline_' + dealNo);
@@ -1950,5 +2231,3 @@
   </script>
 </body>
 </html>
-
-
