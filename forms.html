@@ -287,7 +287,7 @@
       font-size: 14.5px; font-weight: 700; border: 1.5px solid var(--milk-tea); display: none;
       max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(62,48,36,0.28);
     }
-    /* V8.0.3 頁首輕量背景同步提示條（0 秒免黑幕秒開引擎） */
+    /* V8.0.4 頁首輕量背景同步提示條（0 秒免黑幕秒開引擎） */
     .bg-sync-bar {
       margin-top: 8px; padding: 6px 11px; border-radius: 9px;
       background: #FDF7EC; border: 1px solid #DFC4A3; color: #7C5225;
@@ -330,13 +330,11 @@
       </div>
     </div>
   </header>
-
   <div id="toastBox" class="toast"></div>
   <div id="loadingMask" class="loading-mask">
     <div class="spinner"></div>
     <div id="loadingText" style="font-weight:700;font-size:15px;">雲端加密處理中...</div>
   </div>
-
   <!-- 全動線下一步自動引導彈窗 -->
   <div id="guideMask" class="guide-mask" onclick="if(event.target===this) closeNextStepModal();">
     <div class="guide-modal">
@@ -352,7 +350,6 @@
       </div>
     </div>
   </div>
-
   <!-- V8.0 Phase 0 內嵌私密檔案（簽約 PDF ＋ 存封憑證圖）代理串流預覽視窗 -->
   <div id="vaultMask" class="vault-mask" onclick="if(event.target===this) closeVaultModal();">
     <div class="vault-modal">
@@ -371,7 +368,6 @@
       </div>
     </div>
   </div>
-
   <!-- 內部驗證牆 -->
   <div id="loginWall" class="container hidden">
     <div class="card">
@@ -390,11 +386,9 @@
       <button id="btnDoLogin" class="btn btn-gold" onclick="doLogin()">🔓 驗證並進入數位表單系統</button>
     </div>
   </div>
-
   <!-- 主系統區塊 -->
   <main id="mainApp" class="container hidden">
     <div id="formsSmartBanner" class="smart-banner hidden"></div>
-
     <!-- ================================================================ -->
     <!-- 分頁 1：《數位化客戶資料表》（初審收件與三大負債資產盤點）          -->
     <!-- ================================================================ -->
@@ -459,7 +453,6 @@
           <div class="form-group"><label>申辦業務類別</label><select id="cfLoanType"></select></div>
           <div class="form-group"><label>方便保密聯絡時間</label><input type="text" id="cfContactTime" placeholder="例：下午 2 點後"></div>
         </div>
-
         <!-- 動態表 1：信用卡明細 (4 筆) -->
         <div class="sub-block-title">二、動態負債表 1：信用卡明細（4 筆銀行額度與月付金）</div>
         <div class="grid-2">
@@ -469,21 +462,18 @@
           <div class="form-group"><label>最久持卡多久</label><input type="text" id="ccDuration" placeholder="例：3年5個月"></div>
         </div>
         <div id="ccRowsContainer"></div>
-
         <!-- 動態表 2：車籍資料 (4 筆) -->
         <div class="sub-block-title">三、動態資產表 2：汽機車車籍資料（4 筆明細）</div>
         <div class="form-group"><label>有無駕照／行照證照</label>
           <select id="vehHasLic"><option value="有行照與駕照">有行照與駕照</option><option value="僅有行照">僅有行照</option><option value="無車籍資產">無車籍資產</option></select>
         </div>
         <div id="vehRowsContainer"></div>
-
         <!-- 動態表 3：房車與個人信貸明細 (7 筆) -->
         <div class="sub-block-title">四、動態負債表 3：房貸、車貸與個人信貸明細（7 筆完整盤點）</div>
         <div class="form-group"><label>現有貸款有無保人</label>
           <select id="loanHasGuar"><option value="無保人">無保人</option><option value="有保人">有保人</option><option value="曾幫他人作保">曾幫他人作保</option></select>
         </div>
         <div id="loanRowsContainer"></div>
-
         <!-- 評估與底部五欄人員綁定 -->
         <div class="sub-block-title">五、初審建議評估與底部五欄人員綁定</div>
         <div class="form-group">
@@ -503,7 +493,6 @@
         <button id="btnSubmitClient" class="btn btn-gold" onclick="submitClientForm()">💾 儲存《數位化客戶資料表》並同步主水庫</button>
       </div>
     </section>
-
     <!-- ================================================================ -->
     <!-- 分頁 2：《數位化業績報件單》（核准、對保、紅線檢核與私密存封拍照）  -->
     <!-- ================================================================ -->
@@ -516,7 +505,6 @@
         <input type="hidden" id="dfDealNo">
         <input type="hidden" id="dfExistingReceiptUrl">
         <div id="dfRejectAlertBox" class="reject-alert hidden"></div>
-
         <div class="sub-block-title">一、核准、對保與撥款資訊</div>
         <div class="grid-3">
           <div class="form-group"><label>所屬單位名稱</label><input type="text" id="dfUnitName" placeholder="業務一處"></div>
@@ -549,7 +537,6 @@
           <div class="form-group"><label>一撥日期</label><input type="date" id="dfDisb1"></div>
           <div class="form-group"><label>二撥日期</label><input type="date" id="dfDisb2"></div>
         </div>
-
         <div class="sub-block-title">二、V8.0 財務 A／B 區拆帳（A 區算業績獎金 vs. B 區代收不計業績）</div>
         <div class="ab-zone ab-zone-a">
           <div class="ab-zone-hdr" style="color:#8A5316;">
@@ -580,7 +567,6 @@
           <div class="form-group"><label>✅ 完款日期（填入後推進「完成」並送交會計初審 ➔ 劉總終審）</label><input type="date" id="dfPaidOffDate"></div>
           <div class="form-group"><label>匯入公司款項明細（末五碼／日期金額）</label><input type="text" id="dfRemitDetail" placeholder="例：12/01 匯入公司戶 $120,000（末五碼 88213）"></div>
         </div>
-
         <div class="sub-block-title">三、介紹人回佣細項與私密存封拍照歸檔</div>
         <div class="grid-3">
           <div class="form-group"><label>介紹人姓名</label><input type="text" id="dfIntroName" placeholder="無則留空"></div>
@@ -594,7 +580,6 @@
           <img id="receiptPreviewImg" class="upload-preview" alt="存封預覽圖">
           <div id="existingReceiptLinkWrap" style="margin-top:8px;"></div>
         </div>
-
         <!-- V8.0 定案六節點：引流、接流、經辦、單位主管、部門主管、總經理 -->
         <div class="sub-block-title">四、底部六欄角色綁定與六節點分潤即時預覽</div>
         <div class="grid-2">
@@ -616,7 +601,6 @@
         <button class="btn btn-gold" id="btnSubmitDeal" onclick="submitDealForm()">🚀 儲存《數位化業績報件單》（完款送交會計初審）</button>
       </div>
     </section>
-
     <!-- ================================================================ -->
     <!-- 分頁 3：已建檔表單紀錄與劉總紅線特批區                              -->
     <!-- ================================================================ -->
@@ -647,21 +631,18 @@
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutFormsSession()">🔄 切換登入帳號／清除本機記憶</button>
     </section>
   </main>
-
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nav-client" onclick="switchTab('client')"><span class="ico">📋</span><span>客戶資料表</span></button>
     <button class="nav-btn" id="nav-deal" onclick="switchTab('deal')"><span class="ico">💰</span><span>業績報件單</span></button>
     <button class="nav-btn" id="nav-list" onclick="switchTab('list')"><span class="ico">🗂️</span><span>歷史/特批</span></button>
   </nav>
-
   <script>
-    // ==================== V8.0.3 GitHub Pages ➔ GAS 總管 JSON API 橋接中樞 ====================
+    // ==================== V8.0.4 GitHub Pages ➔ GAS 總管 JSON API 橋接中樞 ====================
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
     var FORMS_SWR_PREFIX = 'THREELOANS_FORMS_SWR_V803_';
     var FORMS_SWR_TTL_MS = 24 * 60 * 60 * 1000;
     var DEFAULT_LOAN_CATEGORIES = ['汽機車貸款', '個人信用貸款', '房屋一二胎', '企業週轉金', '債務整合', '其他專案'];
-
     function parseUrlParams() {
       var obj = {};
       try {
@@ -670,7 +651,6 @@
       } catch (e) {}
       return obj;
     }
-
     function callGasApi(apiAction, args, onSuccess, onFailure) {
       fetch(GAS_API_URL, {
         method: 'POST',
@@ -700,7 +680,6 @@
         if (typeof onFailure === 'function') onFailure(err);
       });
     }
-
     (function initGasBridge() {
       if (window.google && window.google.script && window.google.script.run) return;
       function createRunner(successCb, failureCb) {
@@ -723,7 +702,6 @@
       window.google.script = window.google.script || {};
       window.google.script.run = createRunner(null, null);
     })();
-
     // ==================== V8.0 Phase 1 全域防連點鎖 ====================
     var ACTION_LOCKS = {};
     function acquireActionLock(key, btnId) {
@@ -752,12 +730,10 @@
         }
       }
     }
-
     // ==================== 身分自動解析與共用免重登記憶 ====================
     var RAW_PARAMS = parseUrlParams();
     var SAVED_SESSION = {};
     try { SAVED_SESSION = JSON.parse(localStorage.getItem(STAFF_STORAGE_KEY) || '{}') || {}; } catch (e) {}
-
     var STATE = {
       lineUid: RAW_PARAMS.uid || SAVED_SESSION.lineUid || '',
       staffCode: (RAW_PARAMS.ref || SAVED_SESSION.staffCode || '').toUpperCase(),
@@ -775,7 +751,6 @@
       isSyncingBg: false,
       swrHydrated: false
     };
-
     var B_SECTION_ITEMS = ['對保費', '介紹費', '開辦費', '代書費', '過車費', '預繳', '代收', '其他'];
     function buildBSectionGrid() {
       var wrap = document.getElementById('bSectionGrid');
@@ -859,7 +834,6 @@
         document.getElementById('loginWall').classList.remove('hidden');
       }
     });
-
     // ==================== V8.0 Phase 0 零接觸私密簽約 PDF & 存封照片代理串流 ====================
     function base64ToBlob(base64Str, mimeType) {
       var binStr = atob(base64Str);
@@ -870,7 +844,6 @@
       }
       return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
     }
-
     function closeVaultModal() {
       document.getElementById('vaultMask').classList.remove('show');
       document.getElementById('vaultPdfFrame').src = 'about:blank';
@@ -882,7 +855,6 @@
         STATE.activeVaultBlobUrl = '';
       }
     }
-
     function showVaultBlobModal(opts) {
       if (STATE.activeVaultBlobUrl) {
         try { URL.revokeObjectURL(STATE.activeVaultBlobUrl); } catch (e) {}
@@ -911,13 +883,11 @@
       document.getElementById('vaultOpenNewLink').href = blobUrl;
       document.getElementById('vaultMask').classList.add('show');
     }
-
     function openSelectedCaseContract() {
       var cid = document.getElementById('globalCaseSelect').value;
       if (!cid) return showToast('請先選擇關聯案件');
       openSecureContractByCase(cid);
     }
-
     function openSecureContractByCase(caseId) {
       if (!caseId) return showToast('缺少案件編號');
       if (!acquireActionLock('contract_' + caseId)) return;
@@ -953,7 +923,6 @@
           caseId: caseId
         });
     }
-
     function openSecureReceipt(dealNo) {
       var targetDealNo = dealNo || document.getElementById('dfDealNo').value;
       if (!targetDealNo) return showToast('請先載入已存檔之報件單');
@@ -988,7 +957,6 @@
           dealNo: targetDealNo
         });
     }
-
     // ==================== 全動線自動引導引擎 ====================
     var GUIDE_HANDLERS = [];
     function openSiblingPage(fileName, extraQuery) {
@@ -1038,7 +1006,6 @@
     function closeNextStepModal() {
       document.getElementById('guideMask').classList.remove('show');
     }
-
     function renderFormsSmartBanner() {
       var box = document.getElementById('formsSmartBanner');
       if (!box || !STATE.data) return;
@@ -1102,7 +1069,6 @@
           '<button class="btn btn-gold btn-sm" onclick="switchTab(\'deal\');focusFieldById(\'dfPaidOffDate\');">👉 補填完款</button>';
       }
     }
-
     function saveFormsSession(staffObj) {
       try {
         localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify({
@@ -1112,16 +1078,13 @@
         }));
       } catch (e) {}
     }
-
     function clearFormsSession() {
       try { localStorage.removeItem(STAFF_STORAGE_KEY); } catch (e) {}
     }
-
     function getFormsSwrKey() {
       var idPart = STATE.lineUid || STATE.phone || STATE.staffCode || 'anon';
       return FORMS_SWR_PREFIX + String(idPart).trim().toUpperCase();
     }
-
     function readFormsSwrCache() {
       try {
         var raw = localStorage.getItem(getFormsSwrKey());
@@ -1134,18 +1097,15 @@
         return null;
       }
     }
-
     function writeFormsSwrCache(res) {
       if (!res || !res.success) return;
       try {
         localStorage.setItem(getFormsSwrKey(), JSON.stringify({ ts: Date.now(), data: res }));
       } catch (e) {}
     }
-
     function clearFormsSwrCache() {
       try { localStorage.removeItem(getFormsSwrKey()); } catch (e) {}
     }
-
     function getLocalTodayStr() {
       var d = new Date();
       var y = d.getFullYear();
@@ -1153,7 +1113,6 @@
       var day = String(d.getDate()).padStart(2, '0');
       return y + '-' + m + '-' + day;
     }
-
     function setBgSync(show, txt, tone) {
       var bar = document.getElementById('bgSyncBar');
       var spin = document.getElementById('bgSyncSpin');
@@ -1172,7 +1131,6 @@
         bar._hideTimer = setTimeout(function() { bar.classList.add('hidden'); }, 2200);
       }
     }
-
     function bindFormDirtyTrackers() {
       var tabClient = document.getElementById('tab-client');
       var tabDeal = document.getElementById('tab-deal');
@@ -1185,7 +1143,6 @@
         tabDeal.addEventListener('change', function() { STATE.userDirtyDeal = true; });
       }
     }
-
     function hasUserTypedClientForm() {
       if (STATE.userDirtyClient) return true;
       var checkIds = ['cfName', 'cfIdCard', 'cfPhone', 'cfDevBank', 'cfLineId', 'cfHomeAddr', 'cfCompName', 'cfAssessNote'];
@@ -1195,7 +1152,6 @@
       }
       return false;
     }
-
     function hasUserTypedDealForm() {
       if (STATE.userDirtyDeal) return true;
       var checkIds = ['dfClientName', 'dfPhone', 'dfProduct', 'dfApprovedWan', 'dfWindow', 'dfRemitDetail'];
@@ -1205,29 +1161,24 @@
       }
       return false;
     }
-
     function openFormsInstantShell() {
       document.getElementById('loginWall').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
       document.getElementById('casePickerWrap').classList.remove('hidden');
-
       var todayStr = getLocalTodayStr();
       var cfDateEl = document.getElementById('cfDate');
       var dfSubEl = document.getElementById('dfSubmitDate');
       if (cfDateEl && !cfDateEl.value) cfDateEl.value = todayStr;
       if (dfSubEl && !dfSubEl.value) dfSubEl.value = todayStr;
-
       var cached = readFormsSwrCache();
       if (cached && cached.data && cached.data.success) {
         STATE.swrHydrated = true;
         applyWorkspaceData(cached.data, { fromCache: true });
         return;
       }
-
       // 首次冷啟動（無 SWR 快取）：0 毫秒直接顯示可填寫空白表單，下拉清單背景靜默補齊
       var idLabel = STATE.staffCode ? (' (' + STATE.staffCode + ')') : '';
       document.getElementById('hdrStaffTxt').textContent = '已開啟極速填單模式' + idLabel + '｜背景同步案件與權限中...';
-
       var cSel = document.getElementById('globalCaseSelect');
       if (cSel && cSel.options.length === 0) {
         cSel.innerHTML = '<option value="">＋ 不關聯舊案（填表時自動新建水庫案件・背景同步清單中...）</option>';
@@ -1250,16 +1201,14 @@
           el.innerHTML = '<option value="">-- 背景同步人員選單中... --</option>';
         }
       });
-
       var banner = document.getElementById('formsSmartBanner');
       if (banner) {
         banner.className = 'smart-banner';
         banner.innerHTML = '<div class="smart-banner-txt"><b>⚡ 極速開單就緒：</b>您現在即可直接輸入客戶資料！上方「🔗 關聯水庫案件」正於背景靜默同步。</div>' +
-          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage('staff.html','tab=my')">🌊 回工作台</button>';
+          '<button class="btn btn-navy btn-sm" onclick="openSiblingPage(\'staff.html\',\'tab=my\')">🌊 回工作台</button>';
       }
       recalcDealSummary();
     }
-
     function manualHardRefresh() {
       if (STATE.isSyncingBg) {
         showToast('⏳ 正在背景同步最新資料，請稍候...');
@@ -1270,7 +1219,6 @@
         showToast('✅ 已同步最新案件水庫資料！');
       }, { silent: true, forceRefresh: true });
     }
-
     function logoutFormsSession() {
       clearFormsSwrCache();
       clearFormsSession();
@@ -1290,7 +1238,6 @@
       document.getElementById('loginWall').classList.remove('hidden');
       showToast('已清除本機登入記憶與快取，請重新驗證');
     }
-
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -1314,7 +1261,6 @@
       renderFormsSmartBanner();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
     function buildDynamicDebtTables() {
       var ccHtml = '';
       for (var i = 1; i <= 4; i++) {
@@ -1326,7 +1272,6 @@
           '</div></div>';
       }
       document.getElementById('ccRowsContainer').innerHTML = ccHtml;
-
       var vehHtml = '';
       for (var v = 1; v <= 4; v++) {
         vehHtml += '<div class="dyn-item"><div class="dyn-item-hdr">🚗 車籍資料 #' + v + '</div>' +
@@ -1339,7 +1284,6 @@
           '</div></div>';
       }
       document.getElementById('vehRowsContainer').innerHTML = vehHtml;
-
       var loanHtml = '';
       for (var l = 1; l <= 7; l++) {
         loanHtml += '<div class="dyn-item"><div class="dyn-item-hdr">🏦 房／車／個人信貸 #' + l + '</div>' +
@@ -1355,7 +1299,6 @@
       }
       document.getElementById('loanRowsContainer').innerHTML = loanHtml;
     }
-
     function doLogin() {
       var ph = document.getElementById('inpPhone').value.trim();
       var cd = document.getElementById('inpCode').value.trim().toUpperCase();
@@ -1367,13 +1310,11 @@
         releaseActionLock('formsLogin', 'btnDoLogin');
       }, { silent: false, forceRefresh: true });
     }
-
     function applyWorkspaceData(res, opts) {
       opts = opts || {};
       var fromCache = Boolean(opts.fromCache);
       var preserveTyping = Boolean(opts.preserveTyping);
       var skipCaseReload = Boolean(opts.skipCaseReload);
-
       STATE.data = res;
       STATE.staffCode = res.staff.code;
       STATE.phone = res.staff.phone;
@@ -1381,15 +1322,12 @@
         saveFormsSession(res.staff);
         writeFormsSwrCache(res);
       }
-
       document.getElementById('loginWall').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
       document.getElementById('casePickerWrap').classList.remove('hidden');
       document.getElementById('hdrStaffTxt').textContent = res.staff.name + ' (' + res.staff.code + '｜' + res.staff.role + ')｜服務費紅線：' + res.config.redlinePct + '%';
-
       populateDropdowns(res, preserveTyping);
       renderRecordsTab(res);
-
       var curSelectedCase = document.getElementById('globalCaseSelect').value || STATE.caseIdParam;
       if (STATE.caseIdParam && !skipCaseReload) {
         document.getElementById('globalCaseSelect').value = STATE.caseIdParam;
@@ -1410,23 +1348,19 @@
       } else {
         renderFormsSmartBanner();
       }
-
       if (typeof opts.onAfterLoad === 'function') opts.onAfterLoad(res);
     }
-
     function initWorkspace(onAfterLoad, opts) {
       opts = opts || {};
       var silent = (opts.silent !== undefined) ? Boolean(opts.silent) : Boolean(STATE.data || STATE.lineUid || STATE.phone);
       var forceRefresh = Boolean(opts.forceRefresh);
       var alreadyVisible = !document.getElementById('mainApp').classList.contains('hidden');
-
       STATE.isSyncingBg = true;
       if (silent && alreadyVisible) {
         setBgSync(true, STATE.swrHydrated ? '🔄 背景更新最新案件水庫與權限清單中...' : '🔄 背景同步案件水庫中，您可直接填寫表單...');
       } else {
         setLoading(true, '驗證身分並載入數位表單系統...');
       }
-
       google.script.run
         .withSuccessHandler(function(res) {
           STATE.isSyncingBg = false;
@@ -1476,7 +1410,6 @@
           forceRefresh: forceRefresh
         });
     }
-
     function populateDropdowns(res, preserveSelection) {
       var cSel = document.getElementById('globalCaseSelect');
       var prevCaseVal = preserveSelection ? cSel.value : '';
@@ -1488,7 +1421,6 @@
         cSel.appendChild(opt);
       });
       if (prevCaseVal) cSel.value = prevCaseVal;
-
       var ltSel = document.getElementById('cfLoanType');
       var prevLoanVal = preserveSelection ? ltSel.value : '';
       ltSel.innerHTML = '';
@@ -1498,7 +1430,6 @@
         ltSel.appendChild(opt);
       });
       if (prevLoanVal) ltSel.value = prevLoanVal;
-
       var staffDropdownIds = [
         'cfBindDeptMgr', 'cfBindUnitMgr', 'cfBindHandler', 'cfBindIntake', 'cfBindRef',
         'dfBindRef', 'dfBindIntake', 'dfBindHandler', 'dfBindUnitMgr', 'dfBindDeptMgr', 'dfBindBoss'
@@ -1518,12 +1449,10 @@
       });
       document.getElementById('lblRedlinePct').textContent = res.config.redlinePct;
     }
-
     function getDefaultBossCode(res) {
       var dataObj = res || STATE.data;
       return (dataObj && dataObj.config && dataObj.config.defaultBossCode) || 'S001';
     }
-
     function setDefaultNewFormValues(res, preserveTyping) {
       if (!res || !res.config || !res.staff) return;
       var bossCode = getDefaultBossCode(res);
@@ -1550,7 +1479,6 @@
       setVal('dfBindBoss', bossCode, keep);
       recalcDealSummary();
     }
-
     function prefillCaseQuickFields(caseId) {
       if (!caseId || !STATE.data) return;
       var cfRefSel = document.getElementById('cfBindRef');
@@ -1558,7 +1486,6 @@
       cfRefSel.disabled = false; cfRefSel.classList.remove('locked-field');
       dfRefSel.disabled = false; dfRefSel.classList.remove('locked-field');
       document.getElementById('btnViewCaseContract').classList.toggle('hidden', !caseId);
-
       var bossCode = getDefaultBossCode(STATE.data);
       var c = (STATE.data.accessibleCases || []).find(function(x) { return x.caseId === caseId; });
       if (c) {
@@ -1571,7 +1498,6 @@
         document.getElementById('cfBindHandler').value = c.handlerCode || STATE.data.staff.code;
         document.getElementById('cfBindIntake').value = c.intakeCode || c.handlerCode || STATE.data.staff.code;
         cfRefSel.value = c.referralCode || '';
-
         document.getElementById('dfClientName').value = c.clientName;
         document.getElementById('dfPhone').value = c.phone;
         document.getElementById('dfProduct').value = c.loanType || '';
@@ -1583,14 +1509,12 @@
         document.getElementById('dfBindUnitMgr').value = c.unitMgrCode || STATE.data.staff.unitMgrCode;
         document.getElementById('dfBindDeptMgr').value = c.deptMgrCode || STATE.data.staff.deptMgrCode;
         document.getElementById('dfBindBoss').value = c.bossCode || bossCode;
-
         if (c.referralCode && !STATE.data.staff.isBoss) {
           cfRefSel.disabled = true; cfRefSel.classList.add('locked-field');
           dfRefSel.disabled = true; dfRefSel.classList.add('locked-field');
         }
       }
     }
-
     function onGlobalCaseChange(onDone, opts) {
       opts = opts || {};
       var silent = Boolean(opts.silent);
@@ -1604,7 +1528,6 @@
       var dfRefSel = document.getElementById('dfBindRef');
       cfRefSel.disabled = false; cfRefSel.classList.remove('locked-field');
       dfRefSel.disabled = false; dfRefSel.classList.remove('locked-field');
-
       if (!caseId) {
         STATE.currentClientForm = null;
         STATE.currentDealForm = null;
@@ -1618,9 +1541,7 @@
         if (typeof onDone === 'function') onDone();
         return;
       }
-
       prefillCaseQuickFields(caseId);
-
       if (silent) {
         setBgSync(true, '🔄 背景載入此案件既有數位表單資料...');
       } else {
@@ -1651,7 +1572,6 @@
         })
         .Dept05_apiLoadFormsByCase(caseId);
     }
-
     function fillExistingClientForm(f) {
       if (!f) {
         document.getElementById('cfFormNo').value = '';
@@ -1693,7 +1613,6 @@
       if (f['綁定_引流人員'] && !document.getElementById('cfBindRef').disabled) {
         document.getElementById('cfBindRef').value = String(f['綁定_引流人員']).toUpperCase();
       }
-
       try {
         var cc = JSON.parse(f['信用卡明細_JSON'] || '{}');
         if (cc.lateStatus) document.getElementById('ccLate').value = cc.lateStatus;
@@ -1707,7 +1626,6 @@
           }
         });
       } catch (e) {}
-
       try {
         var veh = JSON.parse(f['車籍資料明細_JSON'] || '{}');
         if (veh.hasLicense) document.getElementById('vehHasLic').value = veh.hasLicense;
@@ -1721,7 +1639,6 @@
           }
         });
       } catch (e) {}
-
       try {
         var ln = JSON.parse(f['房車信貸明細_JSON'] || '{}');
         if (ln.hasGuarantor) document.getElementById('loanHasGuar').value = ln.hasGuarantor;
@@ -1738,7 +1655,6 @@
         });
       } catch (e) {}
     }
-
     function fillExistingDealForm(d) {
       STATE.compressedReceiptBase64 = '';
       document.getElementById('receiptPreviewImg').style.display = 'none';
@@ -1789,7 +1705,6 @@
       document.getElementById('dfIntroBank').value = d['介紹人銀行帳號'] || '';
       document.getElementById('dfIntroFee').value = d['介紹人回佣金額'] || 0;
       document.getElementById('dfExistingReceiptUrl').value = d['存封拍照雲端連結'] || '';
-
       // V8.0 六節點角色回填（向下相容舊欄「綁定_專案人員」）
       if (d['綁定_部門主管']) document.getElementById('dfBindDeptMgr').value = String(d['綁定_部門主管']).toUpperCase();
       if (d['綁定_單位主管']) document.getElementById('dfBindUnitMgr').value = String(d['綁定_單位主管']).toUpperCase();
@@ -1800,14 +1715,12 @@
       }
       var savedBoss = String(d['綁定_總經理'] || d['綁定_專案人員'] || getDefaultBossCode(STATE.data)).trim().toUpperCase();
       document.getElementById('dfBindBoss').value = savedBoss;
-
       if (d['存封拍照雲端連結']) {
         document.getElementById('existingReceiptLinkWrap').innerHTML =
           '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureReceipt(\'' + esc(dealNo) + '\')">🔒 代理調閱已存封憑證照片</button>';
       }
       recalcDealSummary();
     }
-
     function handleReceiptPhotoSelect(input) {
       if (!input.files || !input.files[0]) return;
       var file = input.files[0];
@@ -1840,7 +1753,6 @@
       };
       reader.readAsDataURL(file);
     }
-
     function recalcDealSummary() {
       var front = Number(document.getElementById('dfFrontComm').value || 0);
       var back = Number(document.getElementById('dfBackComm').value || 0);
@@ -1855,10 +1767,8 @@
       if (bBadge) bBadge.textContent = 'B 區合計 $' + bData.total.toLocaleString();
       if (bSumTxt) bSumTxt.textContent = '🅱️ B 區代收(不計業績)：NT$ ' + bData.total.toLocaleString();
       document.getElementById('dfNetCommDisplay').textContent = 'NT$ ' + net.toLocaleString();
-
       var alertBox = document.getElementById('redlineAlertBox');
       alertBox.style.display = (pct > 0 && pct < redline) ? 'block' : 'none';
-
       // V8.0 六節點定案：引流、接流、經辦、單位主管、部門主管、總經理
       var rates = (STATE.data && STATE.data.config && STATE.data.config.splitRates) || {};
       var rRef  = Number(rates.referral !== undefined ? rates.referral : 5);
@@ -1867,7 +1777,6 @@
       var rUnit = Number(rates.unitMgr  !== undefined ? rates.unitMgr  : (rates.manager !== undefined ? rates.manager : 5));
       var rDept = Number(rates.deptMgr  !== undefined ? rates.deptMgr  : (rates.project !== undefined ? rates.project : 5));
       var rBoss = Number(rates.boss     !== undefined ? rates.boss     : 5);
-
       var nodes = [
         { label: '📣 引流',     code: document.getElementById('dfBindRef').value,     r: rRef },
         { label: '📞 接流',     code: document.getElementById('dfBindIntake').value,  r: rInt },
@@ -1876,7 +1785,6 @@
         { label: '🏢 部門主管', code: document.getElementById('dfBindDeptMgr').value, r: rDept },
         { label: '👑 總經理',   code: document.getElementById('dfBindBoss').value,    r: rBoss }
       ];
-
       document.getElementById('dfSplitPreview').innerHTML = nodes.map(function(n) {
         var assigned = Boolean(n.code);
         var amt = assigned ? Math.round(net * (Number(n.r || 0) / 100)) : 0;
@@ -1886,13 +1794,11 @@
         '</div>';
       }).join('');
     }
-
     function submitClientForm() {
       var name = document.getElementById('cfName').value.trim();
       var ph = document.getElementById('cfPhone').value.replace(/\D/g, '');
       if (!name || !/^09\d{8}$/.test(ph)) return showToast('請填寫正確的客戶姓名與 10 碼手機號碼');
       if (!acquireActionLock('submitClientForm', 'btnSubmitClient')) return;
-
       var ccItems = [];
       for (var i = 1; i <= 4; i++) {
         var b = document.getElementById('cc_bank_' + i).value.trim();
@@ -1918,7 +1824,6 @@
         var lrb = document.getElementById('ln_rate_bal_' + l).value.trim();
         if (lb || la || lmp) loanItems.push({ bank: lb, amount: la, paidTerms: lp, totalTerm: lt, monthlyPay: lmp, rateAndBalance: lrb });
       }
-
       setLoading(true, '儲存客戶資料表、封存舊軌跡並通知主管...');
       google.script.run
         .withSuccessHandler(function(res) {
@@ -1996,20 +1901,17 @@
           bindReferral: document.getElementById('cfBindRef').value
         });
     }
-
     function submitDealForm() {
       var name = document.getElementById('dfClientName').value.trim();
       var prod = document.getElementById('dfProduct').value.trim();
       if (!name || !prod) return showToast('請填寫客戶姓名與產品專案名稱');
       if (!acquireActionLock('submitDealForm', 'btnSubmitDeal')) return;
-
       var pct = Number(document.getElementById('dfServicePct').value || 0);
       var redline = Number((STATE.data && STATE.data.config && STATE.data.config.redlinePct) || 10);
       var paidOffDate = document.getElementById('dfPaidOffDate').value.trim();
       var hadPhoto = Boolean(STATE.compressedReceiptBase64);
       var isBelowRedline = (pct > 0 && pct < redline);
       var bData = collectBSectionItems();
-
       setLoading(true, '正在寫入 A/B 區拆帳、加密存封憑證與送審狀態...');
       google.script.run
         .withSuccessHandler(function(res) {
@@ -2102,12 +2004,10 @@
           bindBoss: document.getElementById('dfBindBoss').value
         });
     }
-
     function renderRecordsTab(res) {
       var caps = (res.staff && res.staff.capabilities) || {};
       var erpCard = document.getElementById('formsErpShortcutCard');
       if (erpCard) erpCard.classList.toggle('hidden', !(res.staff.isBoss || caps.canAuditAccounting));
-
       var rejSec = document.getElementById('rejectedDealsSection');
       var rejected = res.rejectedDeals || [];
       if (rejSec && rejected.length > 0) {
@@ -2124,7 +2024,6 @@
       } else if (rejSec) {
         rejSec.classList.add('hidden');
       }
-
       var redSec = document.getElementById('bossRedlineSection');
       var pending = res.pendingRedlineDeals || [];
       if (res.staff.isBoss && pending.length > 0) {
@@ -2141,7 +2040,6 @@
       } else {
         redSec.classList.add('hidden');
       }
-
       var deals = res.dealForms || [];
       document.getElementById('dealRecordsList').innerHTML = deals.length === 0
         ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無業績報件紀錄</div>'
@@ -2167,7 +2065,6 @@
               '</div>' +
             '</div>';
           }).join('');
-
       var cfs = res.clientForms || [];
       document.getElementById('clientRecordsList').innerHTML = cfs.length === 0
         ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無客戶資料表紀錄</div>'
@@ -2183,13 +2080,11 @@
             '</div>';
           }).join('');
     }
-
     function loadCaseToTab(caseId, tabName) {
       document.getElementById('globalCaseSelect').value = caseId;
       switchTab(tabName);
       onGlobalCaseChange();
     }
-
     function bossApproveRedline(dealNo, decision) {
       if (!acquireActionLock('redline_' + dealNo)) return;
       setLoading(true, '執行劉總紅線特批處理中...');
