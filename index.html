@@ -121,6 +121,10 @@
     .spinner { width: 44px; height: 44px; border: 4px solid rgba(255,253,249,0.3); border-top-color: #E8C79B; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast { position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 98; background: var(--espresso); color: #FFF8EE; padding: 12px 20px; border-radius: 12px; font-size: 14.5px; font-weight: 700; box-shadow: 0 8px 22px rgba(62,48,36,0.28); border: 1.5px solid var(--milk-tea); display: none; max-width: 90%; text-align: center; }
+    .field-hint { font-size: 12px; color: #8B735B; margin-top: 4px; line-height: 1.45; }
+    .loan-cat-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .loan-cat-chip { display: inline-flex; align-items: center; padding: 6px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 800; border: 1.5px solid #D9C4AA; background: #FAF7F2; color: #5C4735; cursor: pointer; user-select: none; transition: 0.15s; }
+    .loan-cat-chip.active { background: #3E3024; color: #FFF8EE; border-color: #3E3024; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -276,13 +280,30 @@
       </div>
 
       <div class="card" id="leadFormCard">
-        <div class="section-title">⚡ 60 秒免費額度初評表（不拉聯徵）</div>
-        <div class="promise-box">🛡️ 填寫後將自動排入優先水庫，核准對保前 0 元收費、照會全程保密！</div>
-        <div class="form-group"><label>您的真實姓名 *</label><input type="text" id="leadName" placeholder="請輸入姓名（例如：王小明）"></div>
-        <div class="form-group"><label>實名聯絡手機（10 碼）*</label><input type="tel" id="leadPhone" maxlength="10" placeholder="09xxxxxxxx"></div>
-        <div class="form-group"><label>申辦主題與需求類別</label><input type="text" id="leadTopic" value="信用貸款與工作收入增貸"></div>
+        <div class="section-title">⚡ 60 秒免費額度初評表（免簽名・不拉聯徵）</div>
+        <div class="promise-box">🛡️ <b>第一次初評免簽名！</b>填寫姓名與電話即可直接進入「1. 接單」專員評估；待「2. 經辦」確認可承作後，才會為您發送正式電子委託書簽署（核准對保前 0 元收費）。</div>
         <div class="form-group">
-          <label>方便保密接聽時段</label>
+          <label>您的真實姓名 *</label>
+          <input type="text" id="leadName" placeholder="請輸入姓名（例如：王小明）">
+          <div class="field-hint">必填：僅需姓名與手機即可先送出初評，其餘欄位皆可選填</div>
+        </div>
+        <div class="form-group">
+          <label>實名聯絡手機（10 碼）*</label>
+          <input type="tel" id="leadPhone" maxlength="16" placeholder="09xxxxxxxx" onblur="this.value=normalizeClientPhone(this.value)">
+          <div class="field-hint">必填：系統會自動清除空白與橫線，核准前全程保密</div>
+        </div>
+        <div class="form-group">
+          <label>申辦貸款類別（9 大標準類別・可複選・選填）</label>
+          <div id="leadLoanCatGrid" class="loan-cat-grid"></div>
+          <input type="hidden" id="leadTopic" value="信貸">
+          <div class="field-hint">可點選一項或多項需求類別，不確定可留空由專員為您規劃</div>
+        </div>
+        <div class="form-group">
+          <label>需求補充欄位（選填）</label>
+          <input type="text" id="leadLoanExtra" placeholder="如：機車融資、房屋二胎、整合卡債、協商解套...">
+        </div>
+        <div class="form-group">
+          <label>方便保密接聽時段（選填）</label>
           <select id="leadTime">
             <option value="隨時皆可保密聯繫">隨時皆可保密聯繫</option>
             <option value="上午 09:00 - 12:00">上午 09:00 - 12:00</option>
@@ -293,7 +314,7 @@
         </div>
         <div class="form-group"><label>推薦專員代碼（透過業務分享連結進入將自動鎖定）</label><input type="text" id="leadRefCode" placeholder="若無可留空（例：S005）"></div>
         <div class="form-group"><label>補充說明（選填：如領現金、有房屋/汽機車、卡債整合等）</label><textarea id="leadNote" rows="2" placeholder="簡述您的工作或資金需求，專員將提前為您配對最佳管道..."></textarea></div>
-        <button class="btn btn-gold" id="btnSubmitLead" onclick="submitLeadForm()">🚀 送出免費初評（不拉聯徵）</button>
+        <button class="btn btn-gold" id="btnSubmitLead" onclick="submitLeadForm()">🚀 送出免費初評（免簽名・立即接單）</button>
         <div id="leadSuccessBox" class="card hidden" style="margin-top:14px;background:#EDF9F3;border-color:#7AD0AE;"></div>
       </div>
     </section>
@@ -349,7 +370,7 @@
         <div class="section-title">✍️ 手機觸控電子簽名（五重防偽存證）</div>
         <div id="dispatchErrorBanner" class="smart-banner danger hidden"></div>
         <div id="dispatchLockedBanner" class="dispatch-lock-card hidden"></div>
-        <div id="esignStepHint" class="smart-banner warn" style="margin-bottom:12px;"></div>
+        <div id="esignStepHint" class="smart-banner warn" style="margin-bottom:12px;">📌 <b>兩階段簽核說明：</b>初次進件不需簽名！正式委託書係於「2. 經辦」專員評估確認可承作後，發送專屬連結予您簽署；如尚未填寫初評，請先至「免費試算」留存基本資料。</div>
         <div class="form-group">
           <label id="esignContractLabel">選擇欲簽署之正式電子合約（同步表 9 法務現行生效版本）</label>
           <select id="esignContractSelect" onchange="onContractSelectChange()"></select>
@@ -467,10 +488,39 @@
     } else {
       try { var savedUid = sessionStorage.getItem('TL_CLIENT_UID'); if (savedUid) RAW_PARAMS.uid = savedUid; } catch (e) {}
     }
-    var V8_PROGRESS_STEPS = ['洽談', '委託', '收件', '進件', '照會', '核准', '對保', '撥款', '完成', '結案'];
+    var V8_PROGRESS_STEPS = ['接單', '經辦', '收件', '送件', '照會', '核准', '對保', '撥款', '完成', '結案'];
+    var V9_LOAN_CATEGORIES = ['信貸', '房貸', '車貸', '汽機車貸款', '手機貸款', '商品貸款', '債務整合', '債務協商', '債務更生'];
+    function normalizeClientPhone(raw) {
+      var d = String(raw || '').replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); }).replace(/\D/g, '');
+      if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
+      else if (d.length === 9 && d.indexOf('9') === 0) d = '0' + d;
+      return d;
+    }
+    function renderLeadLoanCatChips(defaultSelected) {
+      var box = document.getElementById('leadLoanCatGrid'); if (!box) return;
+      var selSet = {};
+      (defaultSelected || []).forEach(function(x) { if (x) selSet[String(x).trim()] = true; });
+      box.innerHTML = V9_LOAN_CATEGORIES.map(function(cat) {
+        var on = selSet[cat] ? ' active' : '';
+        return '<span class="loan-cat-chip' + on + '" data-cat="' + escHtml(cat) + '" onclick="toggleLeadLoanCat(this)">' + escHtml(cat) + '</span>';
+      }).join('');
+    }
+    function toggleLeadLoanCat(el) {
+      el.classList.toggle('active');
+      var arr = getSelectedLeadLoanCats();
+      document.getElementById('leadTopic').value = arr.length ? arr.join(',') : '信貸';
+    }
+    function getSelectedLeadLoanCats() {
+      var box = document.getElementById('leadLoanCatGrid'); if (!box) return [];
+      var out = [];
+      box.querySelectorAll('.loan-cat-chip.active').forEach(function(el) {
+        var v = el.getAttribute('data-cat'); if (v) out.push(v);
+      });
+      return out;
+    }
     var STATE = {
       lineUid: RAW_PARAMS.uid || '',
-      refCode: (RAW_PARAMS.ref || '').toUpperCase(),
+      refCode: (RAW_PARAMS.ref || RAW_PARAMS.c || '').toUpperCase(),
       dispatchId: String(RAW_PARAMS.dispatch || RAW_PARAMS.dispatchId || RAW_PARAMS.d || '').trim().toUpperCase(),
       dispatchedContract: null,
       contracts: [],
@@ -501,6 +551,11 @@
 
     window.addEventListener('DOMContentLoaded', function() {
       showProductInfo('credit');
+      renderLeadLoanCatChips(['信貸']);
+      if (STATE.refCode) {
+        var refInpInit = document.getElementById('leadRefCode');
+        if (refInpInit) refInpInit.value = STATE.refCode;
+      }
       recalcLoan();
       updateCheckPills();
       var explicitTab = String(RAW_PARAMS.tab || RAW_PARAMS.dept || RAW_PARAMS.page || '').toLowerCase();
@@ -824,14 +879,20 @@
       document.getElementById('resTotalInt').textContent = totalInt.toLocaleString() + ' 元';
     }
 
-    // ==================== 60 秒免費額度初評送出 ====================
+    // ==================== V9.0 60 秒免費額度初評送出（B1 第一次進件免簽名 ➔ 直進 1.接單） ====================
     function submitLeadForm() {
-      var name = document.getElementById('leadName').value.trim(), phone = document.getElementById('leadPhone').value.trim();
+      var name = document.getElementById('leadName').value.trim();
+      var phone = normalizeClientPhone(document.getElementById('leadPhone').value);
+      document.getElementById('leadPhone').value = phone;
       if (!name) return showToast('請輸入您的真實姓名或稱呼');
-      if (!/^09\d{8}$/.test(phone.replace(/\D/g, ''))) return showToast('請輸入正確的 10 碼手機門號 (09開頭)');
+      if (!/^09\d{8}$/.test(phone)) return showToast('請輸入正確的 10 碼手機門號 (09開頭)');
       if (!acquireActionLock('submitLead', 'btnSubmitLead')) return;
 
-      setLoading(true, '正在加密建檔並派入專屬水庫...');
+      var selCats = getSelectedLeadLoanCats();
+      var loanTypeStr = selCats.length ? selCats.join(',') : (document.getElementById('leadTopic').value.trim() || '信貸');
+      var loanExtraStr = document.getElementById('leadLoanExtra') ? document.getElementById('leadLoanExtra').value.trim() : '';
+
+      setLoading(true, '⚡ 正在安全留存您的初評資料（本階段免簽名）...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('submitLead', 'btnSubmitLead'); setLoading(false);
@@ -844,24 +905,26 @@
           updateCheckPills();
           var box = document.getElementById('leadSuccessBox');
           box.classList.remove('hidden');
-          box.innerHTML = '<b style="color:#145C41;font-size:16px;">🎉 免費額度初評留單成功！</b><br>' +
-            '<div style="font-size:14px;margin-top:6px;line-height:1.8;color:#3E3024;">📋 案件編號：<b>' + escHtml(res.caseId) + '</b><br>🏅 歸屬顧問：<b>' + escHtml(res.refName) + '</b><br>🛡️ 我們已安排資深專員依您指定的時段保密通話！</div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;"><button class="btn btn-navy btn-sm" style="width:100%;" onclick="switchTab(\'resume\');doClientLogin(true);">📊 查看服務履歷</button><button class="btn btn-gold btn-sm" style="width:100%;" onclick="switchTab(\'esign\');">✍️ 線上簽委託書</button></div>';
+          box.innerHTML = '<b style="color:#145C41;font-size:16px;">🎉 初評資料留存成功（本階段免簽名）！</b><br>' +
+            '<div style="font-size:14px;margin-top:6px;line-height:1.8;color:#3E3024;">📋 案件編號：<b>' + escHtml(res.caseId) + '</b><br>📍 目前進度：<b>1. 接單（專員評估中）</b><br>🏅 歸屬顧問：<b>' + escHtml(res.refName) + '</b><br>🛡️ 本階段完全不需簽名、不拉聯徵；待「2. 經辦」專員評估確認可承作後，才會發送正式電子委託書給您簽署！</div>' +
+            '<div style="margin-top:12px;"><button class="btn btn-navy btn-sm" style="width:100%;" onclick="switchTab(\'resume\');doClientLogin(true);">📊 立即查看「服務履歷」與進度條</button></div>';
           showNextStepModal({
-            title: '🎉 免費額度初評留單成功！',
-            desc: '我們已為您建立專屬案件並指派資深顧問，將於您指定的時段保密聯繫（全程不拉聯徵、核准前 0 元收費）。',
+            title: '🎉 初評留存成功（免簽名・已進入接單）',
+            desc: '我們已為您建立專屬案件並指派專員保密聯繫！待專員於「2. 經辦」確認方案可行後，才會正式發送委託書連結給您簽署（核准前 0 元收費）。',
             extraTone: 'ok',
-            extraHtml: '📋 案件編號：<b>' + escHtml(res.caseId) + '</b><br>🏅 歸屬顧問：<b>' + escHtml(res.refName) + '</b><br>📱 驗證門號：<b>' + escHtml(res.phone) + '</b>',
+            extraHtml: '📋 案件編號：<b>' + escHtml(res.caseId) + '</b><br>📍 目前節點：<b>1. 接單</b><br>🏅 歸屬顧問：<b>' + escHtml(res.refName) + '</b><br>📱 驗證門號：<b>' + escHtml(res.phone) + '</b>',
             actions: [
-              { label: '📊 立即查看我的「服務履歷」與進度條', btnClass: 'btn-navy', onClick: function() { switchTab('resume'); doClientLogin(true); } },
-              { label: '✍️ 搶先線上簽署電子委託書（加速審件）', btnClass: 'btn-gold', onClick: function() { switchTab('esign'); } }
+              { label: '📊 立即查看我的「服務履歷」與 10 節點進度', btnClass: 'btn-navy', onClick: function() { switchTab('resume'); doClientLogin(true); } },
+              { label: '🏠 返回首頁了解服務項目', btnClass: 'btn-outline', onClick: function() { switchTab('home'); } }
             ]
           });
         })
         .withFailureHandler(function(err) { releaseActionLock('submitLead', 'btnSubmitLead'); setLoading(false); showToast('連線錯誤：' + err.message); })
         .Dept03_apiSubmitLeadForm({
           clientName: name, phone: phone, lineUid: STATE.lineUid,
-          loanType: document.getElementById('leadTopic').value.trim(),
+          loanType: loanTypeStr,
+          loanCategories: selCats,
+          loanExtraNotes: loanExtraStr,
           amountWan: document.getElementById('rngAmt').value,
           contactTime: document.getElementById('leadTime').value,
           refCode: document.getElementById('leadRefCode').value.trim(),
@@ -917,7 +980,7 @@
     function renderCasesList(cases) {
       var html = '';
       cases.forEach(function(c, cIdx) {
-        var steps = (Array.isArray(c.progressSteps) && c.progressSteps.length === 10) ? c.progressSteps : V8_PROGRESS_STEPS;
+        var steps = V8_PROGRESS_STEPS;
         var curIdx = Math.max(0, Math.min(steps.length - 1, Number(c.nodeIndex || 0)));
         var fillPct = Math.round(((curIdx + 1) / steps.length) * 100);
         var stepperHtml = '<div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:' + fillPct + '%"></div></div><div class="stepper-10">';
