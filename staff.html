@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜內部行動工作台與 30 員水位系統</title>
+  <title>三貸同堂｜V9.0 極速行動工作台與雙軌水位系統</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --espresso: #3E3024; --espresso-mid: #5C4735; --milk-tea: #C8A882;
@@ -167,6 +170,23 @@
     .skeleton-line.short { width: 55%; } .skeleton-line.med { width: 78%; }
     @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     .modal-sheet { -webkit-overflow-scrolling: touch; }
+    .field-hint { font-size: 12px; color: #8B735B; margin-top: 4px; line-height: 1.45; }
+    .loan-cat-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .loan-cat-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 800; border: 1.5px solid #D9C4AA; background: #FAF7F2; color: #5C4735; cursor: pointer; user-select: none; transition: 0.15s; }
+    .loan-cat-chip.active { background: #3E3024; color: #FFF8EE; border-color: #3E3024; }
+    .summary-highlight { background: #FDF7EC; border: 1px solid #E5CFAF; border-left: 4px solid #B87B3E; border-radius: 9px; padding: 8px 10px; margin: 8px 0; font-size: 13px; color: #4A3728; line-height: 1.5; }
+    .intake-pill { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 800; margin-left: 4px; vertical-align: middle; }
+    .intake-pill.self-ref { background: #FFF0DB; color: #9A4D0A; border: 1px solid #F2C384; }
+    .intake-pill.self-new { background: #E9F6EF; color: #145C41; border: 1px solid #9ED8B8; }
+    .intake-pill.pub-pool { background: #F1ECE6; color: #6E5A49; border: 1px solid #D9C9B8; }
+    .overflow-badge { display: inline-block; background: linear-gradient(135deg, #D97706, #B45309); color: #FFFDF9; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 900; margin-left: 6px; }
+    .phone-check-box { background: #FAF5EC; border: 1.5px solid #DFC4A3; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .phone-status-msg { margin-top: 8px; padding: 8px 10px; border-radius: 9px; font-size: 13px; font-weight: 800; line-height: 1.5; }
+    .phone-status-msg.ok { background: #EDF9F3; color: #145C41; border: 1px solid #9ED8B8; }
+    .phone-status-msg.warn { background: #FFF8EB; color: #9A5B1F; border: 1px solid #EBC68A; }
+    .phone-status-msg.danger { background: #FFF5F5; color: #9B1C1C; border: 1px solid #F3A6A6; }
+    .v9-live-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: #EDF9F3; color: #145C41; border: 1px solid #9ED8B8; }
+    .cold-card { background: #FAF7F2; border: 1px solid #E5D6C3; border-radius: 11px; padding: 10px 12px; margin-bottom: 9px; font-size: 13px; color: #3E3024; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -271,8 +291,9 @@
         <button class="btn btn-navy btn-sm" style="white-space:nowrap;" onclick="openOfflineLeadModal()">＋ 新增客戶</button>
       </div>
       <div class="section-title">
-        <span>🌊 我的活躍水位名單（V8.0 十節點）</span>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
+        <span>🌊 我的活躍水位名單 <span id="v9LiveBadge" class="v9-live-pill hidden">⚡ 熱庫即時</span></span>
+        <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="openColdHistoryModal()">🧊 90天冷庫</button>
           <button type="button" id="btnToggleMyBatch" class="btn btn-outline btn-sm btn-batch-toggle" onclick="toggleMyBatchMode()">☑️ 批次管理</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 強制刷新</button>
         </div>
@@ -382,25 +403,42 @@
     </section>
   </main>
 
-  <!-- 彈窗 1：節點與狀態即時回報 -->
+  <!-- 彈窗 1：V9.0 十節點進度回報（含收件業務指定、經辦確認簽約與經辦過程摘要） -->
   <div id="modalReport" class="modal-bg" onclick="if(event.target===this) closeModal('modalReport');">
     <div class="modal-sheet">
-      <div class="section-title">📊 V8.0 十節點進度回報（自動推播主管）</div>
+      <div class="section-title">📊 V9.0 十節點進度回報與經辦摘要</div>
       <div id="repCaseBanner" style="background:#FAF7F2;border:1px solid #E6D9C8;padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:10px;color:#3E3024;"></div>
       <div id="repBossNotifyHint" class="boss-tip-box"></div>
       <input type="hidden" id="repCaseId">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-group"><label>作業節點（10 節點）*</label><select id="repNode" onchange="onRepNodeChange()"></select></div>
+        <div class="form-group"><label>作業節點（新版 10 節點）*</label><select id="repNode" onchange="onRepNodeChange()"></select></div>
         <div class="form-group"><label>目前狀態（6 狀態）*</label><select id="repStatus" onchange="onRepStatusChange()"></select></div>
+      </div>
+      <div id="repCollectorWrap" class="form-group hidden" style="background:#FFF8EB;border:1px solid #EBC68A;padding:10px;border-radius:10px;">
+        <label style="color:#9A4D0A;">👤 收件業務歸屬（進入「3. 收件」必填）*</label>
+        <select id="repCollectorStaff"></select>
+        <div class="field-hint" id="hintRepCollector">進入「3. 收件」節點時必填，標記負責收件歸屬業務</div>
+      </div>
+      <div id="repHandlingBox" class="hidden" style="background:#EDF9F3;border:1px solid #9ED8B8;padding:10px 12px;border-radius:10px;margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:900;color:#145C41;margin-bottom:6px;">📋 第 2 關「經辦」確認評估作業</div>
+        <button type="button" id="btnRepTriggerSign" class="btn btn-contract btn-sm" style="width:100%;margin-bottom:8px;" onclick="triggerContractFromReport()">📜 確定能辦理 ➔ 派發 4 參正式委託書簽署</button>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#9B1C1C;margin:0;cursor:pointer;">
+          <input type="checkbox" id="repRejectUnsuitable" style="width:18px;height:18px;accent-color:#C53030;" onchange="onRepRejectToggle()">
+          <span>🚫 確定無法辦理（填摘要後直接婉拒結案，不觸發正式簽約）</span>
+        </label>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="form-group"><label>客戶來源確認</label><select id="repSource"></select></div>
         <div class="form-group"><label>再追蹤年月（選填，如 2027-05）</label><input type="text" id="repRetrackYm" placeholder="YYYY-MM"></div>
       </div>
-      <div class="form-group"><label>本次進度／照會／補件摘要 *</label><textarea id="repNote" rows="3" placeholder="請填寫具體聯繫狀況、補件項目或核價條件..."></textarea></div>
+      <div class="form-group">
+        <label>經辦過程摘要（即時顯於卡片頂端）*</label>
+        <textarea id="repNote" rows="3" placeholder="請精簡填寫聯繫結論、經辦評估結果、補件項目或核價條件..."></textarea>
+        <div class="field-hint" id="hintRepNote">請精簡紀錄本次經辦重點結論，列表卡片將立即顯示供主管與業務秒看</div>
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button class="btn btn-outline" onclick="closeModal('modalReport')">取消</button>
-        <button id="btnSubmitReport" class="btn btn-gold" onclick="submitNodeReport()">🚀 送出回報並推播主管</button>
+        <button id="btnSubmitReport" class="btn btn-gold" onclick="submitNodeReport()">🚀 送出回報並即時同步</button>
       </div>
     </div>
   </div>
@@ -438,24 +476,67 @@
     </div>
   </div>
 
-  <!-- 彈窗 4：業務手動新增線下客戶 -->
+  <!-- 彈窗 4（V9.0）：先查電話防重 ➔ 直進完整建檔（僅姓名＋電話必填・存完直編詳情・破頂+1） -->
   <div id="modalOfflineLead" class="modal-bg" onclick="if(event.target===this) closeModal('modalOfflineLead');">
     <div class="modal-sheet">
-      <div class="section-title">➕ 手動登錄新客戶（線下／陌生／親友）</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-group"><label>客戶姓名 *</label><input type="text" id="newName" placeholder="真實姓名"></div>
-        <div class="form-group"><label>聯絡手機 *</label><input type="tel" id="newPhone" maxlength="10" placeholder="09xxxxxxxx"></div>
+      <div class="section-title">
+        <span>➕ 新增客戶（先查電話防重・0.1秒落庫）</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalOfflineLead')" aria-label="關閉">✕</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-group"><label>客戶來源（必填）*</label><select id="newSource"></select></div>
-        <div class="form-group"><label>需求金額 (萬)</label><input type="number" id="newAmt" placeholder="如 50"></div>
+      <!-- 步驟一：先查電話防重＋黑名單三合一 -->
+      <div class="phone-check-box">
+        <label style="font-weight:900;color:#3E3024;margin-bottom:6px;">🔍 步驟 1：輸入聯絡手機（自動去空白橫線・0.1秒查全庫防撞單）*</label>
+        <div style="display:flex;gap:8px;">
+          <input type="tel" id="newPhone" maxlength="16" placeholder="輸入 09xxxxxxxx（支援含橫線貼上）" oninput="onNewPhoneInput(this)">
+          <button type="button" id="btnCheckNewPhone" class="btn btn-navy btn-sm" style="white-space:nowrap;flex-shrink:0;" onclick="checkPhoneBeforeCreate()">🔍 查重展開</button>
+        </div>
+        <div class="field-hint" id="hintNewPhone">請輸入 10 碼手機號碼，系統將自動清除空白與橫線並查重（必填）</div>
+        <div id="newPhoneCheckResult" class="phone-status-msg hidden"></div>
       </div>
-      <div class="form-group"><label>申辦業務類別</label><select id="newLoanType"><option value="信用貸款與工作收入增貸">信用貸款與工作收入增貸</option><option value="房屋貸款與二胎活化轉增貸">房屋貸款與二胎活化轉增貸</option><option value="汽機車原車融資與降息增貸">汽機車原車融資與降息增貸</option><option value="高額負債整合與代償高利帳單">高額負債整合與代償高利帳單</option><option value="信用瑕疵、法扣、協商與急件破局">信用瑕疵、法扣、協商與急件破局</option></select></div>
-      <div class="form-group"><label>備註說明</label><textarea id="newNote" rows="2" placeholder="簡述客戶工作或負債條件..."></textarea></div>
-      <label id="newAssignSelfWrap" style="display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:14px;color:#5C4735;"><input type="checkbox" id="newAssignSelf" checked style="width:20px;height:20px;accent-color:#B4834E;"><span id="newAssignSelfLabel">建檔後直接歸入我的個人水位（允許自建超額，滿 30 位僅暫停自動派公海）</span></label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button class="btn btn-outline" onclick="closeModal('modalOfflineLead')">取消</button>
-        <button id="btnSubmitOfflineLead" class="btn btn-gold" onclick="submitOfflineLead()">💾 確認建檔並檢核舊客</button>
+
+      <!-- 步驟二：查重通過後展開完整表單（僅姓名＋電話必填，其餘皆選填） -->
+      <div id="newLeadDetailStep" class="hidden">
+        <div class="form-group">
+          <label>客戶姓名 *</label>
+          <input type="text" id="newName" placeholder="請填寫真實姓名或稱謂（必填）">
+          <div class="field-hint" id="hintNewName">請填寫客戶真實姓名或稱謂（必填）；除姓名與電話外，其餘皆可選填或稍後補齊</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label>客戶來源（選填・預設自行新增）</label>
+            <select id="newSource"></select>
+            <div class="field-hint" id="hintNewSource">線下自行開發請選「自行新增」</div>
+          </div>
+          <div class="form-group">
+            <label>需求金額（萬・選填）</label>
+            <input type="number" id="newAmt" placeholder="如 50">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>貸款類別（9 大標準類別・可複選・選填）</label>
+          <div id="newLoanCatGrid" class="loan-cat-grid"></div>
+          <div class="field-hint" id="hintNewLoanCat">可複選申辦類別，若有特殊需求請填寫下方選填補充欄位</div>
+        </div>
+        <div class="form-group">
+          <label>貸款選填補充（選填）</label>
+          <input type="text" id="newLoanExtra" placeholder="如：機車原融、卡循整合、特殊專案備註...">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group"><label>方便聯絡時段（選填）</label><input type="text" id="newContactTime" placeholder="如 平日下午、隨時皆可"></div>
+          <div class="form-group"><label>身分證字號（選填）</label><input type="text" id="newIdCard" maxlength="10" placeholder="可通話後補填"></div>
+        </div>
+        <div class="form-group">
+          <label>初步備註／經辦過程摘要（選填）</label>
+          <textarea id="newNote" rows="2" placeholder="簡述客戶工作、資金條件或初步通話結論..."></textarea>
+        </div>
+        <label id="newAssignSelfWrap" style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:14px;color:#5C4735;">
+          <input type="checkbox" id="newAssignSelf" checked style="width:20px;height:20px;accent-color:#B4834E;">
+          <span id="newAssignSelfLabel">✅ 建檔後直歸我的個人水位（🔥 滿 30 位自動破頂 +1，消化回 30 位不補公海）</span>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('modalOfflineLead')">取消</button>
+          <button type="button" id="btnSubmitOfflineLead" class="btn btn-gold" onclick="submitOfflineLead()">⚡ 0.1秒建檔並直編詳情</button>
+        </div>
       </div>
     </div>
   </div>
@@ -545,6 +626,76 @@
     </div>
   </div>
 
+
+  <!-- 彈窗 8（V9.0 B7）：客戶完整詳細資料直編頁（水庫建檔後自動無縫開啟，免跳回列表重找） -->
+  <div id="modalEditDetails" class="modal-bg" onclick="if(event.target===this) closeModal('modalEditDetails');">
+    <div class="modal-sheet">
+      <div class="section-title">
+        <span>✏️ 客戶完整詳細資料編輯</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalEditDetails')" aria-label="關閉">✕</button>
+      </div>
+      <div id="editDetailsBanner" class="phone-status-msg ok hidden" style="margin-top:0;margin-bottom:10px;"></div>
+      <input type="hidden" id="editCaseId">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>客戶姓名 *</label><input type="text" id="editClientName"></div>
+        <div class="form-group"><label>聯絡手機（防重鎖定）</label><input type="tel" id="editPhone" readonly style="background:#F3EDE5;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>身分證字號</label><input type="text" id="editIdCard" maxlength="10" placeholder="選填"></div>
+        <div class="form-group"><label>客戶來源</label><select id="editSource"></select></div>
+      </div>
+      <div class="form-group">
+        <label>貸款類別（9 大標準類別・可複選）</label>
+        <div id="editLoanCatGrid" class="loan-cat-grid"></div>
+      </div>
+      <div class="form-group"><label>貸款選填補充</label><input type="text" id="editLoanExtra" placeholder="補充說明產品細節或特殊條件..."></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>需求金額（萬）</label><input type="number" id="editAmt" placeholder="如 50"></div>
+        <div class="form-group"><label>方便聯絡時間</label><input type="text" id="editContactTime" placeholder="如 平日下午"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label>收件業務（節點 3 歸屬）</label><select id="editCollectorStaff"></select></div>
+        <div class="form-group"><label>再聯絡日期（YYYY-MM-DD）</label><input type="date" id="editRecontactDate"></div>
+      </div>
+      <div class="form-group">
+        <label>經辦過程摘要（即時顯示於列表卡片頂端）</label>
+        <textarea id="editHandlingSummary" rows="2" placeholder="精簡紀錄最新經辦重點結論..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>初評備註／詳細背景條件</label>
+        <textarea id="editNote" rows="3" placeholder="工作年資、月收方式、負債狀況與通話紀錄..."></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modalEditDetails')">關閉返回列表</button>
+        <button type="button" id="btnSaveCaseDetails" class="btn btn-gold" onclick="submitEditCaseDetails()">⚡ 儲存完整詳細資料</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 9（V9.0 A4）：調閱 90 天前歷史冷歸檔紀錄（按需向唯讀試算表拉取，不拖慢主頁） -->
+  <div id="modalColdHistory" class="modal-bg" onclick="if(event.target===this) closeModal('modalColdHistory');">
+    <div class="modal-sheet">
+      <div class="section-title">
+        <span>🧊 調閱 90 天前歷史冷歸檔紀錄</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalColdHistory')" aria-label="關閉">✕</button>
+      </div>
+      <div class="boss-tip-box" style="margin-bottom:10px;">
+        🧊 熱庫僅保留「未結案＋結案 90 天內」活躍名單以確保 0.05 秒瞬開；更早期之歷史資料完整留存於永久試算表，可隨時於此按需調閱（嚴格套用權限隔離）。
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="text" id="coldSearchInput" placeholder="輸入客戶姓名、案號、摘要或門號末四碼...">
+        <button type="button" id="btnRunColdQuery" class="btn btn-navy btn-sm" style="white-space:nowrap;" onclick="runColdHistoryQuery()">🔍 調閱冷庫</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#6E5A49;margin-bottom:10px;">
+        <input type="checkbox" id="coldIncludeAll" style="width:16px;height:16px;accent-color:#A67F53;">
+        <span>同時包含 90 天內所有已歸檔／歷史案件（擴大搜尋）</span>
+      </label>
+      <div id="coldHistoryResult" style="max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div style="text-align:center;color:#7A6A5B;padding:18px;font-size:13px;">請輸入關鍵字或直接點擊「🔍 調閱冷庫」載入歷史紀錄。</div>
+      </div>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nav-my" onclick="switchTab('my')"><span class="ico">🌊</span><span>我的水位</span></button>
     <button class="nav-btn hidden" id="nav-pool" onclick="switchTab('pool')"><span class="ico">📥</span><span>公海派單</span></button>
@@ -555,12 +706,45 @@
   <script>
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
-    var STAFF_SWR_PREFIX = 'THREELOANS_STAFF_SWR_V803_';
+    var STAFF_SWR_PREFIX = 'THREELOANS_STAFF_SWR_V900_';
     var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 24;
     var POOL_PAGE_STEP = 50;
-    var TEN_NODES = ['洽談', '委託', '收件', '進件', '照會', '核准', '對保', '撥款', '完成', '結案'];
+    var TEN_NODES = ['接單', '經辦', '收件', '送件', '照會', '核准', '對保', '撥款', '完成', '結案'];
     var TEN_STATUSES = ['持續追蹤', '補件', '已結案', '撤銷', '黑名單封鎖', '無效門號(空號/停話)'];
-    var DEFAULT_SOURCES = ['官方LINE分享引流', '廣告', '舊客', '陌生開發', '親友介紹', '白單'];
+    var DEFAULT_SOURCES = ['官網初評', 'LINE管家', '官方LINE分享引流', '轉介紹', '公海名單', '自行新增', '廣告', '舊客', '陌生開發', '親友介紹', '白單'];
+    var DEFAULT_LOAN_CATEGORIES = ['信貸', '房貸', '車貸', '汽機車貸款', '手機貸款', '商品貸款', '債務整合', '債務協商', '債務更生'];
+    var DEFAULT_FORM_HINTS = {
+      clientName: '請填寫客戶真實姓名或稱謂（必填）；除姓名與電話外，其餘皆可選填或稍後補齊',
+      phone: '請輸入 10 碼手機號碼，系統將自動清除空白與橫線並查重（必填）',
+      clientSource: '請選擇客戶來源，線下自行開發請選「自行新增」',
+      loanCategories: '可複選申辦類別，若有特殊需求請填寫下方選填補充欄位',
+      collectorStaffCode: '進入「3. 收件」節點時必填，標記負責收件歸屬業務',
+      handlingSummary: '請精簡紀錄本次經辦重點結論，列表卡片將立即顯示供主管與業務秒看'
+    };
+    var V9_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB3lm1JZFCPWLPnjU4t3SD4ZoGw7SUhIlc",
+      authDomain: "threeloans-crm-v9.firebaseapp.com",
+      projectId: "threeloans-crm-v9",
+      storageBucket: "threeloans-crm-v9.firebasestorage.app",
+      messagingSenderId: "417694297638",
+      appId: "1:417694297638:web:7f22d1b97a3bb642f200e7"
+    };
+    var V9_FB = {
+      app: null, auth: null, db: null, ready: false, signedInUid: '',
+      unsubConfig: null, unsubProfile: null, unsubClients: null,
+      sysConfig: null, liveProfile: null, phoneCheckPassed: false, verifiedPhone: ''
+    };
+    function normalizeV9Node(nd) {
+      var s = String(nd || '接單').trim();
+      var m = { '洽談': '接單', '委託': '經辦', '進件': '送件', '討論': '送件', '送件窗口核價': '核准' };
+      return m[s] || s || '接單';
+    }
+    function normalizePhoneLocal(raw) {
+      var d = String(raw || '').replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); }).replace(/\D/g, '');
+      if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
+      else if (d.length === 9 && d.indexOf('9') === 0) d = '0' + d;
+      return d;
+    }
 
     function parseUrlParams() {
       var obj = {};
@@ -727,10 +911,15 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
+      v9InitFirebaseSdk();
       fillSelect('newSource', DEFAULT_SOURCES);
       fillSelect('repSource', DEFAULT_SOURCES);
+      fillSelect('editSource', DEFAULT_SOURCES);
       fillSelect('repNode', TEN_NODES);
       fillSelect('repStatus', TEN_STATUSES);
+      v9RenderLoanCatChips('newLoanCatGrid', []);
+      v9RenderLoanCatChips('editLoanCatGrid', []);
+      v9ApplyFormHints();
       applyPoolAccessVisibility();
       var initTab = String(RAW_PARAMS.tab || '').toLowerCase();
       if (['my', 'pool', 'share', 'team'].indexOf(initTab) !== -1) switchTab(initTab);
@@ -741,8 +930,9 @@
         if (cached && (!APP.lineUid || !cached.staff.lineUid || cached.staff.lineUid === APP.lineUid)) {
           APP.data = cached;
           renderAllSections();
+          v9ConnectRealtimeForStaff(cached.staff);
           if (initTab === 'pool' && canViewPublicPool()) switchTab('pool');
-          setSwrStatus('syncing', '⚡ 快取秒開・背景同步雲端最新水位中...');
+          setSwrStatus('syncing', '⚡ 本地快取秒開・背景同步熱庫最新水位中...');
           reloadDashboard(null, { silent: true, forceRefresh: false });
         } else {
           // V8.0.3 0 秒免黑幕秒開：首次或無快取時一樣立即呈現主畫面，不鎖死「＋ 新增客戶」按鈕
@@ -1098,11 +1288,11 @@
         box.innerHTML = '<div class="smart-banner-txt"><b>🚨 總部待審批：</b>目前有 <b>' + pending.length + ' 件</b>撤銷／轉派申請待您統一審批處理。</div><button class="btn btn-danger btn-sm" onclick="switchTab(\'pool\')">👉 立即審批</button>';
         return;
       }
-      if (st.isFull && !st.isBoss) {
-        box.className = closedMode ? 'smart-banner' : 'smart-banner danger';
-        box.innerHTML = closedMode
-          ? '<div class="smart-banner-txt"><b>🌊 個人水位已達標（' + st.activeCount + '/' + st.waterLimit + ' 員）：</b>結案或經總部核准撤銷釋出空位後，系統將自動隨機補派新單；自建線下客戶仍可隨時新增。</div><button class="btn btn-navy btn-sm" onclick="openOfflineLeadModal()">＋ 新增客戶</button>'
-          : '<div class="smart-banner-txt"><b>🚫 水位已滿（' + st.activeCount + '/' + st.waterLimit + ' 員）：</b>請將舊案推進「結案」或申請「撤銷／轉派」釋出空位才能再接新單。</div><button class="btn btn-outline btn-sm" onclick="filterMyCasesByKeyword(\'\')">🌊 整理名單</button>';
+      var baseCapBan = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || st.baseWaterCap || st.waterLimit || 30);
+      var ovBan = Math.max(0, Number(st.activeCount || 0) - baseCapBan);
+      if (Number(st.activeCount || 0) >= baseCapBan && !st.isBoss) {
+        box.className = 'smart-banner';
+        box.innerHTML = '<div class="smart-banner-txt"><b>🔥 雙軌滿水位運行中（' + st.activeCount + ' 位｜基礎 ' + baseCapBan + (ovBan > 0 ? ('＋自引流破頂 +' + ovBan) : '') + '）：</b>自己分享連結引流或自行新增皆可持續 <b>+1 破頂</b>；消化退回 ' + baseCapBan + ' 位不補公海，降至 ' + (baseCapBan - 1) + ' 位自動隨機補滿！</div><button class="btn btn-navy btn-sm" onclick="openOfflineLeadModal()">＋ 新增客戶</button>';
         return;
       }
       if (showPool && poolCount > 0) {
@@ -1131,7 +1321,7 @@
     }
     function clearStaffSession() { try { localStorage.removeItem(STAFF_STORAGE_KEY); } catch (e) {} clearAllSwrCache(); }
     function logoutStaffSession() {
-      clearStaffSession(); APP.lineUid = ''; APP.phone = ''; APP.staffCode = ''; APP.data = null; APP.phase2Meta = null; APP.pendingSelected = {}; APP.mySelected = {}; APP.myBatchMode = false; APP.pendingBatchIds = []; setSwrStatus(null);
+      v9DisconnectRealtime(true); clearStaffSession(); APP.lineUid = ''; APP.phone = ''; APP.staffCode = ''; APP.data = null; APP.phase2Meta = null; APP.pendingSelected = {}; APP.mySelected = {}; APP.myBatchMode = false; APP.pendingBatchIds = []; setSwrStatus(null);
       document.getElementById('mainApp').classList.add('hidden'); document.getElementById('waterBarBox').classList.add('hidden');
       document.getElementById('hdrLineShareBtn').classList.add('hidden'); document.getElementById('hdrStaffInfo').textContent = '請輸入實名資料重新驗證';
       document.getElementById('hdrRoleBadge').textContent = '未驗證'; document.getElementById('inpStaffPhone').value = ''; document.getElementById('inpStaffCode').value = '';
@@ -1192,6 +1382,7 @@
           document.getElementById('loginWall').classList.add('hidden');
           document.getElementById('mainApp').classList.remove('hidden');
           renderAllSections();
+          v9ConnectRealtimeForStaff(res.staff);
           loadPhase2Meta(false);
           setSwrStatus('fresh', '✅ 雲端資料已同步至最新狀態');
           setTimeout(function() { var bar = document.getElementById('swrSyncBar'); if (bar && bar.classList.contains('fresh')) bar.classList.add('hidden'); }, 3200);
@@ -1212,8 +1403,9 @@
     }
 
     function buildTenStepBar(currentNode, status) {
-      var isClosed = (status === '已結案' || status === '結案' || currentNode === '結案');
-      var idxNow = isClosed ? 9 : Math.max(0, TEN_NODES.indexOf(currentNode));
+      var normNd = normalizeV9Node(currentNode);
+      var isClosed = (status === '已結案' || status === '結案' || normNd === '結案');
+      var idxNow = isClosed ? 9 : Math.max(0, TEN_NODES.indexOf(normNd));
       return '<div class="steps10">' + TEN_NODES.map(function(nd, idx) {
         var cls = (isClosed || idx < idxNow) ? 'done' : (idx === idxNow ? 'curr' : '');
         return '<div class="step10-dot ' + cls + '">' + (idx + 1) + '.' + escHtml(nd) + '</div>';
@@ -1270,17 +1462,27 @@
       document.getElementById('qsLineShareBtn').href = shareUrl;
       document.getElementById('qsSummaryTxt').textContent = '已引流 ' + (perf.referredTotalCount || st.referralCount || 0) + ' 人｜引流成交 ' + (perf.referredClosedCount || 0) + ' 件｜引流貢獻佣金 ' + fmtMoney(perf.referredCommissionTotal || 0);
       document.getElementById('waterBarBox').classList.remove('hidden');
-      document.getElementById('waterBarLabel').textContent = '🌊 個人水位：' + st.activeCount + ' / ' + (st.isBoss ? '無限總水庫' : (st.waterLimit + ' 員'));
+      var baseCap = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || st.baseWaterCap || st.waterLimit || 30);
+      var liveActive = Number(st.activeCount || 0);
+      var overflowCnt = st.isBoss ? 0 : Math.max(0, liveActive - baseCap);
+      var wLabelEl = document.getElementById('waterBarLabel');
+      if (st.isBoss) {
+        wLabelEl.innerHTML = '🌊 總管總水庫：<b>' + liveActive + '</b> 位（無限上限）';
+      } else if (overflowCnt > 0) {
+        wLabelEl.innerHTML = '🌊 我的活躍水位：<b>' + liveActive + '</b> 位（基礎 ' + baseCap + '<span class="overflow-badge">🔥 自引流破頂 +' + overflowCnt + '</span>）';
+      } else {
+        wLabelEl.innerHTML = '🌊 我的活躍水位：<b>' + liveActive + '</b> / ' + baseCap + ' 位';
+      }
       var rfBadge = document.getElementById('waterRefillBadge'), teamRf = document.getElementById('teamRefillModeTag');
       var isAutoRefill = (refillMode === '隨機派公海');
       if (rfBadge) { rfBadge.textContent = (isAutoRefill ? '🎲 ' : '🎯 ') + '補位：' + refillMode; rfBadge.className = 'refill-pill' + (isAutoRefill ? ' auto' : ''); }
       if (teamRf && rfBadge) { teamRf.textContent = rfBadge.textContent; teamRf.className = rfBadge.className; }
-      var pct = st.isBoss ? 15 : Math.min(100, Math.round((st.activeCount / Math.max(1, st.waterLimit)) * 100));
+      var pct = st.isBoss ? 15 : Math.min(100, Math.round((liveActive / Math.max(1, baseCap)) * 100));
       var fill = document.getElementById('waterBarFill'); fill.style.width = pct + '%';
-      fill.className = 'bar-fill' + (st.isFull ? ' full' : (pct >= 75 ? ' warn' : ''));
+      fill.className = 'bar-fill' + (overflowCnt > 0 ? ' warn' : (liveActive >= baseCap && !st.isBoss ? ' full' : (pct >= 75 ? ' warn' : '')));
       var wStatus = document.getElementById('waterBarStatus');
-      wStatus.textContent = st.isFull ? '🚫 水位已滿' : (st.isBoss ? '👑 總水庫' : ('剩 ' + Math.max(0, st.waterLimit - st.activeCount) + ' 空位'));
-      wStatus.style.color = st.isFull ? '#C53030' : '#1E7E5A';
+      wStatus.textContent = st.isBoss ? '👑 總水庫' : (liveActive >= baseCap ? '🔥 已達滿水位・自引流可續 +1' : ('剩 ' + Math.max(0, baseCap - liveActive) + ' 空位'));
+      wStatus.style.color = st.isBoss ? '#1E7E5A' : (liveActive >= baseCap ? '#B45309' : '#1E7E5A');
       document.getElementById('stActive').textContent = st.activeCount;
       document.getElementById('stRef').textContent = perf.referredTotalCount || st.referralCount || 0;
       document.getElementById('stClosed').textContent = st.closedCount;
@@ -1288,12 +1490,19 @@
       if (isClosedPoolMode() && !canViewPublicPool()) {
         availStatuses = availStatuses.filter(function(s) { return s !== '黑名單封鎖'; });
       }
-      var availSources = (d.metaOptions && d.metaOptions.sources && d.metaOptions.sources.length) ? d.metaOptions.sources : DEFAULT_SOURCES;
-      fillSelect('repNode', (d.metaOptions && d.metaOptions.nodes) || TEN_NODES);
+      var dynSources = (V9_FB.sysConfig && Array.isArray(V9_FB.sysConfig.clientSources) && V9_FB.sysConfig.clientSources.length)
+        ? V9_FB.sysConfig.clientSources
+        : ((d.metaOptions && d.metaOptions.sources && d.metaOptions.sources.length) ? d.metaOptions.sources : DEFAULT_SOURCES);
+      if (dynSources.indexOf('自行新增') === -1) dynSources = dynSources.concat(['自行新增']);
+      var dynNodes = (V9_FB.sysConfig && Array.isArray(V9_FB.sysConfig.nodes) && V9_FB.sysConfig.nodes.length) ? V9_FB.sysConfig.nodes : TEN_NODES;
+      fillSelect('repNode', dynNodes);
       fillSelect('repStatus', availStatuses);
-      fillSelect('repSource', availSources);
-      fillSelect('newSource', availSources);
+      fillSelect('repSource', dynSources);
+      fillSelect('newSource', dynSources);
+      fillSelect('editSource', dynSources);
       fillStaffSelect('dispTargetStaff', d.teamList); fillStaffSelect('canSuggestStaff', d.teamList, true);
+      fillStaffSelect('repCollectorStaff', d.teamList, true);
+      fillStaffSelect('editCollectorStaff', d.teamList, true);
       document.getElementById('lnkFormsClient').href = buildDeptUrl('forms', { tab: 'client' });
       document.getElementById('lnkFormsDeal').href = buildDeptUrl('forms', { tab: 'deal' });
       updateBossRoomShortcut();
@@ -1318,7 +1527,11 @@
 
     function renderMyActiveCases() {
       var q = (document.getElementById('searchMyInput').value || '').trim().toLowerCase();
-      var list = (APP.data.myActiveCases || []).filter(function(c) { return !q || (c.clientName + c.caseId + c.currentNode + c.status + c.loanType + c.phone).toLowerCase().indexOf(q) !== -1; });
+      var list = (APP.data.myActiveCases || []).filter(function(c) {
+        if (!q) return true;
+        var hay = [c.clientName, c.caseId, normalizeV9Node(c.currentNode), c.status, c.loanType, c.phone, c.handlingSummary, c.lastSummary, c.collectorStaffCode, c.source].join(' ').toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
       var box = document.getElementById('myActiveList');
       updateMyBatchBar();
       if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;">' + (canViewPublicPool() ? '目前水位內尚無符合條件之活躍案件，可前往「公海派單」派單或點擊「＋ 新增客戶」。' : '目前水位內尚無符合條件之活躍案件，系統將自動隨機派單補滿 30 位，您亦可隨時點擊「＋ 新增客戶」。') + '</div>'; return; }
@@ -1346,15 +1559,29 @@
           ? '<input type="checkbox" class="batch-chk" style="margin-right:6px;vertical-align:middle;" ' + (isSelMy ? 'checked ' : '') + 'onchange="toggleMySelection(\'' + escHtml(c.caseId) + '\', this.checked)">'
           : '';
 
+        var normNodeDisp = normalizeV9Node(c.currentNode);
+        var intakeTag = c.intakeChannel === 'SELF_REFERRAL'
+          ? '<span class="intake-pill self-ref">🔥 自引流</span>'
+          : (c.intakeChannel === 'SELF_CREATED'
+            ? '<span class="intake-pill self-new">✍️ 自開發</span>'
+            : '<span class="intake-pill pub-pool">🎲 公海</span>');
+        var signTagTxt = c.formalSignStatus && c.formalSignStatus !== '未觸發' ? ('｜📜' + escHtml(c.formalSignStatus)) : '';
+        var summaryDisp = c.handlingSummary || c.lastSummary || c.note || '尚無經辦摘要（點十節點回報或編輯詳情填寫）';
+        var collectorDisp = c.collectorStaffCode ? ('｜收件：<b>' + escHtml(c.collectorLabel || c.collectorStaffCode) + '</b>') : '';
+        var loanDisp = (Array.isArray(c.loanCategories) && c.loanCategories.length) ? c.loanCategories.join('、') : (c.loanType || '待補類別');
+
         return '<div class="case-card' + (c.isBlacklisted ? ' blacklisted' : '') + (isSelMy ? ' batch-selected-my' : '') + '">' +
-          '<div class="case-top"><div><div class="case-name">' + myChkHtml + escHtml(c.clientName) + ' ' + phoneHtml + '</div><div style="font-size:12.5px;color:#7A6A5B;margin-top:3px;">' + escHtml(c.caseId) + '｜來源：' + escHtml(c.source) + '</div></div><span class="badge ' + statusCls + '">' + (c.isBlacklisted ? '🚫 黑名單' : (escHtml(c.currentNode) + '・' + escHtml(c.status))) + '</span></div>' +
-          blBannerHtml + buildTenStepBar(c.currentNode, c.status) +
-          '<div class="case-meta">💼 類別：<b>' + escHtml(c.loanType) + '</b>' + (c.amountWan ? ('（需求 ' + escHtml(c.amountWan) + ' 萬）') : '') + '<br>📣 引流：' + escHtml(c.referralName) + '｜經辦：<b>' + escHtml(c.handlerLabel) + '</b><br>📝 摘要：' + escHtml(c.lastSummary || c.note || '等待聯繫') + '<br><span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + (c.esignNo ? ('｜✅已加密簽單:' + escHtml(c.esignNo)) : '') + '</span></div>' +
+          '<div class="case-top"><div><div class="case-name">' + myChkHtml + escHtml(c.clientName) + ' ' + phoneHtml + intakeTag + '</div><div style="font-size:12.5px;color:#7A6A5B;margin-top:3px;">' + escHtml(c.caseId) + '｜來源：' + escHtml(c.source) + '</div></div><span class="badge ' + statusCls + '">' + (c.isBlacklisted ? '🚫 黑名單' : (escHtml(normNodeDisp) + '・' + escHtml(c.status))) + '</span></div>' +
+          blBannerHtml +
+          '<div class="summary-highlight"><b>📝 經辦過程摘要：</b>' + escHtml(summaryDisp) + '</div>' +
+          buildTenStepBar(normNodeDisp, c.status) +
+          '<div class="case-meta">💼 類別：<b>' + escHtml(loanDisp) + '</b>' + (c.loanExtraNotes ? ('（' + escHtml(c.loanExtraNotes) + '）') : '') + (c.amountWan ? ('｜需求 ' + escHtml(c.amountWan) + ' 萬') : '') + '<br>📣 引流：' + escHtml(c.referralName) + '｜經辦：<b>' + escHtml(c.handlerLabel) + '</b>' + collectorDisp + '<br><span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + signTagTxt + (c.esignNo ? ('｜✅簽單:' + escHtml(c.esignNo)) : '') + '</span></div>' +
           '<div class="case-actions">' +
             '<button class="btn btn-gold btn-sm" style="width:100%;" onclick="openReportModal(\'' + escHtml(c.caseId) + '\')">📊 十節點回報</button>' +
+            '<button class="btn btn-outline btn-sm" style="width:100%;" onclick="openEditDetailsModal(\'' + escHtml(c.caseId) + '\', false)">✏️ 編輯完整詳情</button>' +
             '<a class="btn btn-navy btn-sm" style="width:100%;" href="' + escHtml(formClientHref) + '" target="_blank" rel="noopener">📋 客戶資料表</a>' +
             '<a class="btn btn-success btn-sm" style="width:100%;" href="' + escHtml(formDealHref) + '" target="_blank" rel="noopener">💰 業績報件單</a>' +
-            '<button class="btn btn-outline btn-sm" style="width:100%;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">⚠️ 撤銷/轉派</button>' +
+            '<button class="btn btn-outline btn-sm" style="width:100%;grid-column:1 / span 2;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">⚠️ 申請撤銷 / 轉派</button>' +
             dispatchContractBtn + vaultBtnHtml +
           '</div>' +
           '<div class="case-sub-actions"><button type="button" class="btn btn-timeline btn-sm" style="' + tlSpanStyle + '" onclick="openCaseTimelineModal(\'' + escHtml(c.caseId) + '\')">🕒 經手軌跡</button>' + blBtnHtml + '</div>' +
@@ -1759,15 +1986,48 @@
       return null;
     }
 
-    function onRepNodeChange() { if (document.getElementById('repNode').value === '結案') document.getElementById('repStatus').value = '已結案'; }
+    function onRepNodeChange() {
+      var nd = document.getElementById('repNode').value;
+      if (nd === '結案') document.getElementById('repStatus').value = '已結案';
+      var colWrap = document.getElementById('repCollectorWrap');
+      var hBox = document.getElementById('repHandlingBox');
+      if (colWrap) colWrap.classList.toggle('hidden', nd !== '收件');
+      if (hBox) hBox.classList.toggle('hidden', nd !== '經辦');
+      if (nd === '收件') {
+        var colSel = document.getElementById('repCollectorStaff');
+        if (colSel && !colSel.value && APP.staffCode) colSel.value = APP.staffCode;
+      }
+    }
+    function onRepRejectToggle() {
+      var chk = document.getElementById('repRejectUnsuitable');
+      if (chk && chk.checked) {
+        document.getElementById('repNode').value = '結案';
+        document.getElementById('repStatus').value = '已結案';
+      }
+    }
+    function triggerContractFromReport() {
+      var cid = document.getElementById('repCaseId').value;
+      closeModal('modalReport');
+      openDispatchContractModal(cid);
+    }
     function onRepStatusChange() { var st = document.getElementById('repStatus').value; if (st === '已結案' || st === '結案') document.getElementById('repNode').value = '結案'; }
     function openReportModal(caseId) {
       var c = findCaseInApp(caseId); if (!c) return;
       document.getElementById('repCaseId').value = c.caseId;
       document.getElementById('repCaseBanner').innerHTML = '<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.phone) + ')｜' + escHtml(c.loanType);
-      document.getElementById('repNode').value = TEN_NODES.indexOf(c.currentNode) !== -1 ? c.currentNode : '洽談';
+      var normCurNode = normalizeV9Node(c.currentNode);
+      document.getElementById('repNode').value = TEN_NODES.indexOf(normCurNode) !== -1 ? normCurNode : '接單';
       document.getElementById('repStatus').value = (c.status === '結案') ? '已結案' : (TEN_STATUSES.indexOf(c.status) !== -1 ? c.status : '持續追蹤');
-      document.getElementById('repSource').value = c.source; document.getElementById('repRetrackYm').value = c.retrackYm || ''; document.getElementById('repNote').value = '';
+      document.getElementById('repSource').value = c.source || '自行新增';
+      document.getElementById('repRetrackYm').value = c.retrackYm || '';
+      document.getElementById('repNote').value = '';
+      var colSel = document.getElementById('repCollectorStaff');
+      if (colSel) colSel.value = c.collectorStaffCode || APP.staffCode || '';
+      var rejChk = document.getElementById('repRejectUnsuitable');
+      if (rejChk) rejChk.checked = false;
+      var signBtn = document.getElementById('btnRepTriggerSign');
+      if (signBtn) signBtn.classList.toggle('hidden', !Boolean(getMyCapabilities().canDispatchContract));
+      onRepNodeChange();
       var cfg = (APP.data && APP.data.bossNotifyConfig) || {};
       var rfMode = isClosedPoolMode() ? '純隨機自動補滿 30 位' : String((APP.data && APP.data.waterRefillMode) || '隨機派公海');
       document.getElementById('repBossNotifyHint').innerHTML = isClosedPoolMode()
@@ -1778,11 +2038,14 @@
       openModal('modalReport');
     }
     function submitNodeReport() {
-      var note = document.getElementById('repNote').value.trim(); if (!note) return showToast('請填寫本次進度回報摘要');
+      var note = document.getElementById('repNote').value.trim(); if (!note) return showToast('請填寫經辦過程摘要');
       var caseId = document.getElementById('repCaseId').value, node = document.getElementById('repNode').value, status = document.getElementById('repStatus').value;
+      var collectorCode = (document.getElementById('repCollectorStaff') ? document.getElementById('repCollectorStaff').value : '') || '';
+      var rejectUnsuitable = Boolean(document.getElementById('repRejectUnsuitable') && document.getElementById('repRejectUnsuitable').checked);
+      if (node === '收件' && !collectorCode) return showToast('📌 進入「3. 收件」節點時，請務必選擇收件業務！');
       var cObj = findCaseInApp(caseId) || {}, clientPhone = (!cObj.isMasked && cObj.phone) ? cObj.phone : '';
       if (!acquireActionLock('report_' + caseId, 'btnSubmitReport')) return;
-      setLoading(true, '正在回報十節點進度並同步水位引擎...');
+      setLoading(true, '正在回報 V9.0 十節點進度並同步熱庫...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); closeModal('modalReport');
@@ -1800,7 +2063,9 @@
                 if (c.caseId === caseId) {
                   c.currentNode = finalNode;
                   c.status = finalStatus;
-                  c.lastSummary = '【' + finalNode + '｜' + finalStatus + '】' + note;
+                  c.handlingSummary = '【' + finalNode + '｜' + finalStatus + '】' + note;
+                  c.lastSummary = c.handlingSummary;
+                  if (collectorCode) c.collectorStaffCode = collectorCode;
                   if (res.updatedAt) c.lastUpdate = res.updatedAt;
                 }
               });
@@ -1831,7 +2096,7 @@
           reloadDashboard(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); showToast('回報失敗：' + err.message); })
-        .Dept04_apiUpdateCaseNode({ staffCode: APP.staffCode, caseId: caseId, node: node, status: status, source: document.getElementById('repSource').value, retrackYm: document.getElementById('repRetrackYm').value.trim(), reportNote: note });
+        .Dept04_apiUpdateCaseNode({ staffCode: APP.staffCode, caseId: caseId, node: node, status: status, source: document.getElementById('repSource').value, retrackYm: document.getElementById('repRetrackYm').value.trim(), reportNote: note, handlingSummary: note, collectorStaffCode: collectorCode, rejectUnsuitable: rejectUnsuitable });
     }
     function openCancelModal(caseId) {
       var c = findCaseInApp(caseId); if (!c) return;
@@ -1967,72 +2232,671 @@
         .Dept04_apiApproveCancelOrTransfer({ managerCode: APP.staffCode, caseId: caseId, decision: 'REJECT' });
     }
 
+    // ==================== V9.0 B6 先查電話防重 ➔ B3 最低必填 ➔ A3 0.1秒落庫 ➔ B7 直編完整詳情 ====================
+    function v9GetLoanCategoriesList() {
+      if (V9_FB.sysConfig && Array.isArray(V9_FB.sysConfig.loanCategories) && V9_FB.sysConfig.loanCategories.length) {
+        return V9_FB.sysConfig.loanCategories;
+      }
+      return DEFAULT_LOAN_CATEGORIES;
+    }
+    function v9RenderLoanCatChips(containerId, selectedArr) {
+      var box = document.getElementById(containerId); if (!box) return;
+      var selSet = {};
+      (selectedArr || []).forEach(function(s) { if (s) selSet[String(s).trim()] = true; });
+      box.innerHTML = v9GetLoanCategoriesList().map(function(cat) {
+        var on = selSet[cat] ? ' active' : '';
+        return '<span class="loan-cat-chip' + on + '" data-cat="' + escHtml(cat) + '" onclick="this.classList.toggle(\'active\')">' + escHtml(cat) + '</span>';
+      }).join('');
+    }
+    function v9CollectLoanCatChips(containerId) {
+      var box = document.getElementById(containerId); if (!box) return [];
+      var out = [];
+      box.querySelectorAll('.loan-cat-chip.active').forEach(function(el) {
+        var v = el.getAttribute('data-cat');
+        if (v) out.push(v);
+      });
+      return out;
+    }
+    function v9ApplyFormHints() {
+      var h = (V9_FB.sysConfig && V9_FB.sysConfig.formHints) ? Object.assign({}, DEFAULT_FORM_HINTS, V9_FB.sysConfig.formHints) : DEFAULT_FORM_HINTS;
+      var setTxt = function(id, val) { var el = document.getElementById(id); if (el && val) el.textContent = val; };
+      setTxt('hintNewName', h.clientName);
+      setTxt('hintNewPhone', h.phone);
+      setTxt('hintNewSource', h.clientSource);
+      setTxt('hintNewLoanCat', h.loanCategories);
+      setTxt('hintRepCollector', h.collectorStaffCode);
+      setTxt('hintRepNote', h.handlingSummary);
+    }
+
     function openOfflineLeadModal() {
       var srcSel = document.getElementById('newSource');
       if (srcSel && srcSel.options.length === 0) fillSelect('newSource', DEFAULT_SOURCES);
-      document.getElementById('newName').value = ''; document.getElementById('newPhone').value = '';
-      document.getElementById('newAmt').value = ''; document.getElementById('newNote').value = '';
+      if (srcSel) {
+        for (var i = 0; i < srcSel.options.length; i++) {
+          if (srcSel.options[i].value === '自行新增') { srcSel.value = '自行新增'; break; }
+        }
+      }
+      V9_FB.phoneCheckPassed = false;
+      V9_FB.verifiedPhone = '';
+      document.getElementById('newPhone').value = '';
+      document.getElementById('newName').value = '';
+      document.getElementById('newAmt').value = '';
+      document.getElementById('newLoanExtra').value = '';
+      document.getElementById('newContactTime').value = '';
+      document.getElementById('newIdCard').value = '';
+      document.getElementById('newNote').value = '';
+      v9RenderLoanCatChips('newLoanCatGrid', []);
+      v9ApplyFormHints();
+      var resEl = document.getElementById('newPhoneCheckResult');
+      resEl.className = 'phone-status-msg hidden'; resEl.textContent = '';
+      document.getElementById('newLeadDetailStep').classList.add('hidden');
       var chk = document.getElementById('newAssignSelf');
       var lbl = document.getElementById('newAssignSelfLabel');
       var mustSelf = (isClosedPoolMode() && !canViewPublicPool());
-      if (chk) {
-        chk.checked = true;
-        chk.disabled = mustSelf;
-      }
+      if (chk) { chk.checked = true; chk.disabled = mustSelf; }
       if (lbl) {
         lbl.textContent = mustSelf
-          ? '✅ 建檔後直接歸入我的個人水位（允許自建超額，滿 30 位僅暫停自動派公海）'
-          : '建檔後立即歸入我的個人水位直接跟進（取消勾選將放入總水庫待派）';
+          ? '✅ 建檔後直歸我的個人水位（🔥 滿 30 位自動破頂 +1，消化回 30 位不補公海）'
+          : '建檔後立即歸入我的個人水位（🔥 滿 30 位破頂 +1；取消勾選將放入總水庫待派）';
       }
       openModal('modalOfflineLead');
+      setTimeout(function() { var p = document.getElementById('newPhone'); if (p) p.focus(); }, 120);
     }
+
+    function onNewPhoneInput(inp) {
+      var clean = normalizePhoneLocal(inp.value);
+      if (clean !== V9_FB.verifiedPhone) {
+        V9_FB.phoneCheckPassed = false;
+        document.getElementById('newLeadDetailStep').classList.add('hidden');
+      }
+      if (clean.length === 10 && clean.indexOf('09') === 0) {
+        inp.value = clean;
+        checkPhoneBeforeCreate();
+      }
+    }
+
+    function applyPhoneCheckOutcome(res, cleanPhone) {
+      var box = document.getElementById('newPhoneCheckResult');
+      var step2 = document.getElementById('newLeadDetailStep');
+      box.classList.remove('hidden');
+      if (!res || !res.success) {
+        box.className = 'phone-status-msg danger';
+        box.textContent = (res && res.message) || '查重失敗，請稍後重試';
+        step2.classList.add('hidden');
+        return;
+      }
+      if (res.status === 'blacklist') {
+        box.className = 'phone-status-msg danger';
+        box.textContent = res.message || '🚫 黑名單攔截：此門號已列入公司黑名單封鎖，禁止建檔進件。';
+        step2.classList.add('hidden');
+        return;
+      }
+      if (res.status === 'self_owned') {
+        box.className = 'phone-status-msg warn';
+        box.textContent = '📋 此門號已在您的活躍水位中，正在直接為您開啟既有檔案編輯...';
+        step2.classList.add('hidden');
+        var existingId = (res.existingCase && res.existingCase.caseId) || res.existingCaseId || '';
+        if (res.existingCase && APP.data && Array.isArray(APP.data.myActiveCases)) {
+          if (!findCaseInApp(existingId)) APP.data.myActiveCases.unshift(res.existingCase);
+        }
+        setTimeout(function() {
+          closeModal('modalOfflineLead');
+          if (existingId) openEditDetailsModal(existingId, false, '📋 系統偵測此號碼為您水位內舊客，已直接開啟完整資料編輯頁！');
+        }, 350);
+        return;
+      }
+      if (res.status === 'other_owned') {
+        box.className = 'phone-status-msg danger';
+        box.textContent = res.message || '🚫 此電話已有專員跟進中，禁止重複建檔。';
+        step2.classList.add('hidden');
+        return;
+      }
+      // status === 'new' || 'available' -> 展開完整建檔表單
+      V9_FB.phoneCheckPassed = true;
+      V9_FB.verifiedPhone = cleanPhone;
+      box.className = 'phone-status-msg ok';
+      box.textContent = res.message || '✅ 查重通過！請填寫客戶姓名（其餘皆可選填）後即可 0.1 秒極速建檔。';
+      step2.classList.remove('hidden');
+      setTimeout(function() { var nm = document.getElementById('newName'); if (nm) nm.focus(); }, 80);
+    }
+
+    function checkPhoneBeforeCreate() {
+      var inp = document.getElementById('newPhone');
+      var cleanPhone = normalizePhoneLocal(inp.value);
+      inp.value = cleanPhone;
+      if (cleanPhone.length !== 10 || cleanPhone.indexOf('09') !== 0) {
+        var box = document.getElementById('newPhoneCheckResult');
+        box.className = 'phone-status-msg danger';
+        box.textContent = '請輸入正確的 10 碼台灣手機門號（09 開頭，系統會自動去除空白與橫線）';
+        return;
+      }
+      var boxLoading = document.getElementById('newPhoneCheckResult');
+      boxLoading.className = 'phone-status-msg warn';
+      boxLoading.textContent = '⚡ 0.1 秒全庫防重與黑名單比對中...';
+
+      // 優先走 Firestore phone_index 單筆 get（< 0.08 秒，消耗 1 次讀取且不洩漏他人個資）
+      if (V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
+        V9_FB.db.collection('phone_index').doc(cleanPhone).get()
+          .then(function(doc) {
+            if (!doc.exists) {
+              applyPhoneCheckOutcome({ success: true, status: 'new', phone: cleanPhone, message: '✅ 全新客戶門號（0.05秒熱庫防重通過）！請輸入姓名建檔。' }, cleanPhone);
+              return;
+            }
+            var d = doc.data() || {};
+            var st = String(d.status || 'available');
+            var owner = String(d.ownerStaffCode || '').toUpperCase();
+            var myCode = String(APP.staffCode || '').toUpperCase();
+            if (st === 'blacklist') {
+              applyPhoneCheckOutcome({ success: true, status: 'blacklist', message: '🚫 黑名單攔截：此門號已列入公司黑名單封鎖，禁止建檔進件。' }, cleanPhone);
+            } else if (st === 'in_progress' && owner && owner === myCode) {
+              applyPhoneCheckOutcome({ success: true, status: 'self_owned', existingCaseId: d.caseId || '' }, cleanPhone);
+            } else if (st === 'in_progress' && owner && owner !== myCode) {
+              if (canViewPublicPool()) {
+                applyPhoneCheckOutcome({ success: true, status: 'other_owned', message: '⚠️ 白名單視角：此門號目前由【' + owner + '】跟進中（案號：' + (d.caseId || '') + '）。' }, cleanPhone);
+              } else {
+                applyPhoneCheckOutcome({ success: true, status: 'other_owned', message: '🚫 此電話已有專員跟進中，禁止重複建檔。' }, cleanPhone);
+              }
+            } else {
+              applyPhoneCheckOutcome({ success: true, status: 'available', message: '🔄 此門號為過往歷史／公海未跟進名單，可直接建檔進入您的水位！' }, cleanPhone);
+            }
+          })
+          .catch(function() {
+            // 降級呼叫 GAS 後端三合一防重
+            google.script.run
+              .withSuccessHandler(function(r) { applyPhoneCheckOutcome(r, cleanPhone); })
+              .withFailureHandler(function(err) { applyPhoneCheckOutcome({ success: false, message: '查重連線異常：' + err.message }, cleanPhone); })
+              .V9_apiCheckPhoneIndex({ lineUid: APP.lineUid, staffPhone: APP.phone, staffCode: APP.staffCode, checkPhone: cleanPhone });
+          });
+      } else {
+        google.script.run
+          .withSuccessHandler(function(r) { applyPhoneCheckOutcome(r, cleanPhone); })
+          .withFailureHandler(function(err) { applyPhoneCheckOutcome({ success: false, message: '查重連線異常：' + err.message }, cleanPhone); })
+          .V9_apiCheckPhoneIndex({ lineUid: APP.lineUid, staffPhone: APP.phone, staffCode: APP.staffCode, checkPhone: cleanPhone });
+      }
+    }
+
     function submitOfflineLead() {
-      var name = document.getElementById('newName').value.trim(), ph = document.getElementById('newPhone').value.trim();
-      if (!name || !/^09\d{8}$/.test(ph.replace(/\D/g, ''))) return showToast('請填寫正確的客戶姓名與 10 碼手機');
-      if (!APP.staffCode) return showToast('⏳ 正在確認您的員工代碼（約 1 秒），請稍候再點一次送出');
+      var name = document.getElementById('newName').value.trim();
+      var ph = normalizePhoneLocal(document.getElementById('newPhone').value);
+      if (!V9_FB.phoneCheckPassed || ph !== V9_FB.verifiedPhone) return checkPhoneBeforeCreate();
+      if (!name) return showToast('請填寫客戶姓名（必填）');
+      if (!/^09\d{8}$/.test(ph)) return showToast('請輸入正確的 10 碼台灣手機號碼');
+      if (!APP.staffCode) return showToast('⏳ 正在確認您的員工代碼，請稍候再點一次送出');
       if (!acquireActionLock('offlineLead', 'btnSubmitOfflineLead')) return;
+
       var mustSelf = (isClosedPoolMode() && !canViewPublicPool());
       var assignSelf = mustSelf ? true : document.getElementById('newAssignSelf').checked;
-      setLoading(true, '⚡ 極速寫入新客戶資料中...');
+      var src = document.getElementById('newSource').value || '自行新增';
+      var loanCats = v9CollectLoanCatChips('newLoanCatGrid');
+      var loanExtra = document.getElementById('newLoanExtra').value.trim();
+      var amt = document.getElementById('newAmt').value.trim();
+      var contactTime = document.getElementById('newContactTime').value.trim();
+      var idCard = document.getElementById('newIdCard').value.trim().toUpperCase();
+      var note = document.getElementById('newNote').value.trim();
+
+      // A3 極速寫入通道：優先 <0.15 秒直寫 Firestore ＋ async_jobs 防掉單，同步背景通知 GAS 寫入表 1
+      if (V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
+        var now = new Date();
+        var pad = function(n) { return ('0' + n).slice(-2); };
+        var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+        var rand = Math.floor(Math.random() * 900 + 100);
+        var newCaseId = 'CASE-' + stamp + '-' + rand;
+        var newClientId = 'CLI-' + stamp.substring(2, 8) + '-' + rand;
+        var nowDisplay = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        var stObj = (APP.data && APP.data.staff) || {};
+        var myName = stObj.staffName || APP.staffCode;
+        var summaryTxt = note || ('由 ' + myName + ' 自行新增建檔（來源：' + src + '）');
+        var tsNow = firebase.firestore.Timestamp.now();
+
+        var clientDoc = {
+          caseId: newCaseId, clientId: newClientId, clientName: name, phone: ph, idCard: idCard, lineUid: '',
+          clientSource: src, intakeChannel: 'SELF_CREATED',
+          referrerStaffCode: APP.staffCode, referrerStaffName: myName,
+          intakeStaffCode: assignSelf ? APP.staffCode : '',
+          handlerStaffCode: assignSelf ? APP.staffCode : '',
+          collectorStaffCode: '',
+          ownerStaffCode: assignSelf ? APP.staffCode : '',
+          unitMgrCode: (V9_FB.liveProfile && V9_FB.liveProfile.unitMgrCode) || 'S001',
+          deptMgrCode: (V9_FB.liveProfile && V9_FB.liveProfile.deptMgrCode) || 'S001',
+          poolStatus: assignSelf ? 'in_pool' : 'out_of_pool',
+          currentNode: '接單', legacyNode: '接單', currentStatus: '持續追蹤', isRevokedMask: 'FALSE',
+          loanCategories: loanCats, loanExtraNotes: loanExtra, needAmountWan: amt, bestContactTime: contactTime,
+          initialNote: note, handlingSummary: summaryTxt, initialIntakeAt: nowDisplay,
+          formalSignStatus: '未觸發', blacklistStatus: '正常', archiveStatus: 'ACTIVE_HOT',
+          sheetsSyncStatus: 'PENDING_ASYNC', createdAt: tsNow, updatedAt: tsNow
+        };
+
+        var batch = V9_FB.db.batch();
+        batch.set(V9_FB.db.collection('clients').doc(newCaseId), clientDoc);
+        batch.set(V9_FB.db.collection('phone_index').doc(ph), {
+          phone: ph, status: assignSelf ? 'in_progress' : 'available',
+          ownerStaffCode: assignSelf ? APP.staffCode : '',
+          clientId: newClientId, caseId: newCaseId, blacklistReason: '', updatedAt: tsNow
+        });
+        var jobId = 'JOB-' + stamp + '-' + rand;
+        batch.set(V9_FB.db.collection('async_jobs').doc(jobId), {
+          jobId: jobId, jobType: 'SYNC_CLIENT_TO_SHEET', caseId: newCaseId,
+          status: 'pending', retryCount: 0, createdByUid: V9_FB.signedInUid,
+          createdAt: tsNow, payload: { caseId: newCaseId }
+        });
+        if (assignSelf && V9_FB.liveProfile) {
+          var nextActive = Number(V9_FB.liveProfile.activeTotalCount || 0) + 1;
+          var baseCap = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || 30);
+          batch.update(V9_FB.db.collection('staff_profiles').doc(V9_FB.signedInUid), {
+            activeTotalCount: nextActive,
+            selfOverflowCount: Math.max(0, nextActive - baseCap),
+            updatedAt: tsNow
+          });
+        }
+
+        batch.commit()
+          .then(function() {
+            releaseActionLock('offlineLead', 'btnSubmitOfflineLead');
+            closeModal('modalOfflineLead');
+            var uiCase = v9MapFirestoreDocToUiCase(clientDoc);
+            if (APP.data) {
+              if (assignSelf) {
+                APP.data.myActiveCases = [uiCase].concat((APP.data.myActiveCases || []).filter(function(c) { return c.caseId !== newCaseId; }));
+                if (APP.data.staff) {
+                  APP.data.staff.activeCount = (APP.data.staff.activeCount || 0) + 1;
+                }
+              }
+              saveSwrCache(APP.data);
+              renderAllSections();
+            }
+            showToast('⚡ 0.1秒已真實落庫！為您展開完整詳細資料編輯頁');
+            // 背景觸發 GAS 立即消費 async_jobs 寫入表 1（就算立刻關視窗，5 分鐘排程也會 100% 補寫）
+            try { google.script.run.V9_apiProcessAsyncJobs({ limit: 10 }); } catch (bgErr) {}
+            // B7 水庫新增後無縫直編完整詳細資料
+            openEditDetailsModal(newCaseId, true, '⚡ 建檔已於 0.1 秒真實落庫（案號：' + newCaseId + '）！您可直接於下方補齊詳細資料，或按關閉返回列表。');
+          })
+          .catch(function(fbErr) {
+            // 若規則或離線例外則無縫降級走 GAS 寫入
+            v9FallbackGasCreateLead(name, ph, src, loanCats, loanExtra, amt, contactTime, note, assignSelf);
+          });
+        return;
+      }
+
+      v9FallbackGasCreateLead(name, ph, src, loanCats, loanExtra, amt, contactTime, note, assignSelf);
+    }
+
+    function v9FallbackGasCreateLead(name, ph, src, loanCats, loanExtra, amt, contactTime, note, assignSelf) {
+      setLoading(true, '⚡ 寫入新客戶資料中...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('offlineLead', 'btnSubmitOfflineLead'); setLoading(false);
-          if (!res || !res.success) return showToast(res ? res.message : '建檔失敗');
+          if (!res || !res.success) {
+            if (res && res.isSelfExisting && res.existingCaseId) {
+              closeModal('modalOfflineLead');
+              openEditDetailsModal(res.existingCaseId, false, res.message);
+              return;
+            }
+            return showToast(res ? res.message : '建檔失敗');
+          }
           closeModal('modalOfflineLead');
-          var newCaseId = res.caseId || '', alertMsg = res.alertMessage || '';
+          var newCaseId = res.caseId || '';
           var finalAssignSelf = (res.assignToSelf !== undefined) ? Boolean(res.assignToSelf) : assignSelf;
-          // V8.0.3 局部秒寫：直接插入本地名單並更新快取，免重刷、免全螢幕轉圈
           if (APP.data && res.createdCase) {
             if (finalAssignSelf) {
               APP.data.myActiveCases = [res.createdCase].concat((APP.data.myActiveCases || []).filter(function(c) { return c.caseId !== newCaseId; }));
               if (APP.data.staff) {
                 APP.data.staff.activeCount = (typeof res.newActiveCount === 'number') ? res.newActiveCount : ((APP.data.staff.activeCount || 0) + 1);
-                APP.data.staff.isFull = (!APP.data.staff.isBoss && APP.data.staff.activeCount >= (APP.data.staff.waterLimit || 30));
               }
-            } else if (canViewPublicPool()) {
-              APP.data.publicPoolCases = [res.createdCase].concat((APP.data.publicPoolCases || []).filter(function(c) { return c.caseId !== newCaseId; }));
-              APP.data._swrTotalPublicCount = (APP.data._swrTotalPublicCount || 0) + 1;
             }
             saveSwrCache(APP.data);
             renderAllSections();
-          } else {
-            reloadDashboard(null, { silent: true, forceRefresh: false });
           }
-          var extraTone = alertMsg ? 'danger' : (finalAssignSelf ? 'ok' : 'gold');
-          var extraHtml = alertMsg ? ('<b>⚠️ 舊客歷史軌跡識破提醒：</b><br>' + escHtml(alertMsg)) : ('案件編號 <b>' + escHtml(newCaseId) + '</b> 已極速寫入並顯示於列表頂端！');
-          var acts = (finalAssignSelf && newCaseId)
-            ? [
-                { label: '📋 立即填寫本案《客戶資料表》', btnClass: 'btn-gold', onClick: function() { window.open(buildDeptUrl('forms', { tab: 'client', caseId: newCaseId }), '_blank', 'noopener'); } },
-                { label: '📊 立刻回報案件進度節點', btnClass: 'btn-navy', onClick: function() { switchTab('my'); openReportModal(newCaseId); } }
-              ]
-            : (canViewPublicPool()
-              ? [{ label: '📥 前往「公海派單」立即指派同仁', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } }, { label: '🌊 返回「我的水位」', btnClass: 'btn-navy', onClick: function() { switchTab('my'); } }]
-              : [{ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]);
-          showNextStepModal({ title: alertMsg ? '⚠️ 新客戶已建檔（偵測舊客紀錄）' : '⚡ 新客戶極速建檔成功！', desc: res.message || '新客戶建檔完成！', extraTone: extraTone, extraHtml: extraHtml, actions: acts });
+          showToast(res.message || '✅ 建檔成功！');
+          if (newCaseId) {
+            openEditDetailsModal(newCaseId, true, '✅ 建檔成功（案號：' + newCaseId + '）！您可直接於下方繼續編輯完整詳細資料。');
+          }
         })
         .withFailureHandler(function(err) { releaseActionLock('offlineLead', 'btnSubmitOfflineLead'); setLoading(false); showToast('建檔失敗：' + err.message); })
-        .Dept04_apiCreateOfflineLead({ staffCode: APP.staffCode, clientName: name, phone: ph, source: document.getElementById('newSource').value, loanType: document.getElementById('newLoanType').value, amountWan: document.getElementById('newAmt').value.trim(), note: document.getElementById('newNote').value.trim(), assignToSelf: assignSelf });
+        .Dept04_apiCreateOfflineLead({
+          staffCode: APP.staffCode, clientName: name, phone: ph, source: src,
+          loanCategories: loanCats, loanType: loanCats.join(',') || '待補類別',
+          loanExtraNotes: loanExtra, amountWan: amt, contactTime: contactTime,
+          note: note, handlingSummary: note, assignToSelf: assignSelf
+        });
     }
+
+    // ==================== V9.0 B7 客戶完整詳細資料直編頁 ====================
+    function openEditDetailsModal(caseId, isJustCreated, customBanner) {
+      var c = findCaseInApp(caseId);
+      if (!c) return showToast('找不到案件資料，請重新整理後再試');
+      document.getElementById('editCaseId').value = c.caseId;
+      document.getElementById('editClientName').value = c.clientName || '';
+      document.getElementById('editPhone').value = c.phone || '';
+      document.getElementById('editIdCard').value = c.idCard || '';
+      document.getElementById('editSource').value = c.source || '自行新增';
+      var catsArr = Array.isArray(c.loanCategories) && c.loanCategories.length
+        ? c.loanCategories
+        : String(c.loanType || '').split(/[,，、;\s]+/).filter(Boolean);
+      v9RenderLoanCatChips('editLoanCatGrid', catsArr);
+      document.getElementById('editLoanExtra').value = c.loanExtraNotes || '';
+      document.getElementById('editAmt').value = c.amountWan || '';
+      document.getElementById('editContactTime').value = c.contactTime || '';
+      var colSel = document.getElementById('editCollectorStaff');
+      if (colSel) colSel.value = c.collectorStaffCode || '';
+      document.getElementById('editRecontactDate').value = c.recontactDate || '';
+      document.getElementById('editHandlingSummary').value = c.handlingSummary || c.lastSummary || '';
+      document.getElementById('editNote').value = c.note || '';
+      var ban = document.getElementById('editDetailsBanner');
+      if (customBanner || isJustCreated) {
+        ban.textContent = customBanner || '✅ 建檔成功！您可直接於此補齊客戶完整詳細資料，免跳回列表重找。';
+        ban.classList.remove('hidden');
+      } else {
+        ban.classList.add('hidden');
+      }
+      openModal('modalEditDetails');
+    }
+
+    function submitEditCaseDetails() {
+      var caseId = document.getElementById('editCaseId').value;
+      var clientName = document.getElementById('editClientName').value.trim();
+      if (!clientName) return showToast('客戶姓名不可為空');
+      if (!acquireActionLock('editDetails_' + caseId, 'btnSaveCaseDetails')) return;
+
+      var loanCats = v9CollectLoanCatChips('editLoanCatGrid');
+      var payload = {
+        staffCode: APP.staffCode,
+        caseId: caseId,
+        clientName: clientName,
+        idCard: document.getElementById('editIdCard').value.trim().toUpperCase(),
+        source: document.getElementById('editSource').value,
+        loanCategories: loanCats,
+        loanExtraNotes: document.getElementById('editLoanExtra').value.trim(),
+        amountWan: document.getElementById('editAmt').value.trim(),
+        contactTime: document.getElementById('editContactTime').value.trim(),
+        collectorStaffCode: (document.getElementById('editCollectorStaff') ? document.getElementById('editCollectorStaff').value : ''),
+        recontactDate: document.getElementById('editRecontactDate').value.trim(),
+        handlingSummary: document.getElementById('editHandlingSummary').value.trim(),
+        note: document.getElementById('editNote').value.trim()
+      };
+
+      // A3 <0.15s 熱庫落庫＋背景同步表 1
+      if (V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
+        var tsNow = firebase.firestore.Timestamp.now();
+        var updFb = {
+          clientName: payload.clientName,
+          idCard: payload.idCard,
+          clientSource: payload.source,
+          loanCategories: payload.loanCategories,
+          loanExtraNotes: payload.loanExtraNotes,
+          needAmountWan: payload.amountWan,
+          bestContactTime: payload.contactTime,
+          collectorStaffCode: payload.collectorStaffCode,
+          recontactDate: payload.recontactDate,
+          handlingSummary: payload.handlingSummary,
+          initialNote: payload.note,
+          sheetsSyncStatus: 'PENDING_ASYNC',
+          updatedAt: tsNow
+        };
+        var batch = V9_FB.db.batch();
+        batch.update(V9_FB.db.collection('clients').doc(caseId.replace(/\//g, '_')), updFb);
+        var jid = 'JOB-UPD-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
+        batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
+          jobId: jid, jobType: 'SYNC_CLIENT_TO_SHEET', caseId: caseId,
+          status: 'pending', retryCount: 0, createdByUid: V9_FB.signedInUid,
+          createdAt: tsNow, payload: { caseId: caseId }
+        });
+        batch.commit()
+          .then(function() {
+            releaseActionLock('editDetails_' + caseId, 'btnSaveCaseDetails');
+            closeModal('modalEditDetails');
+            v9PatchLocalCaseFields(caseId, payload);
+            showToast('⚡ 已儲存！詳細資料已於 0.1 秒落庫並背景同步試算表');
+            try { google.script.run.Dept04_apiUpdateCaseDetails(payload); } catch (e) {}
+          })
+          .catch(function() {
+            v9FallbackGasUpdateDetails(payload);
+          });
+        return;
+      }
+      v9FallbackGasUpdateDetails(payload);
+    }
+
+    function v9PatchLocalCaseFields(caseId, p) {
+      if (!APP.data || !Array.isArray(APP.data.myActiveCases)) return;
+      APP.data.myActiveCases.forEach(function(c) {
+        if (c.caseId === caseId) {
+          c.clientName = p.clientName;
+          c.idCard = p.idCard;
+          c.source = p.source;
+          c.loanCategories = p.loanCategories;
+          c.loanType = (p.loanCategories && p.loanCategories.length) ? p.loanCategories.join(',') : c.loanType;
+          c.loanExtraNotes = p.loanExtraNotes;
+          c.amountWan = p.amountWan;
+          c.contactTime = p.contactTime;
+          c.collectorStaffCode = p.collectorStaffCode;
+          c.recontactDate = p.recontactDate;
+          if (p.handlingSummary) { c.handlingSummary = p.handlingSummary; c.lastSummary = p.handlingSummary; }
+          c.note = p.note;
+        }
+      });
+      saveSwrCache(APP.data);
+      renderAllSections();
+    }
+
+    function v9FallbackGasUpdateDetails(payload) {
+      setLoading(true, '正在儲存完整詳細資料...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          releaseActionLock('editDetails_' + payload.caseId, 'btnSaveCaseDetails'); setLoading(false);
+          if (!res || !res.success) return showToast((res && res.message) || '儲存失敗');
+          closeModal('modalEditDetails');
+          v9PatchLocalCaseFields(payload.caseId, payload);
+          showToast(res.message || '✅ 詳細資料已儲存！');
+        })
+        .withFailureHandler(function(err) { releaseActionLock('editDetails_' + payload.caseId, 'btnSaveCaseDetails'); setLoading(false); showToast('儲存異常：' + err.message); })
+        .Dept04_apiUpdateCaseDetails(payload);
+    }
+
+    // ==================== V9.0 A4 調閱 90 天前歷史冷歸檔 ====================
+    function openColdHistoryModal() {
+      openModal('modalColdHistory');
+    }
+    function runColdHistoryQuery() {
+      var kw = document.getElementById('coldSearchInput').value.trim();
+      var includeAll = Boolean(document.getElementById('coldIncludeAll').checked);
+      var box = document.getElementById('coldHistoryResult');
+      if (!acquireActionLock('coldQuery', 'btnRunColdQuery')) return;
+      box.innerHTML = '<div style="text-align:center;padding:18px;color:#7C5225;">🧊 正在向永久唯讀試算表調閱歷史紀錄...</div>';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          releaseActionLock('coldQuery', 'btnRunColdQuery');
+          if (!res || !res.success) {
+            box.innerHTML = '<div class="phone-status-msg danger">' + escHtml((res && res.message) || '調閱失敗') + '</div>';
+            return;
+          }
+          var list = res.records || [];
+          if (list.length === 0) {
+            box.innerHTML = '<div style="text-align:center;color:#7A6A5B;padding:18px;">查無符合條件之 90 天冷歸檔紀錄（可勾選「擴大搜尋」重試）。</div>';
+            return;
+          }
+          box.innerHTML = list.map(function(r) {
+            return '<div class="cold-card">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;"><b>' + escHtml(r.clientName) + '（' + escHtml(r.phone) + '）</b><span class="badge badge-done">' + escHtml(r.currentNode) + '・' + escHtml(r.currentStatus) + '</span></div>' +
+              '<div style="font-size:12px;color:#7A6A5B;margin-top:3px;">案號：' + escHtml(r.caseId) + '｜來源：' + escHtml(r.clientSource) + '｜類別：' + escHtml(r.loanCategories || '-') + '</div>' +
+              '<div style="margin-top:5px;background:#FFFFFF;padding:6px 8px;border-radius:7px;border:1px solid #EAE0D2;"><b>經辦摘要：</b>' + escHtml(r.handlingSummary || '無摘要') + '</div>' +
+              '<div style="font-size:11.5px;color:#9A8B7C;margin-top:4px;">更新時間：' + escHtml(r.lastReportTime) + '｜經辦：' + escHtml(r.handlerStaffCode || '-') + (r.collectorStaffCode ? ('｜收件：' + escHtml(r.collectorStaffCode)) : '') + '</div>' +
+            '</div>';
+          }).join('');
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('coldQuery', 'btnRunColdQuery');
+          box.innerHTML = '<div class="phone-status-msg danger">連線異常：' + escHtml(err.message) + '</div>';
+        })
+        .V9_apiQueryColdHistory({ lineUid: APP.lineUid, phone: APP.phone, staffCode: APP.staffCode, keyword: kw, includeAllHistory: includeAll, limit: 60 });
+    }
+
+    // ==================== V9.0 A1/A2/A5/B8 Firebase 熱庫即時引擎＋離職即刻停權＋出水庫 0.1 秒隱藏 ====================
+    function v9InitFirebaseSdk() {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.initializeApp) return;
+        if (!firebase.apps || firebase.apps.length === 0) {
+          V9_FB.app = firebase.initializeApp(V9_FIREBASE_CONFIG);
+        } else {
+          V9_FB.app = firebase.app();
+        }
+        V9_FB.auth = firebase.auth();
+        V9_FB.db = firebase.firestore();
+        V9_FB.db.enablePersistence({ synchronizeTabs: true }).catch(function() {});
+        V9_FB.ready = true;
+      } catch (e) {
+        V9_FB.ready = false;
+      }
+    }
+
+    function v9DisconnectRealtime(signOutAuth) {
+      try { if (V9_FB.unsubConfig) { V9_FB.unsubConfig(); V9_FB.unsubConfig = null; } } catch (e) {}
+      try { if (V9_FB.unsubProfile) { V9_FB.unsubProfile(); V9_FB.unsubProfile = null; } } catch (e) {}
+      try { if (V9_FB.unsubClients) { V9_FB.unsubClients(); V9_FB.unsubClients = null; } } catch (e) {}
+      V9_FB.signedInUid = '';
+      V9_FB.liveProfile = null;
+      var badge = document.getElementById('v9LiveBadge');
+      if (badge) badge.classList.add('hidden');
+      if (signOutAuth && V9_FB.auth) {
+        try { V9_FB.auth.signOut(); } catch (e) {}
+      }
+    }
+
+    function v9MapFirestoreDocToUiCase(d) {
+      var tsToStr = function(v) {
+        if (!v) return '';
+        if (typeof v === 'string') return v;
+        if (v && typeof v.toDate === 'function') {
+          var dt = v.toDate();
+          var p = function(n) { return ('0' + n).slice(-2); };
+          return dt.getFullYear() + '-' + p(dt.getMonth() + 1) + '-' + p(dt.getDate()) + ' ' + p(dt.getHours()) + ':' + p(dt.getMinutes()) + ':' + p(dt.getSeconds());
+        }
+        return '';
+      };
+      var cats = Array.isArray(d.loanCategories) ? d.loanCategories : [];
+      var curNode = normalizeV9Node(d.currentNode || d.legacyNode || '接單');
+      return {
+        caseId: d.caseId || '',
+        clientId: d.clientId || '',
+        clientName: d.clientName || '(未填姓名)',
+        phone: d.phone || '',
+        idCard: d.idCard || '',
+        isMasked: String(d.isRevokedMask || '').toUpperCase() === 'TRUE',
+        isBlacklisted: d.blacklistStatus === '黑名單' || d.currentStatus === '黑名單封鎖',
+        blacklistReason: '',
+        isDeadPhone: String(d.currentStatus || '').indexOf('空號') !== -1,
+        source: d.clientSource || '公海名單',
+        intakeChannel: d.intakeChannel || 'PUBLIC_POOL',
+        referralCode: d.referrerStaffCode || '',
+        referralName: d.referrerStaffName || d.referrerStaffCode || '總水庫',
+        intakeLabel: d.intakeStaffCode || '',
+        handlerCode: d.handlerStaffCode || d.ownerStaffCode || '',
+        handlerLabel: d.handlerStaffCode || d.ownerStaffCode || '未指派',
+        collectorStaffCode: d.collectorStaffCode || '',
+        collectorLabel: d.collectorStaffCode || '',
+        unitMgrCode: d.unitMgrCode || '',
+        deptMgrCode: d.deptMgrCode || '',
+        loanCategories: cats,
+        loanType: cats.length ? cats.join(',') : (d.loanType || '待補類別'),
+        loanExtraNotes: d.loanExtraNotes || '',
+        amountWan: d.needAmountWan || '',
+        contactTime: d.bestContactTime || '',
+        note: d.initialNote || '',
+        handlingSummary: d.handlingSummary || '',
+        lastSummary: d.handlingSummary || d.initialNote || '',
+        initialIntakeAt: d.initialIntakeAt || '',
+        formalSignStatus: d.formalSignStatus || '未觸發',
+        currentNode: curNode,
+        nodeIndex: Math.max(0, TEN_NODES.indexOf(curNode)),
+        status: d.currentStatus || '持續追蹤',
+        clientFormNo: d.clientFormNo || '',
+        esignNo: d.latestEsignNo || '',
+        dealFormNo: d.dealReportNo || '',
+        lastUpdate: tsToStr(d.updatedAt),
+        retrackYm: d.retrackMonth || '',
+        recontactDate: d.recontactDate || '',
+        createdAt: tsToStr(d.createdAt)
+      };
+    }
+
+    function v9ConnectRealtimeForStaff(staffObj) {
+      if (!V9_FB.ready || !V9_FB.auth || !V9_FB.db || !staffObj || !staffObj.staffCode) return;
+      var code = String(staffObj.staffCode || '').trim().toUpperCase();
+      var cleanPhone = normalizePhoneLocal(staffObj.phone || APP.phone || '');
+      var email = code.toLowerCase() + '@threeloans.internal';
+      var pwd = (cleanPhone && cleanPhone.length >= 8) ? ('TL#' + cleanPhone + '!') : ('TL#' + code + '#2026!');
+
+      if (V9_FB.signedInUid && V9_FB.liveProfile && V9_FB.liveProfile.staffCode === code) return;
+
+      var startSubs = function(uid) {
+        v9DisconnectRealtime(false);
+        V9_FB.signedInUid = uid;
+        var liveBadge = document.getElementById('v9LiveBadge');
+        if (liveBadge) liveBadge.classList.remove('hidden');
+
+        // 1. 即時監聽 system_config/main（動態表單說明、來源、9 大貸款類別、基礎水位 30）
+        V9_FB.unsubConfig = V9_FB.db.collection('system_config').doc('main').onSnapshot(function(snap) {
+          if (!snap.exists) return;
+          V9_FB.sysConfig = snap.data() || {};
+          v9ApplyFormHints();
+          if (APP.data) renderAllSections();
+        }, function() {});
+
+        // 2. 即時監聽個人 staff_profiles/{uid}（離職停權秒踢＋雙軌水位即時同步）
+        V9_FB.unsubProfile = V9_FB.db.collection('staff_profiles').doc(uid).onSnapshot(function(snap) {
+          if (!snap.exists) return;
+          var prof = snap.data() || {};
+          V9_FB.liveProfile = prof;
+          // T-13：後台停權瞬間強制登出並清空本機快取
+          if (prof.isActive === false) {
+            v9DisconnectRealtime(true);
+            try { V9_FB.db.clearPersistence(); } catch (ce) {}
+            logoutStaffSession();
+            alert('🔒 您的員工帳號已停權或辦理離職，系統已自動清除本機快取並登出。');
+            return;
+          }
+          if (APP.data && APP.data.staff) {
+            if (typeof prof.activeTotalCount === 'number') APP.data.staff.activeCount = prof.activeTotalCount;
+            if (typeof prof.baseWaterCap === 'number') APP.data.staff.baseWaterCap = prof.baseWaterCap;
+            renderAllSections();
+          }
+        }, function() {});
+
+        // 3. 即時監聽個人水位 clients（T-12：出水庫 <0.5 秒內自畫面與快取徹底移除）
+        var q = V9_FB.db.collection('clients')
+          .where('poolStatus', '==', 'in_pool')
+          .where('ownerStaffCode', '==', code)
+          .orderBy('updatedAt', 'desc');
+        V9_FB.unsubClients = q.onSnapshot(function(qs) {
+          if (!APP.data) return;
+          var isWl = canViewPublicPool();
+          // 白名單在「我的水位」仍維持既有全視角邏輯，但一般業務直接由熱庫即時推播精準同步（出水庫秒消失！）
+          if (!isWl) {
+            var liveCases = [];
+            qs.forEach(function(doc) {
+              liveCases.push(v9MapFirestoreDocToUiCase(doc.data() || {}));
+            });
+            APP.data.myActiveCases = liveCases;
+            if (APP.data.staff) {
+              APP.data.staff.activeCount = liveCases.length;
+              var baseCap = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || APP.data.staff.baseWaterCap || 30);
+              APP.data.staff.isFull = (!APP.data.staff.isBoss && liveCases.length >= baseCap);
+            }
+            saveSwrCache(APP.data);
+            renderAllSections();
+          }
+        }, function() {});
+      };
+
+      var curUser = V9_FB.auth.currentUser;
+      if (curUser && curUser.email === email) {
+        startSubs(curUser.uid);
+      } else {
+        V9_FB.auth.signInWithEmailAndPassword(email, pwd)
+          .then(function(cred) { if (cred && cred.user) startSubs(cred.user.uid); })
+          .catch(function() { /* 熱庫未啟用該帳號時自動維持 GAS 模式，不中斷作業 */ });
+      }
+    }
+
   </script>
 </body>
 </html>
