@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>三貸同堂｜V9.0 全雲端智能管家系統學習導覽手冊</title>
+  <style>
+    :root {
+      --espresso: #3E3024;
+      --espresso-mid: #5C4735;
+      --milk-tea: #C8A882;
+      --milk-tea-deep: #A67F53;
+      --caramel: #B87B3E;
+      --cream-soft: #F6EFE6;
+      --bg: #FAF7F2;
+      --card: #FFFFFF;
+      --text-main: #3E3024;
+      --text-sub: #7A6A5B;
+      --success: #1E7E5A;
+      --danger: #C53030;
+      --warn: #B45309;
+      --border: #E6D9C8;
+      --line-green: #06C755;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 88px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+    .top-header {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FAF3E8 100%);
+      border-bottom: 2.5px solid var(--milk-tea);
+      padding: 13px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 14px rgba(62,48,36,0.07);
+    }
+    .hdr-flex { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 860px; margin: 0 auto; }
+    .hdr-left { display: flex; align-items: center; gap: 10px; }
+    .brand-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 11px; background: #FFF; border: 1.5px solid var(--border); padding: 2px; flex-shrink: 0; }
+    .hdr-title { font-size: 17.5px; font-weight: 900; color: var(--espresso); margin: 0; line-height: 1.25; }
+    .hdr-sub { font-size: 12.5px; color: var(--text-sub); font-weight: 700; margin-top: 2px; }
+    .hdr-badge { background: var(--cream-soft); border: 1.5px solid var(--milk-tea); color: var(--espresso); padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 900; white-space: nowrap; }
+    .container { max-width: 860px; margin: 0 auto; padding: 14px; }
+    .tab-pane { display: none; animation: fadeIn 0.2s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(62,48,36,0.06); border: 1px solid var(--border); }
+    .card-warm { background: linear-gradient(145deg, #FFFFFF 0%, #F7EDE0 100%); border: 1.5px solid var(--milk-tea); }
+    .sec-title { font-size: 17px; font-weight: 900; color: var(--espresso); margin: 0 0 11px; padding-left: 11px; border-left: 4px solid var(--milk-tea-deep); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin: 10px 0 4px; }
+    .kpi-box { background: #FAF7F2; border: 1px solid var(--border); border-radius: 12px; padding: 11px; text-align: center; }
+    .kpi-val { font-size: 20px; font-weight: 900; color: var(--caramel); line-height: 1.2; }
+    .kpi-lbl { font-size: 12px; font-weight: 800; color: var(--text-sub); margin-top: 3px; }
+    .entry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 10px; }
+    .entry-card { display: block; text-decoration: none; background: #FFFDF9; border: 1.5px solid #DFC4A3; border-radius: 13px; padding: 12px; color: var(--espresso); transition: 0.16s; }
+    .entry-card:active { transform: scale(0.98); background: #FAF2E6; }
+    .entry-card b { display: block; font-size: 14.5px; margin-bottom: 3px; color: var(--espresso); }
+    .entry-card span { display: block; font-size: 12px; color: var(--text-sub); line-height: 1.45; }
+    .arch-layer { border-radius: 12px; padding: 12px 13px; margin-bottom: 9px; border: 1.5px solid var(--border); background: #FAF7F2; }
+    .arch-layer.l1 { border-left: 5px solid #B87B3E; background: #FFFDF8; }
+    .arch-layer.l2 { border-left: 5px solid #1E7E5A; background: #F2FBF6; }
+    .arch-layer.l3 { border-left: 5px solid #1E5F74; background: #F3F8FB; }
+    .arch-arrow { text-align: center; font-size: 12px; font-weight: 800; color: var(--milk-tea-deep); margin: -3px 0 6px; }
+    .role-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 13px; }
+    .role-btn { border: 1.5px solid #D9C4AA; background: #FFF; color: var(--espresso-mid); border-radius: 12px; padding: 10px 8px; font-size: 13px; font-weight: 900; cursor: pointer; text-align: center; transition: 0.16s; }
+    .role-btn.active { background: var(--espresso); color: #FFF8EE; border-color: var(--espresso); box-shadow: 0 4px 10px rgba(62,48,36,0.18); }
+    .role-panel { display: none; }
+    .role-panel.active { display: block; animation: fadeIn 0.2s ease; }
+    .rule-item { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border-radius: 11px; background: #FAF7F2; border: 1px solid #EAE0D2; margin-bottom: 8px; font-size: 13.5px; }
+    .rule-item.red { background: #FFF5F5; border-color: #F3A6A6; color: #7F1D1D; }
+    .rule-item.ok { background: #EDF9F3; border-color: #9ED8B8; color: #145C41; }
+    .rule-ico { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    /* 12-Step Interactive SOP */
+    .case-hero { background: linear-gradient(135deg, #3E3024 0%, #5C4735 100%); color: #FFF8EE; border-radius: 15px; padding: 15px; margin-bottom: 13px; }
+    .case-hero-title { font-size: 16px; font-weight: 900; color: #FDE68A; margin-bottom: 6px; }
+    .case-hero-meta { font-size: 13px; line-height: 1.6; opacity: 0.95; }
+    .sop-prog-wrap { background: #EFE6DA; height: 10px; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+    .sop-prog-fill { height: 100%; background: linear-gradient(90deg, #B87B3E, #1E7E5A); border-radius: 99px; transition: width 0.25s ease; }
+    .sop-prog-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 900; color: var(--espresso-mid); margin-bottom: 10px; }
+    .sop-dots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 13px; }
+    .sop-dot { border: 1.5px solid #D9C4AA; background: #FFF; color: var(--text-sub); border-radius: 9px; padding: 6px 2px; font-size: 11.5px; font-weight: 900; cursor: pointer; text-align: center; }
+    .sop-dot.done { background: #DFF3E8; border-color: #7AD0AE; color: #145C41; }
+    .sop-dot.curr { background: var(--espresso); border-color: var(--espresso); color: #FDE68A; }
+    .sop-stage-card { background: #FFFDF9; border: 2px solid var(--milk-tea); border-radius: 15px; padding: 15px; margin-bottom: 12px; }
+    .sop-tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 900; }
+    .pill-brown { background: #EFE6D8; color: #4A3728; }
+    .pill-green { background: #DFF3E8; color: #145C41; }
+    .pill-gold { background: #FFF0DB; color: #9A4D0A; }
+    .pill-blue { background: #E6F2F8; color: #1E5F74; }
+    .sop-step-title { font-size: 17px; font-weight: 900; color: var(--espresso); margin: 0 0 8px; }
+    .sop-box { background: #FAF7F2; border: 1px solid #E6D9C8; border-radius: 11px; padding: 10px 12px; margin-bottom: 8px; font-size: 13.5px; }
+    .sop-box.water { background: #FFF8EB; border-color: #EBC68A; color: #7C4D16; }
+    .sop-box.sys { background: #EDF9F3; border-color: #9ED8B8; color: #145C41; }
+    .sop-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: 5px; width: 100%; padding: 11px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 800; border: none; cursor: pointer; text-decoration: none; }
+    .btn-gold { background: linear-gradient(135deg, #B98B56 0%, #D1AC7E 100%); color: #FFF; }
+    .btn-navy { background: linear-gradient(135deg, #4B392B 0%, #654E3B 100%); color: #FFF8EE; }
+    .btn-outline { background: #FFF; color: var(--espresso); border: 1.5px solid #CBB69D; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    /* Accordion QA */
+    .qa-item { border: 1.5px solid var(--border); border-radius: 13px; margin-bottom: 9px; overflow: hidden; background: #FFF; }
+    .qa-q { width: 100%; text-align: left; background: #FAF7F2; border: none; padding: 12px 14px; font-size: 14px; font-weight: 900; color: var(--espresso); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qa-a { display: none; padding: 12px 14px; font-size: 13.5px; color: var(--espresso-mid); border-top: 1px solid #EFE6DA; background: #FFF; line-height: 1.65; }
+    .qa-item.open .qa-a { display: block; }
+    .qa-item.open .qa-arrow { transform: rotate(180deg); }
+    .qa-arrow { transition: 0.2s; font-size: 12px; flex-shrink: 0; }
+    /* Bottom Nav */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; border-top: 2px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 50; box-shadow: 0 -4px 16px rgba(62,48,36,0.08); }
+    .nav-btn { background: none; border: none; padding: 9px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 800; color: var(--text-sub); cursor: pointer; }
+    .nav-btn .ico { font-size: 19px; line-height: 1.1; }
+    .nav-btn.active { color: var(--espresso); border-top: 3px solid var(--caramel); margin-top: -2px; background: #FAF7F2; }
+    .footer-sign { text-align: center; font-size: 12px; color: #9A8B7C; padding: 10px 0 4px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="hdr-flex">
+      <div class="hdr-left">
+        <img src="./logo.jpg" alt="三貸同堂" class="brand-logo" onerror="this.style.display='none'">
+        <div>
+          <h1 class="hdr-title">三貸同堂｜V9.0 系統學習導覽</h1>
+          <div class="hdr-sub">分層操作指南 × 網路客從引流到成交 12 步實戰 SOP</div>
+        </div>
+      </div>
+      <span class="hdr-badge">V9.0 正式版</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== 分頁 1：系統全景與秒開原理 ==================== -->
+    <section id="tab-overview" class="tab-pane active">
+      <div class="card card-warm">
+        <div class="sec-title">⚡ 30 秒看懂 V9.0 升級了什麼？</div>
+        <p style="font-size:13.5px;margin:0 0 8px;color:#5C4735;">
+          三貸同堂 V9.0 採<b>「零月租三層混合架構」</b>，把原本點一下要轉圈 3～5 秒的舊流程全面改造為即時熱庫推播，並正式上線<b>「滿水位 30 位 ＋ 自引流破頂 +1」</b>雙軌機制：
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-val">&lt; 0.05 秒</div><div class="kpi-lbl">畫面切換瞬開・無黑幕</div></div>
+          <div class="kpi-box"><div class="kpi-val">&lt; 0.02 秒</div><div class="kpi-lbl">本地關鍵字與門號秒搜</div></div>
+          <div class="kpi-box"><div class="kpi-val">30 位＋破頂+1</div><div class="kpi-lbl">自引流無上限・退回30不補公海</div></div>
+          <div class="kpi-box"><div class="kpi-val">NT$ 0 / 月</div><div class="kpi-lbl">Spark免費熱庫・不綁信用卡</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">🏛️ 四大系統入口快速直達</div>
+        <div class="entry-grid">
+          <a class="entry-card" href="./index.html" target="_blank" rel="noopener">
+            <b>👤 客戶端官網 (index)</b>
+            <span>60 秒免簽初評、額度月付試算、10 節點服務履歷、4 參鎖版電子簽名</span>
+          </a>
+          <a class="entry-card" href="./staff.html" target="_blank" rel="noopener">
+            <b>💼 業務工作台 (staff)</b>
+            <span>雙軌 30 位水位、先查電話防重、直編詳情、十節點回報、90天冷庫</span>
+          </a>
+          <a class="entry-card" href="./forms.html" target="_blank" rel="noopener">
+            <b>📋 數位表單 (forms)</b>
+            <span>18 項徵信客戶資料表、業績報件單 A/B 區拆帳、私密存封照上傳</span>
+          </a>
+          <a class="entry-card" href="./boss.html" target="_blank" rel="noopener">
+            <b>👑 總裁戰情室 (boss)</b>
+            <span>損益戰情、會計/劉總雙審算獎、ERP 48 欄匯出、V9 動態參數與自動實測</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">🧠 為什麼零月租卻能「秒點秒開」？</div>
+        <div class="arch-layer l1">
+          <b>第一層：極速互動層（GitHub Pages ＋ 手機本地 IndexedDB 快取）</b>
+          <div style="font-size:12.5px;color:#5C4735;margin-top:3px;">開頁免喚醒 Google 伺服器，搜尋客戶直接在本機 0.02 秒完成，省下 95% 雲端讀取量。</div>
+        </div>
+        <div class="arch-arrow">▼ 增量同步・0.1 秒真實落庫・出水庫 0.1 秒即時移除 ▼</div>
+        <div class="arch-layer l2">
+          <b>第二層：雲端熱資料中樞（Firebase Firestore Spark 免費版）</b>
+          <div style="font-size:12.5px;color:#145C41;margin-top:3px;">只保留「未結案＋結案 90 天內」活躍熱資料；phone_index 0.08 秒防撞單＋擋黑名單；Security Rules 鎖死權限防 F12 偷撈。</div>
+        </div>
+        <div class="arch-arrow">▼ 背景非同步接手 ＋ 每 5 分鐘防漏補掃 ＋ 凌晨 03:00 冷歸檔 ▼</div>
+        <div class="arch-layer l3">
+          <b>第三層：自動化產出與永久冷庫（GAS ＋ 9 張唯讀試算表 ＋ 私密 Drive）</b>
+          <div style="font-size:12.5px;color:#1E5F74;margin-top:3px;">背景轉檔正式委託書 PDF（鎖死 PRIVATE 代理調閱）、單向回寫唯讀試算表供財務與 ERP 使用、結案滿 90 天自動瘦身移出熱庫。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：各層級角色注意事項與紅線 ==================== -->
+    <section id="tab-roles" class="tab-pane">
+      <div class="card">
+        <div class="sec-title">🛡️ 選擇您的職能層級，掌握必懂重點與紅線</div>
+        <div class="role-pills">
+          <button type="button" class="role-btn active" id="rbtn-sales" onclick="switchRole('sales')">💼 一般業務 / 經辦 / 收件</button>
+          <button type="button" class="role-btn" id="rbtn-mgr" onclick="switchRole('mgr')">🎖️ 單位主管 / 法務</button>
+          <button type="button" class="role-btn" id="rbtn-acct" onclick="switchRole('acct')">🧾 會計 / 人事職掌</button>
+          <button type="button" class="role-btn" id="rbtn-boss" onclick="switchRole('boss')">👑 劉總 / 雙白名單</button>
+        </div>
+
+        <!-- 角色 1：一般業務 -->
+        <div id="role-sales" class="role-panel active">
+          <div class="rule-item ok"><span class="rule-ico">🔥</span><div><b>滿水位 30 位＋自引流破頂 +1 規則：</b>公司公海自動派單上限為 30 位；但只要透過您的專屬短網址（<code>/r/?c=代碼</code>）進件，或您點擊「＋ 新增客戶」自行新增，就算已滿 30 位也直接歸您並 <b>+1 破頂（31、32...無上限）</b>！消化回 30 位不補公海，降至 29 位才自動補回 30 位。</div></div>
+          <div class="rule-item"><span class="rule-ico">🔍</span><div><b>新增客戶先查電話防重：</b>點「＋ 新增客戶」先輸手機，0.08 秒查全庫——全新客戶直展完整表單、自己舊客直開編輯、黑名單立即攔截、他人跟進中會被阻擋防撞單。</div></div>
+          <div class="rule-item"><span class="rule-ico">⚡</span><div><b>僅「姓名＋電話」最低必填、存完直接編詳情：</b>拿到名單先輸姓名與電話即可 0.1 秒落庫立即撥打，存檔完成畫面會直接展開完整詳情頁供您補填 9 大貸款類別與備註。</div></div>
+          <div class="rule-item"><span class="rule-ico">📍</span><div><b>新版 10 節點與「3. 收件」必填收件業務：</b>進件免簽直入 <code>1.接單</code> ➔ <code>2.經辦</code>（確認可辦才簽約；不可辦勾選婉拒直接結案）➔ <code>3.收件</code><b>必須指定收件業務</b> ➔ <code>4.送件</code>～<code>10.結案</code>。每次回報務必填寫精簡「經辦過程摘要」，卡片頂端會秒顯。</div></div>
+          <div class="rule-item red"><span class="rule-ico">🚫</span><div><b>出水庫秒隱藏紅線：</b>案件一旦撤銷、轉派他人或結案移出水庫，0.5 秒內會從您的工作台徹底消失以保護客戶個資；您個人引流過的名單可於「分享引流」核對業績，切勿私存客戶門號外流。</div></div>
+        </div>
+
+        <!-- 角色 2：主管 / 法務 -->
+        <div id="role-mgr" class="role-panel">
+          <div class="rule-item ok"><span class="rule-ico">📜</span><div><b>兩階段簽核鐵律（經辦確認期才派約）：</b>初次進件不要求客戶簽名以提升進件率；唯有推進到 <code>2.經辦</code> 確認條件可承作後，才點擊「派發 4 參電子委託書」鎖定姓名、撥款金額、服務費率 % 數與期數。</div></div>
+          <div class="rule-item"><span class="rule-ico">🚫</span><div><b>評估不可辦 ➔ 直接婉拒結案不簽約：</b>在「十節點回報」切至 <code>2.經辦</code> 並勾選「確定無法辦理」，寫完經辦過程摘要即直接結案並釋出水位，不觸發正式委託書簽署與 PDF 歸檔資源。</div></div>
+          <div class="rule-item"><span class="rule-ico">🔴</span><div><b>10% 服務費底線紅線控管：</b>派發 4 參委託書或填寫報件單時，服務費率低於 10% 將自動鎖定並送交劉總特批，非劉總不可擅自低於紅線派約。</div></div>
+          <div class="rule-item red"><span class="rule-ico">⚖️</span><div><b>法務多版本合約不可原地覆寫（表 9 紅線）：</b>修改合約條款務必在 <code>boss.html</code>「參數/法務」另建新版號再按「核准發版」，絕不可手動覆寫試算表舊版文字，以保全歷史簽約法律證據鏈。</div></div>
+        </div>
+
+        <!-- 角色 3：會計 / 人事 -->
+        <div id="role-acct" class="role-panel">
+          <div class="rule-item ok"><span class="rule-ico">💰</span><div><b>表 5 財務拆帳鐵律（A 區算業績 vs. B 區不計業績）：</b>A 區（前佣＋後佣－介紹人回佣）才是六節點算獎母數；B 區 8 項代收款（對保費、介紹費、開辦費、代書費、過車費、預繳、代收、其他）獨立記帳核銷、<b>絕不計入業績獎金</b>。</div></div>
+          <div class="rule-item"><span class="rule-ico">✅</span><div><b>雙審防弊流程（會計第一關 ➔ 劉總第二關）：</b>經辦填入「完款日期」推進 <code>9.完成</code> 後，會計於 <code>boss.html</code>「分潤算獎」透過代理串流核對私密存封照與簽約 PDF；無誤按「會計初審通過」送劉總，有誤按「退件修正」。</div></div>
+          <div class="rule-item"><span class="rule-ico">⬇️</span><div><b>ERP 48 欄 CSV 匯出注意事項：</b>於 <code>boss.html</code> 或 <code>forms.html</code> 匯出前，若用舊版 Excel 開啟請務必勾選「Excel 純文字防手機去零」，避免 <code>09...</code> 開頭的 0 消失；每次匯出皆於表 2 留痕。</div></div>
+          <div class="rule-item red"><span class="rule-ico">👥</span><div><b>人事離職即刻停權與三層引流承接：</b>新人建檔務必填妥「招募人代碼」與「對外分享暱稱」並勾選複選職掌；點「核准離職」瞬間系統將強制登出該員手機並清空本地快取、在途案釋回公海、原引流歸屬依「①在職招募人 ➔ ②原組主管 ➔ ③COMPANY」自動承接。</div></div>
+        </div>
+
+        <!-- 角色 4：劉總 / 雙白名單 -->
+        <div id="role-boss" class="role-panel">
+          <div class="rule-item ok"><span class="rule-ico">👑</span><div><b>雙人白名單硬隔離（S001 / S000）：</b>封閉模式下僅白名單可見總水庫公海、全體名單與統一審批（含「批量核准撤銷遮罩」防誤撤轉派雙重閘門），並可隨時一鍵執行「🎲 補滿全員 30 位」或「🤖 一鍵自動沙盒實測」。</div></div>
+          <div class="rule-item"><span class="rule-ico">⚡</span><div><b>V9.0 動態參數免改程式即時發佈：</b>於 <code>boss.html</code>「參數/法務」可直接修改基礎水位 30、破頂開關、客戶來源、9 大貸款類別與 6 項表單填寫說明，按下發佈 0.1 秒同步全體業務端。</div></div>
+          <div class="rule-item red"><span class="rule-ico">🚨</span><div><b>五大不可逆維運紅線：</b><br>1. GAS 部署一律走「管理部署作業 ➔ 鉛筆 ➔ 新版本」，<b>嚴禁按新增部署</b>（會斷 LINE Webhook）。<br>2. <b>嚴禁人員手動修改或刪減 9 張 Google 試算表</b>（人員鎖定唯讀、系統專寫）。<br>3. 私密簽約與存封雙 Drive 資料夾永遠保持 <b>PRIVATE 限制存取</b>，嚴禁開連結分享。<br>4. GitHub 公開儲存庫嚴禁寫入 LINE Token、Channel Secret 或 Firebase 私鑰。<br>5. 程式碼更新嚴禁經由 Google 文件中轉，避免引號或正則折行變形。</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：網路客戶從引流到成交完整 12 步實戰 SOP ==================== -->
+    <section id="tab-sop" class="tab-pane">
+      <div class="case-hero">
+        <div class="case-hero-title">🎬 實戰情境模擬：網路客戶「陳大明」從引流到成交算獎全流程</div>
+        <div class="case-hero-meta">
+          • <b>進件客戶：</b>陳大明（手機 <code>0912-345-678</code>，需求信用貸款 80 萬元）<br>
+          • <b>引流業務：</b>王小明專員（代碼 <code>S005</code>，對外暱稱「阿明顧問」，<b>進件前水位剛好滿 30 位</b>）<br>
+          • <b>請點擊下方步驟編號或「下一步」，逐步體驗每一關誰操作、點哪裡、系統背後怎麼算水位！</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sop-prog-meta">
+          <span id="sopProgressLabel">步驟 1 / 12（8%）</span>
+          <span id="sopWaterLiveBadge" class="pill pill-gold">🌊 阿明水位：30 / 30（滿水位）</span>
+        </div>
+        <div class="sop-prog-wrap"><div id="sopProgressFill" class="sop-prog-fill" style="width:8%"></div></div>
+        <div id="sopDotsWrap" class="sop-dots"></div>
+
+        <div id="sopStageCard" class="sop-stage-card"></div>
+
+        <div class="sop-nav">
+          <button type="button" id="btnSopPrev" class="btn btn-outline" onclick="stepSop(-1)">⬅️ 上一步</button>
+          <button type="button" id="btnSopNext" class="btn btn-gold" onclick="stepSop(1)">下一步 ➡️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：現場高頻 Q&A 速查卡 ==================== -->
+    <section id="tab-qa" class="tab-pane">
+      <div class="card">
+        <div class="sec-title">❓ 現場操作高頻 Q&A 速查</div>
+
+        <div class="qa-item open">
+          <button type="button" class="qa-q" onclick="toggleQa(this)"><span>1. 我水位已經滿 30 位了，自己分享連結引流或自行新增客戶會被系統分給別人嗎？</span><span class="qa-arrow">▼</span></button>
+          <div class="qa-a"><b>絕對不會！</b>V9.0 雙軌滿水位規則明定：只要是透過您的專屬短網址（<code>/r/?c=代碼</code>）線上進件，或是您在工作台點擊「＋ 新增客戶」線下建檔，經防重確認非他人跟進中舊客後，都會<b>直接歸屬您本人並強制破頂 +1</b>（例如 30 ➔ 31 ➔ 32，無上限），絕不會丟進公海或分給其他業務。</div>
+        </div>
+
+        <div class="qa-item">
+          <button type="button" class="qa-q" onclick="toggleQa(this)"><span>2. 我原本破頂到 32 位，結案消化 2 筆回到 30 位，為什麼系統沒有幫我補公海名單？</span><span class="qa-arrow">▼</span></button>
+          <div class="qa-a">這正是 V9.0 雙軌水位規則的核心設計！公司公海自動補位的天花板永遠鎖在<b>基礎 30 位</b>：<br>• 32 位消化 1 位 ➔ 31 位（≥30，不補公海）<br>• 31 位消化 1 位 ➔ 30 位（≥30，穩停在 30 位不補公海）<br>• 30 位再消化 1 位 ➔ 29 位（&lt;30，系統立刻自動隨機補 1 位公海回 30 位）<br>如果退回 30 位後您自己又有新引流進來，就會再次破頂變 31 位。</div>
+        </div>
+
+        <div class="qa-item">
+          <button type="button" class="qa-q" onclick="toggleQa(this)"><span>3. 新增客戶輸完電話跳出「已有專員跟進中」，為什麼看不到客戶名字？</span><span class="qa-arrow">▼</span></button>
+          <div class="qa-a">為徹底杜絕撞單、洗單與個資外洩，當您查詢的門號目前正由其他同仁跟進中時，系統只會提示「已有專員跟進中」並阻擋建檔，<b>不會暴露對方客戶姓名與貸款細節</b>（僅 <code>S001</code>／<code>S000</code> 雙人白名單具備全視角核查權限）。</div>
+        </div>
+
+        <div class="qa-item">
+          <button type="button" class="qa-q" onclick="toggleQa(this)"><span>4. 客戶剛剛填完 60 秒初評，怎麼沒有叫他簽名？要什麼時候簽委託書？</span><span class="qa-arrow">▼</span></button>
+          <div class="qa-a">V9.0 採用<b>兩階段簽核</b>：第一次進件完全免簽名，降低客戶填單跳出率；等案件推進到「<code>2. 經辦</code>」並由經辦／主管評估確認可以辦理後，再點「📜 派發 4 參電子委託書」傳送專屬鎖版連結給客戶完成 GPS 防偽簽名。若確定無法辦理，直接勾選婉拒結案即可，免簽約。</div>
+        </div>
+
+        <div class="qa-item">
+          <button type="button" class="qa-q" onclick="toggleQa(this)"><span>5. 我想找半年前（超過 90 天）結案的舊客戶紀錄，主畫面搜不到怎麼辦？</span><span class="qa-arrow">▼</span></button>
+          <div class="qa-a">為了讓系統用 5 年都維持 0.05 秒秒開，已結案滿 90 天的資料會自動移出熱庫瘦身，完整永久保留在 Google 試算表冷庫中。您只要在 <code>staff.html</code> 點擊「<b>🧊 90天冷庫</b>」按鈕輸入姓名或門號末四碼，即可按需調閱您的歷史案件。</div>
+        </div>
+
+        <div class="qa-item">
+          <button type="button" class="qa-q" onclick="toggleQa(this)"><span>6. 報件單填完「完款日期」送出後，獎金為什麼還沒馬上出現在算獎表？</span><span class="qa-arrow">▼</span></button>
+          <div class="qa-a">為確保帳務零誤差，完款報件須通過<b>雙審閉環</b>：先由具「會計」職掌同仁核對 A/B 區拆帳與私密存封照並按「會計初審通過」，再由劉總按「最終核准算獎結案」，系統就會一次拋轉表 7 六節點分潤、表 1 結案並檢核補水位。</div>
+        </div>
+      </div>
+      <div class="footer-sign">三貸同堂・全雲端智能管家系統 V9.0｜瘋達特雲端管理顧問設計</div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" id="nav-overview" onclick="switchTab('overview')"><span class="ico">🏛️</span><span>系統全景</span></button>
+    <button type="button" class="nav-btn" id="nav-roles" onclick="switchTab('roles')"><span class="ico">🛡️</span><span>分層注意</span></button>
+    <button type="button" class="nav-btn" id="nav-sop" onclick="switchTab('sop')"><span class="ico">🎬</span><span>12步實戰SOP</span></button>
+    <button type="button" class="nav-btn" id="nav-qa" onclick="switchTab('qa')"><span class="ico">❓</span><span>常見Q&amp;A</span></button>
+  </nav>
+
+  <script>
+    var SOP_STEPS = [
+      {
+        step: 1, node: '進件前', role: '業務王小明 (S005)', page: 'staff.html ➔ 分享引流',
+        water: '🌊 阿明水位：30 / 30（滿水位）',
+        title: '分享專屬極短連結（內外分離顯示暱稱）',
+        action: '王小明在工作台點「📤 分享管家」，複製專屬短網址 <code>/r/?c=S005&t=calc</code> 貼到社群或傳給網路客陳大明。',
+        system: '短網址頁 <code>r/index.html</code> 0ms 毫秒導向官網並透傳 <code>ref=S005&c=S005</code>，客戶畫面上僅看到對外暱稱「阿明顧問」，保護員工個資。',
+        tip: '切勿手動刪掉網址後面的 ?c=S005，否則系統無法識別為您的自引流破頂案件！'
+      },
+      {
+        step: 2, node: '1. 接單', role: '網路客戶 陳大明', page: 'index.html ➔ 免費試算',
+        water: '🌊 阿明水位：30 ➔ 31（🔥 破頂 +1）',
+        title: '60 秒初評「免簽名」留單 ➔ 觸發滿水位破頂 +1',
+        action: '陳大明填寫姓名「陳大明」、電話「0912345678」、複選貸款類別「信貸」、需求 80 萬，按下送出（<b>全程不要求簽名</b>）。',
+        system: '後端比對 <code>phone_index</code> 確認非黑名單、非他人跟進舊客，標記 <code>入庫類型 = SELF_REFERRAL</code>、<code>正式簽約狀態 = 未觸發</code>，<b>繞過公海隨機抽籤直派王小明並強制破頂 +1（30 ➔ 31 位）</b>，0.1 秒同步熱庫。',
+        tip: '滿 30 位照樣吃得到自己引流的每一單，完全不用擔心被公海搶走！'
+      },
+      {
+        step: 3, node: '1. 接單', role: '業務王小明 (S005)', page: 'staff.html ➔ 我的水位',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '0.05 秒瞬開工作台初談並直編完整詳情',
+        action: '阿明手機秒開工作台，頂部顯示「31 位（基礎 30｜🔥 自引流破頂 +1）」。直接點電話撥給陳大明初談，並點卡片「✏️ 編輯完整詳情」補記工作年資、月薪與卡循條件。',
+        system: '點擊儲存 0.1 秒寫入 Firestore 並建 <code>async_jobs</code> 任務，就算立刻關掉手機視窗，背景每 5 分鐘補掃也會 100% 回寫表 1 不掉單。',
+        tip: '若為線下電話新開發，一樣點「＋ 新增客戶」先查電話防重，僅填姓名＋電話即可 0.1 秒建檔並直開詳情頁。'
+      },
+      {
+        step: 4, node: '2. 經辦', role: '經辦 / 授權主管', page: 'staff.html ➔ 十節點回報',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '進入「2. 經辦」確認條件可辦 ➔ 派發 4 參電子委託書',
+        action: '阿明／經辦評估陳大明條件符合銀行信貸方案，在「📊 十節點回報」切到 <b>2. 經辦</b>，填寫經辦過程摘要，點「📜 確定能辦理 ➔ 派發 4 參正式委託書」，設定服務費率 12%（≥10% 紅線）送出。',
+        system: '系統載入表 9 現行生效版合約鎖定 4 參快照，將表 1 標記 <code>正式簽約觸發狀態 = 經辦已派發</code>，並 LINE 推播專屬簽約連結卡片給陳大明。',
+        tip: '若評估確定無法辦理，直接勾選「🚫 確定無法辦理」送出，案件會寫入摘要並結案（不簽約），同時水位 -1。'
+      },
+      {
+        step: 5, node: '2. 經辦', role: '網路客戶 陳大明', page: 'index.html?dispatch=DISP-...',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '客戶完成五重防偽 GPS 簽署 ➔ 背景私密歸檔 PDF',
+        action: '陳大明點開專屬連結詳閱 4 參鎖版條款，授權手機 GPS 定位並親筆手寫簽名送出。',
+        system: '系統即時烙印「手寫筆跡＋實名手機＋LINE UID＋伺服器時間＋GPS 座標＋SHA-256 雜湊」，背景產出民國年命名 PDF 並鎖死 <code>PRIVATE_FILE_ID:</code> 歸檔至總管私密 Drive，同步更新為 <code>客戶已簽署</code>。',
+        tip: '私密 PDF 永遠不外露 Drive 連結，全員需透過系統「📄 調閱簽約」代理串流檢視並於表 2 留痕。'
+      },
+      {
+        step: 6, node: '3. 收件', role: '收件業務 / 經辦', page: 'staff.html ＋ forms.html',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '推進「3. 收件」（強制指定收件業務）並填徵信資料表',
+        action: '點「📊 十節點回報」切至 <b>3. 收件</b>，於必填欄位選定收件業務（例如 <code>S005</code>），接著點「📋 客戶資料表」填寫 18 項職收與三大動態負債明細表。',
+        system: '系統鎖定 <code>收件業務代碼 = S005</code> 並於列表卡片頂端秒顯最新經辦摘要；<code>forms.html</code> 頂部摘要條自動同步顯示收件歸屬。',
+        tip: '未選擇「收件業務」系統會主動阻擋，避免後續報件與責任歸屬模糊。'
+      },
+      {
+        step: 7, node: '4. 送件 ➔ 5. 照會', role: '經辦人員', page: 'staff.html ➔ 十節點回報',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '正式送件銀行／窗口並追蹤照會與補件',
+        action: '送件後依序推進 <b>4. 送件</b> 與 <b>5. 照會</b>；若銀行要求補薪轉存摺，狀態改選「補件」並在摘要寫明需補文件。',
+        system: '每次回報皆自動封存表 2 時間軸並更新卡片頂端黃底「經辦過程摘要」，主管與同組人員點開 0.02 秒即可掌握最新進度。',
+        tip: '狀態停在「補件」超過設定天數（預設 3 天）會觸發每日 09:00 紅燈督導提醒！'
+      },
+      {
+        step: 8, node: '6. 核准 ➔ 8. 撥款', role: '經辦人員', page: 'staff.html ➔ 十節點回報',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '核准 80 萬 ➔ 完成對保 ➔ 銀行撥款入帳',
+        action: '銀行核准 80 萬後依序推進 <b>6. 核准 ➔ 7. 對保 ➔ 8. 撥款</b>，同步提醒客戶確認撥款與服務費匯款事宜。',
+        system: '關鍵節點（核准／對保／撥款）自動觸發分層推播通報劉總與戰情室，在途預估淨佣即時納入財務看板。',
+        tip: '核准對保完成即可開始預填《業績報件單》，加速結案流程。'
+      },
+      {
+        step: 9, node: '9. 完成', role: '經辦人員', page: 'forms.html ➔ 業績報件單',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '填寫報件單（A/B 區拆帳＋私密存封照）送會計初審',
+        action: '在 <code>forms.html</code> 填寫前佣／後佣（A 區業績母數 $96,000）與對保費／代書費（B 區代收不計業績），拍照上傳存封憑證，填入<b>「完款日期」</b>送出。',
+        system: '系統自動對齊節點 3 收件業務至經辦欄、鎖死存封圖為 <code>PRIVATE_FILE_ID:</code>，將案件推進 <b>9. 完成</b> 並推播通知會計初審。',
+        tip: 'B 區 8 項代收款獨立記帳供財務核對，不會灌水到業務算獎母數！'
+      },
+      {
+        step: 10, node: '9. 完成（第一關審核）', role: '會計職掌同仁', page: 'boss.html ➔ 分潤算獎',
+        water: '🌊 阿明水位：31 位（🔥 破頂 +1）',
+        title: '會計初審核對存封憑證與 A/B 區金額',
+        action: '會計進入 <code>boss.html</code>「💰 分潤算獎」，點「📸 調閱存封」與「📄 調閱簽約」確認入帳金額與合約費率完全一致後，點「✅ 會計初審通過（送劉總終審）」。',
+        system: '表 5 寫入會計初審通過時間與審核人並推播劉總；若發現金額誤植則按「↩️ 填因退件修正」，經辦畫面將亮紅框修正重送。',
+        tip: '會計亦可隨時點「⬇️ 一鍵匯出 ERP 48 欄標準 CSV」完成公司帳務拋轉。'
+      },
+      {
+        step: 11, node: '10. 結案', role: '劉總 (S001)', page: 'boss.html ➔ 分潤算獎',
+        water: '🌊 阿明水位：31 ➔ 30（✅ 退回基礎滿水位）',
+        title: '劉總最終核准算獎結案 ➔ 拋轉六節點分潤',
+        action: '劉總核閱無誤後點「🎉 劉總最終核准算獎結案」。',
+        system: '單一鎖定內完成：① 依 A 區母數拋轉表 7 六節點分潤＋月度級距加碼、② 表 1 正式推進 <b>10. 結案</b>、③ 熱庫瞬間轉為 <code>out_of_pool</code>，陳大明案件 0.1 秒自阿明活躍清單移出，唯讀業績留存於引流統計。',
+        tip: '同一人身兼引流＋接流＋經辦時，表 7 自動疊加三個節點獎金比例！'
+      },
+      {
+        step: 12, node: '結案後雙軌水位與 90 天冷歸檔', role: 'V9.0 自動化引擎', page: '系統背景自動執行',
+        water: '🌊 阿明水位：穩停 30 位（不補公海！）',
+        title: '破頂自然退回 30 位不補公海 ＋ 90 天後自動冷歸檔',
+        action: '案件結案後，阿明總水位由 <b>31 位降至 30 位</b>；系統自動檢核是否補位。',
+        system: '因 30 位已達基礎上限（<code>deficit = 0</code>），<b>系統絕不補派公海名單，水位穩穩停在 30 位</b>（寫入表 2 軌跡「破頂消化不補位」）。直到阿明未來再結案 1 筆降至 29 位才會自動隨機補回 30 位；若阿明又自己引流新客，則再次破頂 +1。90 天後每日凌晨 03:00 排程自動將陳大明移出熱庫，永久保存於唯讀試算表供「🧊 90天冷庫」調閱！',
+        tip: '🎉 恭喜完成完整 12 步實戰流程！這就是三貸同堂 V9.0 零月租高併發系統的全貌。'
+      }
+    ];
+
+    var CURR_SOP = 0;
+
+    function switchTab(name) {
+      ['overview', 'roles', 'sop', 'qa'].forEach(function(t) {
+        var pane = document.getElementById('tab-' + t);
+        var nav = document.getElementById('nav-' + t);
+        if (pane) pane.classList.toggle('active', t === name);
+        if (nav) nav.classList.toggle('active', t === name);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchRole(key) {
+      ['sales', 'mgr', 'acct', 'boss'].forEach(function(k) {
+        var btn = document.getElementById('rbtn-' + k);
+        var pnl = document.getElementById('role-' + k);
+        if (btn) btn.classList.toggle('active', k === key);
+        if (pnl) pnl.classList.toggle('active', k === key);
+      });
+    }
+
+    function renderSop() {
+      var s = SOP_STEPS[CURR_SOP];
+      var pct = Math.round(((CURR_SOP + 1) / SOP_STEPS.length) * 100);
+      document.getElementById('sopProgressLabel').textContent = '步驟 ' + s.step + ' / ' + SOP_STEPS.length + '（' + pct + '%）';
+      document.getElementById('sopProgressFill').style.width = pct + '%';
+      document.getElementById('sopWaterLiveBadge').textContent = s.water;
+
+      var dotsBox = document.getElementById('sopDotsWrap');
+      dotsBox.innerHTML = SOP_STEPS.map(function(it, idx) {
+        var cls = idx < CURR_SOP ? 'done' : (idx === CURR_SOP ? 'curr' : '');
+        return '<button type="button" class="sop-dot ' + cls + '" onclick="jumpSop(' + idx + ')">' + (idx < CURR_SOP ? '✓' : ('S' + it.step)) + '</button>';
+      }).join('');
+
+      document.getElementById('sopStageCard').innerHTML =
+        '<div class="sop-tag-row">' +
+          '<span class="pill pill-brown">📍 節點：' + s.node + '</span>' +
+          '<span class="pill pill-blue">👤 操作者：' + s.role + '</span>' +
+          '<span class="pill pill-green">📱 介面：' + s.page + '</span>' +
+        '</div>' +
+        '<h3 class="sop-step-title">Step ' + s.step + '｜' + s.title + '</h3>' +
+        '<div class="sop-box"><b>👉 現場操作動作：</b><br>' + s.action + '</div>' +
+        '<div class="sop-box sys"><b>⚙️ V9.0 系統自動執行：</b><br>' + s.system + '</div>' +
+        '<div class="sop-box water"><b>💡 關鍵注意與紅線：</b>' + s.tip + '</div>';
+
+      document.getElementById('btnSopPrev').disabled = (CURR_SOP === 0);
+      var nextBtn = document.getElementById('btnSopNext');
+      if (CURR_SOP === SOP_STEPS.length - 1) {
+        nextBtn.textContent = '🔄 重新從 Step 1 演練';
+      } else {
+        nextBtn.textContent = '下一步（Step ' + (CURR_SOP + 2) + '）➡️';
+      }
+    }
+
+    function jumpSop(idx) {
+      CURR_SOP = Math.max(0, Math.min(SOP_STEPS.length - 1, idx));
+      renderSop();
+    }
+
+    function stepSop(delta) {
+      if (delta > 0 && CURR_SOP === SOP_STEPS.length - 1) {
+        CURR_SOP = 0;
+      } else {
+        CURR_SOP = Math.max(0, Math.min(SOP_STEPS.length - 1, CURR_SOP + delta));
+      }
+      renderSop();
+    }
+
+    function toggleQa(btn) {
+      var item = btn.parentNode;
+      if (item) item.classList.toggle('open');
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      renderSop();
+      try {
+        var tab = new URLSearchParams(window.location.search).get('tab');
+        if (tab && ['overview', 'roles', 'sop', 'qa'].indexOf(tab) !== -1) switchTab(tab);
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
