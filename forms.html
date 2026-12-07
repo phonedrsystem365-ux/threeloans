@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜數位化客戶資料表與業績報件單系統</title>
+  <title>三貸同堂｜V9.0 數位化客戶資料表與業績報件單</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --espresso: #3E3024;
@@ -300,6 +303,8 @@
       border-top-color: #9A5B1F; border-radius: 50%; animation: spin 0.75s linear infinite;
       flex-shrink: 0;
     }
+    .v9-case-meta-strip { margin-top: 7px; padding: 8px 11px; border-radius: 10px; background: #FFFDF9; border: 1px solid #DFC4A3; border-left: 4px solid #B87B3E; font-size: 12.5px; color: #4A3728; line-height: 1.55; }
+    .v9-pill-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 800; background: #EFE6D8; color: #5C4735; margin-right: 4px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -328,6 +333,7 @@
         <select id="globalCaseSelect" onchange="onGlobalCaseChange()"></select>
         <button type="button" id="btnViewCaseContract" class="btn btn-vault btn-sm hidden" onclick="openSelectedCaseContract()">📄 調閱簽約</button>
       </div>
+      <div id="v9CaseMetaStrip" class="v9-case-meta-strip hidden"></div>
     </div>
   </header>
   <div id="toastBox" class="toast"></div>
@@ -483,7 +489,7 @@
         <div class="grid-2">
           <div class="form-group"><label>部門主管</label><select id="cfBindDeptMgr"></select></div>
           <div class="form-group"><label>單位主管</label><select id="cfBindUnitMgr"></select></div>
-          <div class="form-group"><label>經辦人員</label><select id="cfBindHandler"></select></div>
+          <div class="form-group"><label>💼 經辦／收件業務（對應節點 3 收件歸屬）</label><select id="cfBindHandler"></select></div>
           <div class="form-group"><label>接流人員</label><select id="cfBindIntake"></select></div>
         </div>
         <div class="form-group">
@@ -585,7 +591,7 @@
         <div class="grid-2">
           <div class="form-group"><label>📣 引流人員（領取引流節點・分享鎖定）</label><select id="dfBindRef" onchange="recalcDealSummary()"></select></div>
           <div class="form-group"><label>📞 接流人員（領取接流節點）</label><select id="dfBindIntake" onchange="recalcDealSummary()"></select></div>
-          <div class="form-group"><label>💼 經辦人員（領取經辦節點）</label><select id="dfBindHandler" onchange="recalcDealSummary()"></select></div>
+          <div class="form-group"><label>💼 經辦／收件業務（對應節點 3 收件歸屬・領取經辦節點）</label><select id="dfBindHandler" onchange="recalcDealSummary()"></select></div>
           <div class="form-group"><label>🎖️ 單位主管（領取單位主管節點）</label><select id="dfBindUnitMgr" onchange="recalcDealSummary()"></select></div>
           <div class="form-group"><label>🏢 部門主管（領取部門主管節點）</label><select id="dfBindDeptMgr" onchange="recalcDealSummary()"></select></div>
           <div class="form-group"><label>👑 總經理（領取總經理節點）</label><select id="dfBindBoss" onchange="recalcDealSummary()"></select></div>
@@ -1513,6 +1519,10 @@
           cfRefSel.disabled = true; cfRefSel.classList.add('locked-field');
           dfRefSel.disabled = true; dfRefSel.classList.add('locked-field');
         }
+        v9LoadCaseMetaForForms(caseId, c);
+      } else {
+        var strip = document.getElementById('v9CaseMetaStrip');
+        if (strip) strip.classList.add('hidden');
       }
     }
     function onGlobalCaseChange(onDone, opts) {
@@ -2055,7 +2065,7 @@
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b><br>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">'+aBase.toLocaleString()+'</b>｜🅱️B區代收<bstyle="color:#1E5F74;">' + bTot.toLocaleString() + '</b><br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
               (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
               '<div class="rec-btn-row">' +
@@ -2123,6 +2133,105 @@
         })
         .Dept05_apiBossApproveRedline({ bossCode: STATE.staffCode, dealNo: dealNo, decision: decision });
     }
+
+    // ==================== V9.0 Phase 3B：案件節點 3「收件業務」與經辦過程摘要即時同步顯示 ====================
+    var V9_FORMS_FB = { ready: false, auth: null, db: null, signedIn: false };
+    var V9_FORMS_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB3lm1JZFCPWLPnjU4t3SD4ZoGw7SUhIlc",
+      authDomain: "threeloans-crm-v9.firebaseapp.com",
+      projectId: "threeloans-crm-v9",
+      storageBucket: "threeloans-crm-v9.firebasestorage.app",
+      messagingSenderId: "417694297638",
+      appId: "1:417694297638:web:7f22d1b97a3bb642f200e7"
+    };
+    function v9FormsEnsureFb(cb) {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.initializeApp) return;
+        if (!V9_FORMS_FB.ready) {
+          var app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(V9_FORMS_FIREBASE_CONFIG);
+          V9_FORMS_FB.auth = firebase.auth();
+          V9_FORMS_FB.db = firebase.firestore();
+          V9_FORMS_FB.ready = true;
+        }
+        var st = (STATE && STATE.data && STATE.data.staff) || {};
+        var code = String(st.code || STATE.staffCode || '').trim().toUpperCase();
+        var rawPhone = String(st.phone || STATE.phone || '').replace(/\D/g, '');
+        if (!code) return;
+        var email = code.toLowerCase() + '@threeloans.internal';
+        var pwd = (rawPhone && rawPhone.length >= 8) ? ('TL#' + rawPhone + '!') : ('TL#' + code + '#2026!');
+        var cur = V9_FORMS_FB.auth.currentUser;
+        if (cur && cur.email === email) {
+          V9_FORMS_FB.signedIn = true;
+          if (typeof cb === 'function') cb();
+        } else {
+          V9_FORMS_FB.auth.signInWithEmailAndPassword(email, pwd)
+            .then(function() { V9_FORMS_FB.signedIn = true; if (typeof cb === 'function') cb(); })
+            .catch(function() {});
+        }
+      } catch (e) {}
+    }
+    function v9NormalizeNodeLabel(nd) {
+      var m = { '洽談': '接單', '委託': '經辦', '進件': '送件', '討論': '送件', '送件窗口核價': '核准' };
+      return m[String(nd || '').trim()] || String(nd || '接單');
+    }
+    function v9ApplyCollectorToForm(collectorCode) {
+      if (!collectorCode) return;
+      var cfH = document.getElementById('cfBindHandler');
+      var dfH = document.getElementById('dfBindHandler');
+      if (cfH && cfH.querySelector('option[value="' + collectorCode + '"]')) cfH.value = collectorCode;
+      if (dfH && dfH.querySelector('option[value="' + collectorCode + '"]')) {
+        dfH.value = collectorCode;
+        if (typeof recalcDealSummary === 'function') recalcDealSummary();
+      }
+      showToast('✅ 已將節點 3 收件業務（' + collectorCode + '）帶入表單經辦欄位！');
+    }
+    function v9RenderFormsCaseMetaStrip(baseCase, fbDoc) {
+      var strip = document.getElementById('v9CaseMetaStrip');
+      if (!strip) return;
+      var nodeTxt = v9NormalizeNodeLabel((fbDoc && fbDoc.currentNode) || (baseCase && baseCase.currentNode) || '接單');
+      var collector = String((fbDoc && fbDoc.collectorStaffCode) || '').trim().toUpperCase();
+      var intakeCh = String((fbDoc && fbDoc.intakeChannel) || '').trim();
+      var chLabel = intakeCh === 'SELF_REFERRAL' ? '🔥 線上自引流' : (intakeCh === 'SELF_CREATED' ? '✍️ 線下自開發' : '🎲 公海派單');
+      var summary = String((fbDoc && fbDoc.handlingSummary) || '').trim();
+      var loanCats = (fbDoc && Array.isArray(fbDoc.loanCategories) && fbDoc.loanCategories.length)
+        ? fbDoc.loanCategories.join('、')
+        : ((baseCase && baseCase.loanType) || '');
+      var alignBtn = collector
+        ? (' <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11.5px;margin-left:4px;" onclick="v9ApplyCollectorToForm(\'' + esc(collector) + '\')">套用收件業務至經辦</button>')
+        : '';
+      strip.innerHTML =
+        '<div><span class="v9-pill-tag">📍 節點：' + esc(nodeTxt) + '</span>' +
+        '<span class="v9-pill-tag">' + chLabel + '</span>' +
+        (collector ? ('<span class="v9-pill-tag" style="background:#FFF0DB;color:#9A4D0A;">👤 收件業務：' + esc(collector) + '</span>' + alignBtn) : '') +
+        (loanCats ? ('<span class="v9-pill-tag">💼 ' + esc(loanCats) + '</span>') : '') +
+        '</div>' +
+        (summary ? ('<div style="margin-top:4px;"><b>📝 經辦過程摘要：</b>' + esc(summary) + '</div>') : '');
+      strip.classList.remove('hidden');
+    }
+    function v9LoadCaseMetaForForms(caseId, baseCase) {
+      if (!caseId) return;
+      v9RenderFormsCaseMetaStrip(baseCase, null);
+      v9FormsEnsureFb(function() {
+        if (!V9_FORMS_FB.db) return;
+        V9_FORMS_FB.db.collection('clients').doc(String(caseId).replace(/\//g, '_')).get()
+          .then(function(doc) {
+            if (!doc.exists) return;
+            var d = doc.data() || {};
+            v9RenderFormsCaseMetaStrip(baseCase, d);
+            // 若為新報件且案件已指定節點 3 收件業務，自動作為預設經辦歸屬（對應定案邊界規則 #5）
+            var col = String(d.collectorStaffCode || '').trim().toUpperCase();
+            if (col && !document.getElementById('dfDealNo').value) {
+              var dfH = document.getElementById('dfBindHandler');
+              if (dfH && dfH.querySelector('option[value="' + col + '"]')) {
+                dfH.value = col;
+                if (typeof recalcDealSummary === 'function') recalcDealSummary();
+              }
+            }
+          })
+          .catch(function() {});
+      });
+    }
+
   </script>
 </body>
 </html>
