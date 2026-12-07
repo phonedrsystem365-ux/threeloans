@@ -29,7 +29,23 @@
     .swr-bar { margin-top: 8px; padding: 6px 11px; border-radius: 9px; background: #FDF7EC; border: 1px solid #DFC4A3; color: #7C5225; font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .swr-bar.fresh { background: #EDF9F3; border-color: #96D8BC; color: #145C41; }
     .water-bar-box { margin-top: 10px; background: #FFFFFF; border-radius: 12px; padding: 9px 12px; border: 1.5px solid var(--border); box-shadow: 0 2px 6px rgba(62,48,36,0.04); }
-    .water-bar-top { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 800; margin-bottom: 6px; color: var(--espresso); }
+    .water-bar-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 13.5px; font-weight: 800; margin-bottom: 7px; color: var(--espresso); }
+    .water-bar-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    #waterBarStatus { white-space: nowrap; font-size: 12.5px; font-weight: 900; }
+    .hdr-guide-btn { display: inline-flex; align-items: center; gap: 3px; background: #FAF5EC; color: #5C4735; text-decoration: none; padding: 5px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; border: 1.5px solid #D8C3A8; white-space: nowrap; }
+    .section-title-stack { display: flex; flex-direction: column; align-items: stretch; gap: 9px; margin: 0 0 12px; padding-left: 11px; border-left: 4px solid var(--milk-tea-deep); }
+    .section-title-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 17px; font-weight: 900; color: var(--espresso); line-height: 1.3; }
+    .section-toolbar-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+    .section-toolbar-3 .btn-sm { width: 100%; padding: 8px 6px; font-size: 12.5px; }
+    .boss-quick-hub { background: linear-gradient(145deg, #FFFFFF 0%, #FAF2E6 100%); border: 1.5px solid #D8C0A2; border-radius: 16px; padding: 15px; margin-bottom: 14px; text-align: left; }
+    .boss-quick-hub-title { font-size: 15px; font-weight: 900; color: #4A3728; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .boss-quick-hub-sub { font-size: 13px; color: #7A6A5B; margin-bottom: 12px; line-height: 1.55; }
+    .boss-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 480px) {
+      .hdr-flex { flex-wrap: wrap; }
+      .hdr-title { font-size: 16.5px; }
+      .hdr-right { width: 100%; justify-content: flex-end; margin-top: 2px; }
+    }
     .bar-track { width: 100%; height: 9px; background: #EFE6DA; border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--success); border-radius: 99px; transition: width 0.35s ease; }
     .bar-fill.warn { background: #D69E2E; }
@@ -51,7 +67,7 @@
     .smart-banner-txt { flex: 1; line-height: 1.5; }
     .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(62,48,36,0.06); border: 1px solid var(--border); }
     .card-navy { background: linear-gradient(145deg, #FFFFFF 0%, #F7EDE0 100%); color: var(--espresso); border: 1.5px solid var(--milk-tea); box-shadow: 0 6px 18px rgba(166,127,83,0.13); }
-    .section-title { font-size: 17.5px; font-weight: 900; color: var(--espresso); margin: 0 0 12px; padding-left: 11px; border-left: 4px solid var(--milk-tea-deep); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .section-title { font-size: 17px; font-weight: 900; color: var(--espresso); margin: 0 0 12px; padding-left: 11px; border-left: 4px solid var(--milk-tea-deep); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .card-navy .section-title { color: var(--espresso); border-left-color: var(--caramel); }
     .form-group { margin-bottom: 13px; }
     label { display: block; font-size: 14.5px; font-weight: 800; color: var(--espresso-mid); margin-bottom: 5px; }
@@ -201,6 +217,7 @@
         </div>
       </div>
       <div class="hdr-right">
+        <a class="hdr-guide-btn" href="./guide.html" target="_blank" rel="noopener">📖 導覽</a>
         <a id="hdrLineShareBtn" class="hdr-share-btn hidden" href="#" target="_blank" rel="noopener">📤 分享管家</a>
         <span class="role-pill" id="hdrRoleBadge">未驗證</span>
       </div>
@@ -212,7 +229,7 @@
     <div id="waterBarBox" class="water-bar-box hidden">
       <div class="water-bar-top">
         <span id="waterBarLabel">🌊 個人名單水位：0 / 30 員</span>
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div class="water-bar-meta">
           <span id="waterRefillBadge" class="refill-pill">🎯 補位：主管指派</span>
           <span id="waterBarStatus" style="color:#1E7E5A;">正常可接單</span>
         </div>
@@ -290,9 +307,12 @@
         <input type="text" id="searchMyInput" placeholder="🔍 搜尋姓名、案號、節點或狀態..." oninput="renderMyActiveCases()">
         <button class="btn btn-navy btn-sm" style="white-space:nowrap;" onclick="openOfflineLeadModal()">＋ 新增客戶</button>
       </div>
-      <div class="section-title">
-        <span>🌊 我的活躍水位名單 <span id="v9LiveBadge" class="v9-live-pill hidden">⚡ 熱庫即時</span></span>
-        <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
+      <div class="section-title-stack">
+        <div class="section-title-row1">
+          <span>🌊 我的活躍水位名單</span>
+          <span id="v9LiveBadge" class="v9-live-pill hidden">⚡ 熱庫即時</span>
+        </div>
+        <div class="section-toolbar-3">
           <button type="button" class="btn btn-outline btn-sm" onclick="openColdHistoryModal()">🧊 90天冷庫</button>
           <button type="button" id="btnToggleMyBatch" class="btn btn-outline btn-sm btn-batch-toggle" onclick="toggleMyBatchMode()">☑️ 批次管理</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="manualHardRefresh()">🔄 強制刷新</button>
@@ -1534,7 +1554,24 @@
       });
       var box = document.getElementById('myActiveList');
       updateMyBatchBar();
-      if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;">' + (canViewPublicPool() ? '目前水位內尚無符合條件之活躍案件，可前往「公海派單」派單或點擊「＋ 新增客戶」。' : '目前水位內尚無符合條件之活躍案件，系統將自動隨機派單補滿 30 位，您亦可隨時點擊「＋ 新增客戶」。') + '</div>'; return; }
+      if (list.length === 0) {
+        if (!q && canViewPublicPool()) {
+          var poolTotal = (APP.data && (APP.data._swrTotalPublicCount || (APP.data.publicPoolCases || []).length)) || 0;
+          var pendTotal = (APP.data && APP.data.pendingApprovals) ? APP.data.pendingApprovals.length : 0;
+          box.innerHTML = '<div class="boss-quick-hub">' +
+            '<div class="boss-quick-hub-title"><span>👑 總部管理快速工作站</span><span class="badge badge-gold">白名單全視角</span></div>' +
+            '<div class="boss-quick-hub-sub">您的個人經辦水位目前為 0 筆（屬總管理處正常狀態）。您可直接由下方快速進入總部核心作業：</div>' +
+            '<div class="boss-quick-grid">' +
+              '<button type="button" class="btn btn-gold btn-sm" style="width:100%;" onclick="switchTab(\'pool\')">📥 公海派單 (' + poolTotal + ')</button>' +
+              '<button type="button" class="btn ' + (pendTotal > 0 ? 'btn-danger' : 'btn-navy') + ' btn-sm" style="width:100%;" onclick="switchTab(\'pool\')">🚨 待審批 (' + pendTotal + ')</button>' +
+              '<a class="btn btn-navy btn-sm" style="width:100%;" href="' + escHtml(buildDeptUrl('boss', {})) + '" target="_blank" rel="noopener">👑 總裁戰情室</a>' +
+              '<a class="btn btn-outline btn-sm" style="width:100%;" href="./guide.html" target="_blank" rel="noopener">📖 V9.0 系統導覽</a>' +
+            '</div></div>';
+          return;
+        }
+        box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;">' + (q ? '查無符合「' + escHtml(q) + '」的案件，請清除關鍵字或改用「🧊 90天冷庫」調閱早期資料。' : '目前水位內尚無活躍案件，系統將自動隨機派單補滿 30 位，您亦可隨時點擊「＋ 新增客戶」或分享專屬連結破頂 +1。') + '</div>';
+        return;
+      }
       var caps = getMyCapabilities();
       var canManageBlacklist = Boolean(caps.canManageBlacklist);
       var canDispatchContract = Boolean(caps.canDispatchContract);
