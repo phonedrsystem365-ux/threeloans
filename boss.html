@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜劉總決策戰情室與八大參數控制台</title>
+  <title>三貸同堂｜V9.0 劉總決策戰情室與動態參數控制台</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --espresso: #3E3024; --espresso-mid: #5C4735; --milk-tea: #C8A882;
@@ -165,6 +168,9 @@
     .skeleton-line.short { width: 55%; } .skeleton-line.med { width: 78%; }
     @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     .modal-sheet { -webkit-overflow-scrolling: touch; }
+    .v9-cfg-card { margin-top: 12px; padding: 14px; border-radius: 12px; background: #FFFDF9; border: 2px solid #B87B3E; box-shadow: 0 3px 10px rgba(184,123,62,0.1); }
+    .v9-live-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: #EDF9F3; color: #145C41; border: 1px solid #9ED8B8; }
+    .v9-hint-note { font-size: 12px; color: #7A6A5B; margin: 4px 0 8px; line-height: 1.5; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -554,6 +560,44 @@
           <div class="form-group"><label>動態職掌權限矩陣 JSON</label><textarea id="pRbacJson" class="boss-only" rows="3"></textarea></div>
         </div>
         <div class="param-block"><div class="param-hdr">📣 全民官方 LINE 統一分享公版文案</div><textarea id="pShareText" class="boss-only" rows="3"></textarea></div>
+        <div class="v9-cfg-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <span style="font-size:15px;font-weight:900;color:#4A3728;">⚡ V9.0 雙軌滿水位（30位破頂+1）× 動態表單參數控制台</span>
+            <span id="v9BossLiveBadge" class="v9-live-pill">⚡ Firestore 熱庫即時同步</span>
+          </div>
+          <div class="v9-hint-note">在此增修貸款類別、客戶來源、填寫說明或雙軌滿水位規則後，點擊下方「⚡ 立即發佈 V9.0 動態參數」，<b>免修改程式碼、全體業務手機端 0.1 秒即時生效</b>！</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>🌊 基礎公海水位上限（BASE_WATER_CAP）</label>
+              <input type="number" id="v9BaseWaterCap" class="boss-only" value="30" min="1" max="500">
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <label class="chk-pill" style="width:100%;margin-bottom:0;">
+                <input type="checkbox" id="v9SelfOverflowEnabled" class="boss-only" checked>
+                <span>🔥 啟用自引流／自開發破頂 +1（消化回 30 不補公海）</span>
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>📣 動態客戶來源選單（以逗號分隔，建議保留「自行新增」）</label>
+            <input type="text" id="v9ClientSources" class="boss-only" value="官網初評,LINE管家,轉介紹,公海名單,自行新增" placeholder="官網初評,LINE管家,轉介紹,公海名單,自行新增">
+          </div>
+          <div class="form-group">
+            <label>💼 動態 9 大貸款類別清單（以逗號分隔，可隨時擴充新產品免改程式）</label>
+            <textarea id="v9LoanCategories" class="boss-only" rows="2" placeholder="信貸,房貸,車貸,汽機車貸款,手機貸款,商品貸款,債務整合,債務協商,債務更生">信貸,房貸,車貸,汽機車貸款,手機貸款,商品貸款,債務整合,債務協商,債務更生</textarea>
+          </div>
+          <div style="font-size:13px;font-weight:900;color:#7C4D16;margin:8px 0 6px;">📝 前端表單常駐「填寫說明」文案管理（直接修改即時更新）</div>
+          <div class="grid-2">
+            <div class="form-group"><label>客戶姓名說明</label><input type="text" id="v9HintName" class="boss-only" value="請填寫客戶真實姓名或稱謂（必填）"></div>
+            <div class="form-group"><label>聯絡手機說明</label><input type="text" id="v9HintPhone" class="boss-only" value="請輸入 10 碼手機號碼，系統將自動清除空白與橫線並查重（必填）"></div>
+            <div class="form-group"><label>客戶來源說明</label><input type="text" id="v9HintSource" class="boss-only" value="請選擇客戶來源，線下自行開發請選「自行新增」"></div>
+            <div class="form-group"><label>貸款類別說明</label><input type="text" id="v9HintLoanCat" class="boss-only" value="可複選申辦類別，若有特殊需求請填寫下方選填補充欄位"></div>
+            <div class="form-group"><label>收件業務說明（節點 3）</label><input type="text" id="v9HintCollector" class="boss-only" value="進入「3. 收件」節點時必填，標記負責收件歸屬業務"></div>
+            <div class="form-group"><label>經辦過程摘要說明</label><input type="text" id="v9HintSummary" class="boss-only" value="請精簡紀錄本次經辦重點結論，列表卡片將立即顯示供主管與業務秒看"></div>
+          </div>
+          <button type="button" id="btnSaveV9DynamicConfig" class="btn btn-navy boss-only" onclick="saveV9DynamicConfig()">⚡ 立即發佈 V9.0 動態參數至全體前端（0.1秒生效）</button>
+        </div>
+        <div style="height:12px;"></div>
         <button id="btnSaveBossParams" class="btn btn-gold boss-only" onclick="saveBossParams()">💾 一鍵儲存參數、推播開關與 RBAC 至全系統</button>
       </div>
     </section>
@@ -671,9 +715,17 @@
           <button id="btnInstallCron" class="btn btn-success boss-only" onclick="installDailyCron()">⏰ 安裝每日 09:00 自動排程</button>
           <button id="btnRunCronNow" class="btn btn-gold boss-only" onclick="runCronNow()">⚡ 立即手動執行一次巡檢</button>
         </div>
-        <div class="grid-2">
+        <div class="grid-2" style="margin-bottom:8px;">
           <button type="button" id="btnBossWarmupNow" class="btn btn-navy boss-only" onclick="execBossWarmupNow()">🚀 立即暖機全站快取</button>
           <button type="button" id="btnBossInitV803" class="btn btn-outline boss-only" onclick="execBossInitV803()">⚙️ V8.0.3 參數一鍵初始化</button>
+        </div>
+        <div style="border-top:1px dashed #DFC4A3;padding-top:10px;margin-top:6px;">
+          <div style="font-size:13px;font-weight:900;color:#7C4D16;margin-bottom:8px;">⚡ V9.0 Firebase 熱庫與 90 天冷歸檔維運控制台</div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button type="button" id="btnV9ProcessJobs" class="btn btn-gold boss-only" onclick="execV9ProcessAsyncJobs()">🔄 立即消費 async_jobs 佇列</button>
+            <button type="button" id="btnV9Archive90D" class="btn btn-outline boss-only" onclick="execV9ArchiveCold90D()">🧊 試跑 90 天冷歸檔掃描</button>
+          </div>
+          <button type="button" id="btnV9SyncStaffCfg" class="btn btn-navy boss-only" onclick="execV9SyncStaffAndConfig()">☁️ 同步表 3 員工與表 8 參數至 Firebase 熱庫</button>
         </div>
       </div>
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutBossSession()">🔄 切換登入帳號／清除本機記憶與快取</button>
@@ -691,7 +743,16 @@
   <script>
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
-    var BOSS_SWR_PREFIX = 'THREELOANS_BOSS_SWR_V803_';
+    var BOSS_SWR_PREFIX = 'THREELOANS_BOSS_SWR_V900_';
+    var V9_BOSS_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB3lm1JZFCPWLPnjU4t3SD4ZoGw7SUhIlc",
+      authDomain: "threeloans-crm-v9.firebaseapp.com",
+      projectId: "threeloans-crm-v9",
+      storageBucket: "threeloans-crm-v9.firebasestorage.app",
+      messagingSenderId: "417694297638",
+      appId: "1:417694297638:web:7f22d1b97a3bb642f200e7"
+    };
+    var V9_BOSS_FB = { app: null, auth: null, db: null, ready: false, signedInUid: '', unsubConfig: null, liveConfig: null };
     var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 24;
 
     function parseUrlParams() {
@@ -823,6 +884,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
+      v9BossInitFirebase();
       initNotifyCheckboxes();
       document.querySelectorAll('.period-pill[data-period]').forEach(function(btn) { btn.classList.toggle('active', btn.getAttribute('data-period') === BOSS.period); });
       var initTab = String(RAW_PARAMS.tab || '').toLowerCase();
@@ -1265,7 +1327,7 @@
     }
     function clearBossSession() { try { localStorage.removeItem(STAFF_STORAGE_KEY); } catch (e) {} clearAllBossSwrCache(); }
     function logoutBossSession() {
-      clearBossSession(); BOSS.lineUid = ''; BOSS.phone = ''; BOSS.staffCode = ''; BOSS.data = null; BOSS.vaultContracts = []; setSwrStatus(null);
+      v9BossDisconnectRealtime(true); clearBossSession(); BOSS.lineUid = ''; BOSS.phone = ''; BOSS.staffCode = ''; BOSS.data = null; BOSS.vaultContracts = []; setSwrStatus(null);
       document.getElementById('mainApp').classList.add('hidden'); document.getElementById('hdrBossShareBtn').classList.add('hidden');
       document.getElementById('hdrBossInfo').textContent = '請輸入授權手機重新驗證'; document.getElementById('hdrEnvBadge').textContent = '待驗證';
       document.getElementById('inpBossPhone').value = ''; document.getElementById('inpBossCode').value = '';
@@ -1342,6 +1404,7 @@
           document.getElementById('loginWall').classList.add('hidden');
           document.getElementById('mainApp').classList.remove('hidden');
           renderAllBossPanels(res);
+          v9BossConnectRealtime();
           setSwrStatus('fresh', '✅ 雲端戰情與組織法務已同步至最新狀態');
           setTimeout(function() { var bar = document.getElementById('swrSyncBar'); if (bar && bar.classList.contains('fresh')) bar.classList.add('hidden'); }, 3200);
           loadBossVaultContracts(true);
@@ -2157,6 +2220,176 @@
           excelSafeZero: document.getElementById('erpExcelSafeZero').checked
         });
     }
+
+    // ==================== V9.0 Phase 3B：Firebase 熱庫動態參數控制台 & 維運工具 ====================
+    function v9BossNormalizePhone(raw) {
+      var d = String(raw || '').replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); }).replace(/\D/g, '');
+      if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
+      else if (d.length === 9 && d.indexOf('9') === 0) d = '0' + d;
+      return d;
+    }
+    function v9BossInitFirebase() {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.initializeApp) return;
+        V9_BOSS_FB.app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(V9_BOSS_FIREBASE_CONFIG);
+        V9_BOSS_FB.auth = firebase.auth();
+        V9_BOSS_FB.db = firebase.firestore();
+        V9_BOSS_FB.ready = true;
+      } catch (e) { V9_BOSS_FB.ready = false; }
+    }
+    function v9BossDisconnectRealtime(signOutAuth) {
+      try { if (V9_BOSS_FB.unsubConfig) { V9_BOSS_FB.unsubConfig(); V9_BOSS_FB.unsubConfig = null; } } catch (e) {}
+      V9_BOSS_FB.signedInUid = '';
+      if (signOutAuth && V9_BOSS_FB.auth) { try { V9_BOSS_FB.auth.signOut(); } catch (e) {} }
+    }
+    function v9BossFillDynamicConfigUI(cfg) {
+      if (!cfg) return;
+      V9_BOSS_FB.liveConfig = cfg;
+      var setV = function(id, val) { var el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = val; };
+      if (cfg.baseWaterCap !== undefined) setV('v9BaseWaterCap', cfg.baseWaterCap);
+      var ovChk = document.getElementById('v9SelfOverflowEnabled');
+      if (ovChk && cfg.selfReferralOverflowEnabled !== undefined) ovChk.checked = Boolean(cfg.selfReferralOverflowEnabled);
+      if (Array.isArray(cfg.clientSources) && cfg.clientSources.length) setV('v9ClientSources', cfg.clientSources.join(','));
+      if (Array.isArray(cfg.loanCategories) && cfg.loanCategories.length) setV('v9LoanCategories', cfg.loanCategories.join(','));
+      var h = cfg.formHints || {};
+      if (h.clientName) setV('v9HintName', h.clientName);
+      if (h.phone) setV('v9HintPhone', h.phone);
+      if (h.clientSource) setV('v9HintSource', h.clientSource);
+      if (h.loanCategories) setV('v9HintLoanCat', h.loanCategories);
+      if (h.collectorStaffCode) setV('v9HintCollector', h.collectorStaffCode);
+      if (h.handlingSummary) setV('v9HintSummary', h.handlingSummary);
+      var badge = document.getElementById('v9BossLiveBadge');
+      if (badge) badge.textContent = '⚡ 熱庫已連線（基礎 ' + (cfg.baseWaterCap || 30) + ' 位｜' + ((cfg.loanCategories && cfg.loanCategories.length) || 9) + ' 大類別）';
+    }
+    function v9BossConnectRealtime() {
+      if (!V9_BOSS_FB.ready || !V9_BOSS_FB.auth || !V9_BOSS_FB.db || !BOSS.staffCode) return;
+      var code = String(BOSS.staffCode || '').trim().toUpperCase();
+      var cleanPhone = v9BossNormalizePhone(BOSS.phone || '');
+      var email = code.toLowerCase() + '@threeloans.internal';
+      var pwd = (cleanPhone && cleanPhone.length >= 8) ? ('TL#' + cleanPhone + '!') : ('TL#' + code + '#2026!');
+      var startListen = function(uid) {
+        if (V9_BOSS_FB.signedInUid === uid && V9_BOSS_FB.unsubConfig) return;
+        v9BossDisconnectRealtime(false);
+        V9_BOSS_FB.signedInUid = uid;
+        V9_BOSS_FB.unsubConfig = V9_BOSS_FB.db.collection('system_config').doc('main').onSnapshot(function(snap) {
+          if (snap.exists) v9BossFillDynamicConfigUI(snap.data() || {});
+        }, function() {});
+      };
+      var cur = V9_BOSS_FB.auth.currentUser;
+      if (cur && cur.email === email) {
+        startListen(cur.uid);
+      } else {
+        V9_BOSS_FB.auth.signInWithEmailAndPassword(email, pwd)
+          .then(function(cred) { if (cred && cred.user) startListen(cred.user.uid); })
+          .catch(function() {});
+      }
+    }
+    function saveV9DynamicConfig() {
+      if (!acquireActionLock('saveV9DynamicConfig', 'btnSaveV9DynamicConfig')) return;
+      var baseCap = Math.max(1, Number(document.getElementById('v9BaseWaterCap').value || 30));
+      var selfOv = Boolean(document.getElementById('v9SelfOverflowEnabled').checked);
+      var splitList = function(raw) {
+        return String(raw || '').split(/[,，、;\n]+/).map(function(x) { return x.trim(); }).filter(Boolean);
+      };
+      var sources = splitList(document.getElementById('v9ClientSources').value);
+      if (sources.indexOf('自行新增') === -1) sources.push('自行新增');
+      var loanCats = splitList(document.getElementById('v9LoanCategories').value);
+      if (loanCats.length === 0) {
+        releaseActionLock('saveV9DynamicConfig', 'btnSaveV9DynamicConfig');
+        return showToast('請至少保留 1 項貸款類別！');
+      }
+      var formHints = {
+        clientName: document.getElementById('v9HintName').value.trim(),
+        phone: document.getElementById('v9HintPhone').value.trim(),
+        clientSource: document.getElementById('v9HintSource').value.trim(),
+        loanCategories: document.getElementById('v9HintLoanCat').value.trim(),
+        collectorStaffCode: document.getElementById('v9HintCollector').value.trim(),
+        handlingSummary: document.getElementById('v9HintSummary').value.trim()
+      };
+
+      var writeToFirestore = function() {
+        if (!V9_BOSS_FB.ready || !V9_BOSS_FB.db || !V9_BOSS_FB.signedInUid) {
+          return Promise.reject(new Error('Firebase 熱庫尚未完成白名單驗證連線，請先按「🔄 刷新」重試。'));
+        }
+        return V9_BOSS_FB.db.collection('system_config').doc('main').set({
+          baseWaterCap: baseCap,
+          selfReferralOverflowEnabled: selfOv,
+          clientSources: sources,
+          loanCategories: loanCats,
+          formHints: formHints,
+          updatedAt: firebase.firestore.Timestamp.now()
+        }, { merge: true });
+      };
+
+      writeToFirestore()
+        .then(function() {
+          releaseActionLock('saveV9DynamicConfig', 'btnSaveV9DynamicConfig');
+          document.getElementById('pWaterLimit').value = baseCap;
+          // 背景同步基礎水位至表 8 保持雙邊一致
+          try {
+            google.script.run.Dept06_apiSaveBossParams({
+              bossCode: BOSS.staffCode,
+              params: { defaultWaterLimit: String(baseCap) }
+            });
+          } catch (bgErr) {}
+          showNextStepModal({
+            title: '⚡ V9.0 動態參數已於 0.1 秒發佈生效！',
+            desc: '全體業務行動工作台（staff.html）已即時同步最新設定，完全免修改程式碼！',
+            extraTone: 'ok',
+            extraHtml: '🌊 基礎公海水位：<b>' + baseCap + ' 位</b>（自引流破頂 +1：<b>' + (selfOv ? '開啟' : '關閉') + '</b>）<br>💼 貸款類別（' + loanCats.length + ' 項）：' + esc(loanCats.join('、')) + '<br>📣 客戶來源（' + sources.length + ' 項）：' + esc(sources.join('、')),
+            actions: [
+              { label: '🌊 開啟行動工作台實測效果', btnClass: 'btn-gold', onClick: function() { openSiblingPage('staff.html', 'tab=my'); } },
+              { label: '⚖️ 留在參數控制台', btnClass: 'btn-outline', onClick: function() {} }
+            ]
+          });
+        })
+        .catch(function(err) {
+          releaseActionLock('saveV9DynamicConfig', 'btnSaveV9DynamicConfig');
+          showToast('發佈失敗：' + err.message);
+        });
+    }
+    function execV9ProcessAsyncJobs() {
+      if (!acquireActionLock('v9ProcessJobs', 'btnV9ProcessJobs')) return;
+      setLoading(true, '正在消費處理 async_jobs 防漏佇列...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('v9ProcessJobs', 'btnV9ProcessJobs'); setLoading(false);
+          var msg = '✅ 佇列補掃完成！共掃描 ' + ((r && r.processed) || 0) + ' 筆（成功 ' + ((r && r.succeeded) || 0) + ' 筆／失敗 ' + ((r && r.failed) || 0) + ' 筆）';
+          showToast(msg);
+        })
+        .withFailureHandler(function(err) { releaseActionLock('v9ProcessJobs', 'btnV9ProcessJobs'); setLoading(false); showToast('佇列執行異常：' + err.message); })
+        .V9_apiProcessAsyncJobs({ limit: 35 });
+    }
+    function execV9ArchiveCold90D() {
+      if (!acquireActionLock('v9Archive90D', 'btnV9Archive90D')) return;
+      setLoading(true, '正在掃描結案滿 90 天冷歸檔資格（安全預覽模式）...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('v9Archive90D', 'btnV9Archive90D'); setLoading(false);
+          showNextStepModal({
+            title: '🧊 90 天冷歸檔掃描報告',
+            desc: (r && r.message) || '掃描完成！',
+            extraTone: 'ok',
+            extraHtml: '符合 90 天冷歸檔條件筆數：<b>' + ((r && r.eligibleCount) || 0) + ' 筆</b>。<br>💡 正式瘦身由每日凌晨 03:00 排程自動執行，表 1 歷史資料永久保留不刪除。',
+            actions: [{ label: '✅ 了解', btnClass: 'btn-gold', onClick: function() {} }]
+          });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('v9Archive90D', 'btnV9Archive90D'); setLoading(false); showToast('冷歸檔掃描異常：' + err.message); })
+        .V9_apiRunArchiveColdCases90D({ dryRun: true });
+    }
+    function execV9SyncStaffAndConfig() {
+      if (!confirm('☁️ 確定立即將表 3 員工名單與表 8 參數同步寫入 Firebase 熱庫？')) return;
+      if (!acquireActionLock('v9SyncStaffCfg', 'btnV9SyncStaffCfg')) return;
+      setLoading(true, '正在同步表 3 員工憑證與表 8 系統參數至 Firebase...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('v9SyncStaffCfg', 'btnV9SyncStaffCfg'); setLoading(false);
+          showToast((r && r.success) ? '✅ 已同步最新員工憑證與參數至 Firebase 熱庫！' : ((r && r.message) || '同步失敗'));
+        })
+        .withFailureHandler(function(err) { releaseActionLock('v9SyncStaffCfg', 'btnV9SyncStaffCfg'); setLoading(false); showToast('同步異常：' + err.message); })
+        .Step5B_V9階段一_2_擴充表1表8並同步參數與員工();
+    }
+
   </script>
 </body>
 </html>
