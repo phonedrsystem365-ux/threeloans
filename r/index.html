@@ -176,18 +176,21 @@
           qs.push('tab=' + encodeURIComponent(targetType));
         }
         if (safeCode) {
+          // V9.0 B9 雙參數透傳（ref + c），100% 鎖定推薦業務並觸發滿水位自引流破頂 +1
           qs.push('ref=' + encodeURIComponent(safeCode));
+          qs.push('c=' + encodeURIComponent(safeCode));
+          qs.push('utm_source=self_referral');
         }
         qs.push('openExternalBrowser=1');
         targetUrl = '../index.html?' + qs.join('&');
-        if (subEl) subEl.textContent = '正在為您開啟 60 秒免費月付試算與初評';
+        if (subEl) subEl.textContent = '正在為您開啟 60 秒免費月付試算與免簽初評';
         if (btnEl) {
-          btnEl.textContent = '立即開啟 60 秒免費試算';
+          btnEl.textContent = '立即開啟 60 秒免費初評（免簽名）';
           btnEl.classList.add('btn-calc');
           btnEl.href = targetUrl;
         }
         if (tipEl) {
-          tipEl.innerHTML = '若未自動跳轉，請點擊上方按鈕；<br>填寫初評不拉聯徵，核准對保前 0 元收費。';
+          tipEl.innerHTML = '若未自動跳轉，請點擊上方按鈕；<br>初評完全免簽名、不拉聯徵，核准對保前 0 元收費。';
         }
       } else {
         // 預設指向正式藍盾 @threeloans；測試環境透過 GAS 自動帶 ?oa=@xxxx 切換
