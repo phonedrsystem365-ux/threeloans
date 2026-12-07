@@ -171,6 +171,16 @@
     .v9-cfg-card { margin-top: 12px; padding: 14px; border-radius: 12px; background: #FFFDF9; border: 2px solid #B87B3E; box-shadow: 0 3px 10px rgba(184,123,62,0.1); }
     .v9-live-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: #EDF9F3; color: #145C41; border: 1px solid #9ED8B8; }
     .v9-hint-note { font-size: 12px; color: #7A6A5B; margin: 4px 0 8px; line-height: 1.5; }
+    .hdr-guide-btn { display: inline-flex; align-items: center; gap: 3px; background: #FAF5EC; color: #5C4735; text-decoration: none; padding: 5px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; border: 1.5px solid #D8C3A8; white-space: nowrap; }
+    .uat-summary-box { padding: 12px; border-radius: 11px; margin-bottom: 10px; font-size: 13.5px; line-height: 1.6; font-weight: 800; }
+    .uat-summary-box.pass { background: #EDF9F3; border: 1.5px solid #7AD0AE; color: #145C41; }
+    .uat-summary-box.fail { background: #FFF5F5; border: 1.5px solid #F3A6A6; color: #9B1C1C; }
+    .uat-item-row { border: 1px solid #E6D9C8; border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; background: #FFFFFF; font-size: 12.5px; line-height: 1.55; }
+    .uat-item-row.fail { border-color: #F3A6A6; background: #FFF8F8; }
+    @media (max-width: 480px) {
+      .hdr-row { flex-wrap: wrap; }
+      .hdr-actions { width: 100%; justify-content: flex-end; margin-top: 2px; }
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -185,6 +195,7 @@
         </div>
       </div>
       <div class="hdr-actions">
+        <a class="hdr-guide-btn" href="./guide.html" target="_blank" rel="noopener">📖 導覽</a>
         <a id="hdrBossShareBtn" class="hdr-share-btn hidden" href="#" target="_blank" rel="noopener">📤 分享管家</a>
         <span id="hdrEnvBadge" class="env-badge">待驗證</span>
       </div>
@@ -725,7 +736,15 @@
             <button type="button" id="btnV9ProcessJobs" class="btn btn-gold boss-only" onclick="execV9ProcessAsyncJobs()">🔄 立即消費 async_jobs 佇列</button>
             <button type="button" id="btnV9Archive90D" class="btn btn-outline boss-only" onclick="execV9ArchiveCold90D()">🧊 試跑 90 天冷歸檔掃描</button>
           </div>
-          <button type="button" id="btnV9SyncStaffCfg" class="btn btn-navy boss-only" onclick="execV9SyncStaffAndConfig()">☁️ 同步表 3 員工與表 8 參數至 Firebase 熱庫</button>
+          <button type="button" id="btnV9SyncStaffCfg" class="btn btn-navy boss-only" style="margin-bottom:10px;" onclick="execV9SyncStaffAndConfig()">☁️ 同步表 3 員工與表 8 參數至 Firebase 熱庫</button>
+          <div style="background:#FDF7EC;border:2px solid #B87B3E;border-radius:12px;padding:12px;">
+            <div style="font-size:14px;font-weight:900;color:#4A3728;margin-bottom:4px;">🤖 V9.0 一鍵全流程自動沙盒實測（Auto-UAT 15 大關）</div>
+            <div style="font-size:12.5px;color:#6E5A49;margin-bottom:9px;line-height:1.55;">
+              無須準備真實客戶！按下後由智能管家於隔離沙盒自動實測：<b>熱庫連線、async_jobs 不掉單、電話三合一防重、直編詳情、免簽初評、滿水位 30➔31➔32➔31➔30➔29➔30 雙軌破頂與消化不補位、節點 3 收件必填、出水庫秒隱藏、90 天冷歸檔與私密 Drive／財務回歸</b>，結束後 100% 自動清場零殘留！
+            </div>
+            <button type="button" id="btnRunV9AutoUat" class="btn btn-gold boss-only" onclick="execV9AutoUat()">🤖 一鍵啟動全流程自動實測（約 20～40 秒）</button>
+            <div id="v9AutoUatReportBox" class="hidden" style="margin-top:12px;"></div>
+          </div>
         </div>
       </div>
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutBossSession()">🔄 切換登入帳號／清除本機記憶與快取</button>
@@ -2388,6 +2407,59 @@
         })
         .withFailureHandler(function(err) { releaseActionLock('v9SyncStaffCfg', 'btnV9SyncStaffCfg'); setLoading(false); showToast('同步異常：' + err.message); })
         .Step5B_V9階段一_2_擴充表1表8並同步參數與員工();
+    }
+
+
+    function execV9AutoUat() {
+      if (!confirm('🤖 確定立即啟動【V9.0 全流程 15 項自動沙盒實測】？\n（全程僅使用臨時沙盒帳號 UAT99/UAT98，絕不影響真實客戶與員工，結束後 100% 自動清除測試資料）')) return;
+      if (!acquireActionLock('v9AutoUat', 'btnRunV9AutoUat')) return;
+      var box = document.getElementById('v9AutoUatReportBox');
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">⏳ 智能管家正在沙盒中逐項執行 15 大端到端實測（含 30➔31➔32➔31➔30➔29➔30 雙軌水位實測與自動清場），請稍候約 20～40 秒...</div>';
+      }
+      setLoading(true, '🤖 正在執行 V9.0 全流程 15 項自動沙盒實測並自動清場...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('v9AutoUat', 'btnRunV9AutoUat'); setLoading(false);
+          if (!r || !r.success) {
+            if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 實測啟動失敗：' + esc((r && r.message) || '未知異常') + '</div>';
+            return showToast((r && r.message) || '自動實測啟動失敗');
+          }
+          var clean = r.cleanupReport || {};
+          var headCls = r.allPassed ? 'pass' : 'fail';
+          var headIcon = r.allPassed ? '🎉 全部綠燈通關！系統已具備正式切換鎖定條件' : ('⚠️ 偵測到 ' + r.failedCount + ' 項待修正，請見下方紅燈建議');
+          var rowsHtml = (r.checks || []).map(function(ck) {
+            var ok = ck.status === 'PASS';
+            return '<div class="uat-item-row' + (ok ? '' : ' fail') + '">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<b style="color:' + (ok ? '#145C41' : '#9B1C1C') + ';">' + (ok ? '✅ ' : '❌ ') + '[' + esc(ck.code) + '｜' + esc(ck.uatRef) + '] ' + esc(ck.title) + '</b>' +
+                '<span class="badge ' + (ok ? 'badge-ok' : 'badge-red') + '">' + esc(ck.status) + '・' + Number(ck.ms || 0) + 'ms</span>' +
+              '</div>' +
+              '<div style="color:#4A3728;margin-top:4px;">➔ ' + esc(ck.detail) + '</div>' +
+              (ck.fixHint ? ('<div style="color:#9B1C1C;font-weight:800;margin-top:4px;">🛠️ 建議修正：' + esc(ck.fixHint) + '</div>') : '') +
+            '</div>';
+          }).join('');
+          if (box) {
+            box.classList.remove('hidden');
+            box.innerHTML =
+              '<div class="uat-summary-box ' + headCls + '">' +
+                headIcon + '<br>' +
+                '📊 實測統計：<b>' + r.passedCount + ' / ' + r.totalCount + ' 項通過</b>｜耗時 ' + (Number(r.elapsedMs || 0) / 1000).toFixed(1) + ' 秒｜測試時間：' + esc(r.testedAt || '') + '<br>' +
+                '🧹 自動清場完成：試算表測試列清除 ' + Number(clean.sheetsDeleted || 0) + ' 列｜Firestore 清除 ' + Number(clean.firestoreDeleted || 0) + ' 筆｜臨時 Auth 清除 ' + Number(clean.authDeleted || 0) + ' 組（正式庫 0 殘留）' +
+              '</div>' +
+              '<div style="margin-bottom:8px;"><button type="button" class="btn btn-outline btn-sm" onclick="copyTextToClipboard(window.__LAST_UAT_REPORT || \'\', \'自動實測文字報告\')">📋 複製完整文字報告傳給顧問／管家</button></div>' +
+              rowsHtml;
+          }
+          window.__LAST_UAT_REPORT = r.summaryText || '';
+          showToast(r.allPassed ? '🎉 V9.0 15 項自動實測全部綠燈通關！' : ('⚠️ 實測完成：' + r.passedCount + '/' + r.totalCount + ' 通過，請檢視紅燈報告'));
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('v9AutoUat', 'btnRunV9AutoUat'); setLoading(false);
+          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線或執行逾時：' + esc(err.message) + '（請確認 Dept01G_V9_AutoUAT.gs 與新版 Dept01_Core_Center.gs 已覆蓋部署至 GAS）</div>';
+          showToast('自動實測異常：' + err.message);
+        })
+        .V9_apiRunFullAutoUAT({ operatorCode: BOSS.staffCode, bossCode: BOSS.staffCode });
     }
 
   </script>
