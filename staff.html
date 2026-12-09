@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.0 極速行動工作台與雙軌水位系統</title>
+  <title>三貸同堂｜V9.2 極速行動工作台與雙軌水位系統</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -195,6 +195,8 @@
     .intake-pill.self-ref { background: #FFF0DB; color: #9A4D0A; border: 1px solid #F2C384; }
     .intake-pill.self-new { background: #E9F6EF; color: #145C41; border: 1px solid #9ED8B8; }
     .intake-pill.pub-pool { background: #F1ECE6; color: #6E5A49; border: 1px solid #D9C9B8; }
+    .intake-pill.boss-force { background: linear-gradient(135deg, #6B21A8, #9333EA); color: #FFFDF9; border: 1px solid #581C87; box-shadow: 0 2px 5px rgba(107,33,168,0.22); }
+    .force-overflow-box { background: #FFF8EB; border: 1.5px solid #D97706; border-radius: 11px; padding: 10px 12px; margin-bottom: 12px; }
     .overflow-badge { display: inline-block; background: linear-gradient(135deg, #D97706, #B45309); color: #FFFDF9; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 900; margin-left: 6px; }
     .phone-check-box { background: #FAF5EC; border: 1.5px solid #DFC4A3; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     .phone-status-msg { margin-top: 8px; padding: 8px 10px; border-radius: 9px; font-size: 13px; font-weight: 800; line-height: 1.5; }
@@ -479,16 +481,23 @@
     </div>
   </div>
 
-  <!-- 彈窗 3：主管派單／審批轉派 -->
+  <!-- 彈窗 3：主管派單／審批轉派（V9.2 支援劉總強制破頂特派） -->
   <div id="modalDispatch" class="modal-bg" onclick="if(event.target===this) closeModal('modalDispatch');">
     <div class="modal-sheet">
       <div class="section-title" id="dispModalTitle">📥 主管派單指派</div>
       <div id="dispCaseBanner" style="background:#FAF7F2;border:1px solid #E6D9C8;padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:12px;color:#3E3024;"></div>
       <input type="hidden" id="dispCaseId">
       <input type="hidden" id="dispMode">
-      <div class="form-group" id="dispRoleWrap"><label>指派角色欄位</label><select id="dispRoleField"><option value="經辦人員代碼">指派為【經辦人員】（計入 30 員水位）</option><option value="接流人員代碼">指派為【接流人員】（計入 30 員水位）</option></select></div>
-      <div class="form-group"><label>選擇負責同仁（系統即時顯示各同仁剩餘水位）*</label><select id="dispTargetStaff"></select></div>
-      <div class="form-group hidden" id="dispNoteWrap"><label>主管批示備註（選填）</label><input type="text" id="dispManagerNote" placeholder="輸入給接手業務的提醒..."></div>
+      <div class="form-group" id="dispRoleWrap"><label>指派角色欄位</label><select id="dispRoleField"><option value="經辦人員代碼">指派為【經辦人員】（計入水位）</option><option value="接流人員代碼">指派為【接流人員】（計入水位）</option></select></div>
+      <div class="form-group"><label>選擇負責同仁（系統即時顯示各同仁目前水位）*</label><select id="dispTargetStaff"></select></div>
+      <div id="dispForceOverflowWrap" class="force-overflow-box hidden">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:13.5px;font-weight:900;color:#9A3412;margin:0;cursor:pointer;">
+          <input type="checkbox" id="dispForceOverflow" style="width:20px;height:20px;margin-top:2px;accent-color:#D97706;flex-shrink:0;" onchange="onDispForceOverflowToggle()">
+          <span>🔥 劉總強制破頂特派（無視 30 位滿載限制，特別指定由該業務破頂 +1 處理）</span>
+        </label>
+        <div style="font-size:12px;color:#7C4D16;margin-top:5px;line-height:1.5;">勾選後即使對方已滿 30 位仍可直接派發，該案將標記「👑 總裁特派破頂」，且消化退回 30 位前不會補公海。</div>
+      </div>
+      <div class="form-group" id="dispNoteWrap"><label id="dispNoteLabel">特派交代事項／主管批示備註（選填，將同步推播給接手業務）</label><input type="text" id="dispManagerNote" placeholder="例如：此案為重要客戶請優先致電、特殊條件交代..."></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button class="btn btn-outline" onclick="closeModal('modalDispatch')">取消</button>
         <button id="btnSubmitDispatch" class="btn btn-gold" onclick="submitDispatchOrApproveTransfer()">確認派發並推播通知</button>
@@ -1611,11 +1620,13 @@
           : '';
 
         var normNodeDisp = normalizeV9Node(c.currentNode);
-        var intakeTag = c.intakeChannel === 'SELF_REFERRAL'
-          ? '<span class="intake-pill self-ref">🔥 自引流</span>'
-          : (c.intakeChannel === 'SELF_CREATED'
-            ? '<span class="intake-pill self-new">✍️ 自開發</span>'
-            : '<span class="intake-pill pub-pool">🎲 公海</span>');
+        var intakeTag = c.intakeChannel === 'BOSS_FORCE_OVERFLOW'
+          ? '<span class="intake-pill boss-force">👑 總裁特派破頂</span>'
+          : (c.intakeChannel === 'SELF_REFERRAL'
+            ? '<span class="intake-pill self-ref">🔥 自引流</span>'
+            : (c.intakeChannel === 'SELF_CREATED'
+              ? '<span class="intake-pill self-new">✍️ 自開發</span>'
+              : '<span class="intake-pill pub-pool">🎲 公海</span>'));
         var signTagTxt = c.formalSignStatus && c.formalSignStatus !== '未觸發' ? ('｜📜' + escHtml(c.formalSignStatus)) : '';
         var summaryDisp = c.handlingSummary || c.lastSummary || c.note || '尚無經辦摘要（點十節點回報或編輯詳情填寫）';
         var collectorDisp = c.collectorStaffCode ? ('｜收件：<b>' + escHtml(c.collectorLabel || c.collectorStaffCode) + '</b>') : '';
@@ -1633,6 +1644,7 @@
             '<a class="btn btn-navy btn-sm" style="width:100%;" href="' + escHtml(formClientHref) + '" target="_blank" rel="noopener">📋 客戶資料表</a>' +
             '<a class="btn btn-success btn-sm" style="width:100%;" href="' + escHtml(formDealHref) + '" target="_blank" rel="noopener">💰 業績報件單</a>' +
             '<button class="btn btn-outline btn-sm" style="width:100%;grid-column:1 / span 2;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">⚠️ 申請撤銷 / 轉派</button>' +
+            (canApprovePool() && !c.isBlacklisted ? '<button type="button" class="btn btn-gold btn-sm" style="width:100%;grid-column:1 / span 2;" onclick="openDispatchModal(\'' + escHtml(c.caseId) + '\', \'FORCE_ASSIGN\')">👑 劉總強制破頂特派／指定改派</button>' : '') +
             dispatchContractBtn + vaultBtnHtml +
           '</div>' +
           '<div class="case-sub-actions"><button type="button" class="btn btn-timeline btn-sm" style="' + tlSpanStyle + '" onclick="openCaseTimelineModal(\'' + escHtml(c.caseId) + '\')">🕒 經手軌跡</button>' + blBtnHtml + '</div>' +
@@ -2305,20 +2317,41 @@
         .Dept04_apiDispatchOrClaimCase({ operatorCode: APP.staffCode, caseId: caseId, targetStaffCode: APP.staffCode, assignRoleField: '經辦人員代碼' });
     }
 
+    function onDispForceOverflowToggle() {
+      var chk = document.getElementById('dispForceOverflow');
+      var btn = document.getElementById('btnSubmitDispatch');
+      var isForce = Boolean(chk && chk.checked);
+      if (btn && !btn.disabled) {
+        btn.textContent = isForce ? '👑 確認強制破頂特派並推播' : '確認派發並推播通知';
+      }
+    }
+
     function openDispatchModal(caseId, mode) {
       var c = findCaseInApp(caseId); if (!c) return;
       document.getElementById('dispCaseId').value = c.caseId; document.getElementById('dispMode').value = mode;
-      document.getElementById('dispModalTitle').textContent = mode === 'TRANSFER' ? '🔄 主管核准轉派移交' : '🎯 主管公海指定派單';
-      document.getElementById('dispCaseBanner').innerHTML = '<b>' + escHtml(c.clientName) + '</b>｜' + escHtml(c.loanType) + '<br>目前案號：' + escHtml(c.caseId);
+      var isForceMode = (mode === 'FORCE_ASSIGN');
+      document.getElementById('dispModalTitle').textContent = mode === 'TRANSFER'
+        ? '🔄 主管核准轉派移交'
+        : (isForceMode ? '👑 劉總強制破頂特派／指定業務處理' : '🎯 主管公海指定派單');
+      document.getElementById('dispCaseBanner').innerHTML = '<b>' + escHtml(c.clientName) + '</b>｜' + escHtml(c.loanType) + '<br>目前案號：' + escHtml(c.caseId) + (c.handlerLabel && c.handlerLabel !== '未指派' ? ('｜現任經辦：<b>' + escHtml(c.handlerLabel) + '</b>') : '');
       document.getElementById('dispRoleWrap').classList.toggle('hidden', mode === 'TRANSFER');
-      document.getElementById('dispNoteWrap').classList.toggle('hidden', mode !== 'TRANSFER');
+      document.getElementById('dispNoteWrap').classList.remove('hidden');
+      document.getElementById('dispManagerNote').value = '';
+      var forceWrap = document.getElementById('dispForceOverflowWrap');
+      var forceChk = document.getElementById('dispForceOverflow');
+      var canForce = canApprovePool();
+      if (forceWrap) forceWrap.classList.toggle('hidden', !canForce);
+      if (forceChk) forceChk.checked = Boolean(canForce && isForceMode);
+      onDispForceOverflowToggle();
       openModal('modalDispatch');
     }
 
     function submitDispatchOrApproveTransfer() {
       var mode = document.getElementById('dispMode').value, caseId = document.getElementById('dispCaseId').value, targetCode = document.getElementById('dispTargetStaff').value;
+      var forceOverflow = Boolean(document.getElementById('dispForceOverflow') && document.getElementById('dispForceOverflow').checked);
+      var specialNote = (document.getElementById('dispManagerNote') ? document.getElementById('dispManagerNote').value : '').trim();
       if (!acquireActionLock('dispatch_' + caseId, 'btnSubmitDispatch')) return;
-      setLoading(true, '正在檢核水位並執行派發...');
+      setLoading(true, forceOverflow ? '正在執行劉總強制破頂特派並同步熱庫...' : '正在檢核水位並執行派發...');
       if (mode === 'TRANSFER') {
         google.script.run
           .withSuccessHandler(function(res) {
@@ -2329,11 +2362,11 @@
               var remPending = (fresh && fresh.pendingApprovals) ? fresh.pendingApprovals.length : 0, acts = [];
               if (remPending > 0) acts.push({ label: '🚨 繼續審批下一筆待辦（剩 ' + remPending + ' 件）', btnClass: 'btn-danger', onClick: function() { switchTab('pool'); } });
               acts.push({ label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-gold', onClick: function() { switchTab('team'); } });
-              showNextStepModal({ title: '🔄 已核准轉派移交並執行防飛單遮罩', desc: res.message || '轉派移交已完成！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並已推播通知接手同仁。' + ((res.refillResult && res.refillResult.message) ? ('<br>🌊 ' + escHtml(res.refillResult.message)) : ''), actions: acts });
+              showNextStepModal({ title: forceOverflow ? '👑 已強制破頂轉派移交！' : '🔄 已核准轉派移交並執行防飛單遮罩', desc: res.message || '轉派移交已完成！', extraTone: 'ok', extraHtml: '✅ 原業務電話已遮罩為 <code>09XX-***-XXX</code> 並已推播通知接手同仁。' + ((res.refillResult && res.refillResult.message) ? ('<br>🌊 ' + escHtml(res.refillResult.message)) : ''), actions: acts });
             }, { silent: false, forceRefresh: false });
           })
           .withFailureHandler(function(err) { releaseActionLock('dispatch_' + caseId, 'btnSubmitDispatch'); setLoading(false); showToast('轉派失敗：' + err.message); })
-          .Dept04_apiApproveCancelOrTransfer({ managerCode: APP.staffCode, caseId: caseId, decision: 'APPROVE_TRANSFER', newOwnerCode: targetCode, managerNote: document.getElementById('dispManagerNote').value.trim() });
+          .Dept04_apiApproveCancelOrTransfer({ managerCode: APP.staffCode, caseId: caseId, decision: 'APPROVE_TRANSFER', newOwnerCode: targetCode, managerNote: specialNote, forceOverflow: forceOverflow });
       } else {
         google.script.run
           .withSuccessHandler(function(res) {
@@ -2344,11 +2377,11 @@
               var remPool = (fresh && fresh.publicPoolCases) ? fresh.publicPoolCases.length : 0, acts = [];
               if (remPool > 0) acts.push({ label: '📥 繼續派發下一筆公海名單（剩 ' + remPool + ' 件）', btnClass: 'btn-gold', onClick: function() { switchTab('pool'); } });
               acts.push({ label: '👥 查看「團隊／報表」即時水位分佈', btnClass: 'btn-navy', onClick: function() { switchTab('team'); } });
-              showNextStepModal({ title: '🎯 主管派單完成並已推播通知同仁', desc: res.message || '派單已完成！', actions: acts });
+              showNextStepModal({ title: forceOverflow ? '👑 劉總強制破頂特派已完成！' : '🎯 主管派單完成並已推播通知同仁', desc: res.message || '派單已完成！', extraTone: 'ok', extraHtml: forceOverflow ? '🔥 此案已強制破頂指派給指定業務，並即時同步 Firebase 熱庫與推播 LINE 通知！' : '', actions: acts });
             }, { silent: false, forceRefresh: false });
           })
           .withFailureHandler(function(err) { releaseActionLock('dispatch_' + caseId, 'btnSubmitDispatch'); setLoading(false); showToast('派單失敗：' + err.message); })
-          .Dept04_apiDispatchOrClaimCase({ operatorCode: APP.staffCode, caseId: caseId, targetStaffCode: targetCode, assignRoleField: document.getElementById('dispRoleField').value });
+          .Dept04_apiDispatchOrClaimCase({ operatorCode: APP.staffCode, caseId: caseId, targetStaffCode: targetCode, assignRoleField: document.getElementById('dispRoleField').value, forceOverflow: forceOverflow, specialNote: specialNote });
       }
     }
 
