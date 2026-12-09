@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.0 劉總決策戰情室與動態參數控制台</title>
+  <title>三貸同堂｜V9.2 劉總決策戰情室・強制破頂特派與動態參數控制台</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -177,6 +177,9 @@
     .uat-summary-box.fail { background: #FFF5F5; border: 1.5px solid #F3A6A6; color: #9B1C1C; }
     .uat-item-row { border: 1px solid #E6D9C8; border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; background: #FFFFFF; font-size: 12.5px; line-height: 1.55; }
     .uat-item-row.fail { border-color: #F3A6A6; background: #FFF8F8; }
+    .btn-force-boss { background: linear-gradient(135deg, #6B21A8 0%, #9333EA 100%); color: #FFFFFF; box-shadow: 0 3px 10px rgba(107,33,168,0.24); }
+    .bf-box { background: #F5F3FF; border: 2px solid #7C3AED; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .bf-staff-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: #FFFFFF; border: 1px solid #DDD6FE; margin-bottom: 6px; font-size: 12.5px; }
     @media (max-width: 480px) {
       .hdr-row { flex-wrap: wrap; }
       .hdr-actions { width: 100%; justify-content: flex-end; margin-top: 2px; }
@@ -289,6 +292,36 @@
       <div class="grid-2">
         <button class="btn btn-outline" onclick="closeModal('modalAuditReject')">取消</button>
         <button id="btnSubmitAuditReject" class="btn btn-danger" onclick="submitAuditReject()">↩️ 確認退件並推播修正</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalBossForceAssign" class="modal-bg" onclick="if(event.target===this) closeModal('modalBossForceAssign');">
+    <div class="modal-sheet">
+      <div class="section-title" style="border-left-color:#7C3AED;color:#581C87;">
+        <span>👑 劉總強制破頂特派（特別指定業務處理）</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalBossForceAssign')" aria-label="關閉">✕</button>
+      </div>
+      <div id="faCaseBanner" style="background:#F5F3FF;border:1.5px solid #C4B5FD;padding:10px 12px;border-radius:10px;font-size:13.5px;color:#4C1D95;margin-bottom:12px;"></div>
+      <input type="hidden" id="faCaseId">
+      <div class="form-group">
+        <label>指定處理業務（滿 30 位亦可強制破頂 +1 派發）*</label>
+        <select id="faTargetStaff"></select>
+      </div>
+      <div style="background:#FFF8EB;border:1.5px solid #D97706;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:13.5px;font-weight:900;color:#9A3412;margin:0;cursor:pointer;">
+          <input type="checkbox" id="faForceOverflow" checked style="width:20px;height:20px;margin-top:2px;accent-color:#D97706;flex-shrink:0;">
+          <span>🔥 啟用「強制破頂特派」（無視 30 位滿載限制，直接交由所選業務處理）</span>
+        </label>
+        <div style="font-size:12px;color:#7C4D16;margin-top:5px;line-height:1.5;">此案將標記「👑 總裁特派破頂」；若原屬其他業務水位，系統將自動自原業務畫面移除並遮罩電話，同時即時推播 LINE 通知指定業務。</div>
+      </div>
+      <div class="form-group">
+        <label>劉總特派交代事項（選填，將寫入案件摘要並同步推播 LINE 給該業務）</label>
+        <textarea id="faSpecialNote" rows="2" placeholder="例如：此案為重要親友介紹請今天優先聯繫、條件較特殊請先協助初評..."></textarea>
+      </div>
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modalBossForceAssign')">取消</button>
+        <button type="button" id="btnSubmitBossForceAssign" class="btn btn-force-boss" onclick="submitBossForceAssign()">👑 確認強制破頂特派</button>
       </div>
     </div>
   </div>
@@ -737,6 +770,27 @@
             <button type="button" id="btnV9Archive90D" class="btn btn-outline boss-only" onclick="execV9ArchiveCold90D()">🧊 試跑 90 天冷歸檔掃描</button>
           </div>
           <button type="button" id="btnV9SyncStaffCfg" class="btn btn-navy boss-only" style="margin-bottom:10px;" onclick="execV9SyncStaffAndConfig()">☁️ 同步表 3 員工與表 8 參數至 Firebase 熱庫</button>
+          <div class="bf-box">
+            <div style="font-size:14px;font-weight:900;color:#4C1D95;margin-bottom:4px;">🧲 V9.2 修正前業務個人引流客戶補歸水位（兩段式防呆）</div>
+            <div style="font-size:12.5px;color:#5B21B6;margin-bottom:9px;line-height:1.55;">
+              將修正前由業務個人引進（官方LINE分享引流／自行新增／轉介紹／親友介紹等）但尚未入本人水位之有效未結案名單，補歸至原引流業務水位中（<b>自動防呆排除舊 ERP、舊客、廣告、公海名單</b>；超額自動走破頂 +1，消化退回 30 位不補公海）。
+            </div>
+            <div class="chk-grid" style="margin-bottom:9px;">
+              <label class="chk-pill" style="width:100%;font-size:12.5px;">
+                <input type="checkbox" id="bfOnlyBizDept" class="boss-only" checked>
+                <span>僅補歸給「業務部在職同仁」（排除離職人員、行政部與白名單）</span>
+              </label>
+              <label class="chk-pill" style="width:100%;font-size:12.5px;">
+                <input type="checkbox" id="bfIncludeReassigned" class="boss-only">
+                <span>同時收回「已被隨機派給他人、但仍停在首關(接單/洽談)且未填表」之個人引流案</span>
+              </label>
+            </div>
+            <div class="grid-2">
+              <button type="button" id="btnBackfillPreview" class="btn btn-outline boss-only" style="border-color:#7C3AED;color:#5B21B6;" onclick="execV9BackfillReferrals(true)">🔍 1. 唯讀預覽名單</button>
+              <button type="button" id="btnBackfillExecute" class="btn btn-force-boss boss-only" onclick="execV9BackfillReferrals(false)">⚡ 2. 確認正式補歸</button>
+            </div>
+            <div id="v9BackfillReportBox" class="hidden" style="margin-top:11px;"></div>
+          </div>
           <div style="background:#FDF7EC;border:2px solid #B87B3E;border-radius:12px;padding:12px;">
             <div style="font-size:14px;font-weight:900;color:#4A3728;margin-bottom:4px;">🤖 V9.0 一鍵全流程自動沙盒實測（Auto-UAT 15 大關）</div>
             <div style="font-size:12.5px;color:#6E5A49;margin-bottom:9px;line-height:1.55;">
@@ -1667,10 +1721,15 @@
         var stBadge = c.isBlacklisted ? 'badge-black' : ((c.status === '結案' || c.status === '已結案') ? 'badge-ok' : (c.status === '撤銷' ? 'badge-red' : (c.status === '補件' ? 'badge-gold' : 'badge-blue')));
         var cardCls = c.isBlacklisted ? 'blacklisted' : (c.isOverdue ? 'overdue' : '');
         var blBar = c.isBlacklisted ? '<div class="bl-alert-bar">🚫 已列入公司黑名單封鎖' + (c.blacklistReason ? ('｜原因：' + esc(c.blacklistReason)) : '') + '</div>' : '';
+        var canForceAssign = Boolean(BOSS.data && BOSS.data.user && (BOSS.data.user.isBoss || BOSS.data.user.isWhitelisted));
+        var isClosedCase = (c.status === '結案' || c.status === '已結案');
+        var forceAssignBtn = (canForceAssign && !c.isBlacklisted && !isClosedCase)
+          ? '<button type="button" class="btn btn-force-boss btn-sm" onclick="openBossForceAssignModal(\'' + esc(c.caseId) + '\')">👑 強制破頂特派</button>'
+          : '';
         var blBtn = canBl ? (c.isBlacklisted ? '<button type="button" class="btn btn-unblock btn-sm" onclick="openBossBlacklistModal(\'' + esc(c.caseId) + '\', true)">✅ 解除黑名單</button>' : '<button type="button" class="btn btn-blacklist btn-sm" onclick="openBossBlacklistModal(\'' + esc(c.caseId) + '\', false)">🚫 黑名單封鎖</button>') : '';
         return '<div class="wf-card ' + cardCls + '"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;"><div><b style="color:#3E3024;">' + esc(c.clientName) + '</b> <span style="font-size:12.5px;color:#7A6A5B;">(' + esc(c.phone || '無電話') + ')</span>' + (c.isOverdue ? ' <span class="badge badge-red">逾時</span>' : '') + (c.isZombie ? ' <span class="badge badge-red">殭屍 ' + c.stagnantDays + '天</span>' : '') + '<div style="font-size:12px;color:#7A6A5B;">' + esc(c.caseId) + '｜' + esc(c.unitName) + '｜' + esc(c.source) + '</div></div><span class="badge ' + stBadge + '">' + (c.isBlacklisted ? '🚫 黑名單' : (esc(c.node) + '・' + esc(c.status))) + '</span></div>' + blBar + '<div class="wf-steps">' + stepHtml + '</div>' +
           '<div style="font-size:12.5px;color:#5C4735;line-height:1.65;">👨‍💼 經辦：<b>' + esc(c.handlerName) + '</b>｜📣 引流：<b>' + esc(c.refName) + '</b>｜停滯 <b>' + c.stagnantDays + '</b> 天' + (c.dealCommission > 0 ? ('｜💰 已完款 <b style="color:#145C41;">' + fmtMoney(c.dealCommission) + '</b>') : '') + '<br>📝 ' + esc(c.lastSummary || '尚無回報摘要') + ' <span style="color:#9A8B7C;">(' + esc(String(c.lastUpdate).substring(5, 16)) + ')</span></div>' +
-          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 調閱簽約</button><button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=client&caseId=' + encodeURIComponent(c.caseId) + '\')">📋 數位表單</button><button type="button" class="btn btn-timeline btn-sm" onclick="openBossTimelineModal(\'' + esc(c.caseId) + '\')">🕒 經手軌跡</button>' + blBtn + '</div></div>';
+          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' + forceAssignBtn + '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 調閱簽約</button><button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=client&caseId=' + encodeURIComponent(c.caseId) + '\')">📋 數位表單</button><button type="button" class="btn btn-timeline btn-sm" onclick="openBossTimelineModal(\'' + esc(c.caseId) + '\')">🕒 經手軌跡</button>' + blBtn + '</div></div>';
       }).join('');
     }
 
@@ -2462,6 +2521,152 @@
         .V9_apiRunFullAutoUAT({ operatorCode: BOSS.staffCode, bossCode: BOSS.staffCode });
     }
 
+
+    // ==================== V9.2.0：劉總強制破頂特派 ＆ 修正前個人引流補歸水位 ====================
+    function openBossForceAssignModal(caseId) {
+      var c = findBossCaseById(caseId);
+      if (!c) return showToast('找不到案件資料，請先點擊強制刷新');
+      document.getElementById('faCaseId').value = c.caseId;
+      document.getElementById('faCaseBanner').innerHTML =
+        '📋 案件：<b>' + esc(c.clientName) + '</b>（' + esc(c.phone || '無電話') + '）<br>' +
+        '🔖 案號：' + esc(c.caseId) + '｜目前節點：<b>' + esc(c.node) + '・' + esc(c.status) + '</b><br>' +
+        '👨‍💼 現任經辦：<b>' + esc(c.handlerName || '公海未分配') + '</b>｜📣 引流：<b>' + esc(c.refName || '-') + '</b>';
+      var sel = document.getElementById('faTargetStaff');
+      var activeStaffs = ((BOSS.data && BOSS.data.staffList) || []).filter(function(s) {
+        return String(s['在職狀態'] || '').trim() === '在職';
+      });
+      var baseCap = Number((V9_BOSS_FB.liveConfig && V9_BOSS_FB.liveConfig.baseWaterCap) || (BOSS.data && BOSS.data.bossParams && BOSS.data.bossParams.defaultWaterLimit) || 30);
+      sel.innerHTML = activeStaffs.map(function(s) {
+        var code = String(s['員工代碼'] || '').toUpperCase();
+        var held = Number(s['目前持有活躍數'] || 0);
+        var lim = (String(s['系統權限角色'] || '') === '劉總') ? '無限' : (held + '/' + (s['個人水位上限'] || baseCap) + '員' + (held >= baseCap ? ' 🔥已滿・可強制破頂+1' : ''));
+        return '<option value="' + esc(code) + '">' + esc(s['員工姓名']) + ' (' + esc(code) + '｜' + esc(s['所屬單位名稱'] || s['系統權限角色'] || '') + '｜' + esc(lim) + ')</option>';
+      }).join('');
+      document.getElementById('faForceOverflow').checked = true;
+      document.getElementById('faSpecialNote').value = '';
+      openModal('modalBossForceAssign');
+    }
+
+    function submitBossForceAssign() {
+      var caseId = document.getElementById('faCaseId').value;
+      var targetCode = document.getElementById('faTargetStaff').value;
+      var forceOverflow = Boolean(document.getElementById('faForceOverflow').checked);
+      var specialNote = document.getElementById('faSpecialNote').value.trim();
+      if (!caseId || !targetCode) return showToast('請選擇欲指定處理的業務同仁');
+      if (!acquireActionLock('bossForceAssign_' + caseId, 'btnSubmitBossForceAssign')) return;
+      setLoading(true, forceOverflow ? '👑 正在執行劉總強制破頂特派並推播通知...' : '正在執行指定派單...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('bossForceAssign_' + caseId, 'btnSubmitBossForceAssign');
+          setLoading(false);
+          closeModal('modalBossForceAssign');
+          if (!r || !r.success) return showToast((r && r.message) || '強制破頂特派失敗');
+          clearAllBossSwrCache();
+          reloadWarRoom(function() {
+            showNextStepModal({
+              title: forceOverflow ? '👑 劉總強制破頂特派成功！' : '🎯 指定派單已完成！',
+              desc: r.message || '已完成派單並即時同步熱庫與推播通知。',
+              extraTone: 'ok',
+              extraHtml: '🌊 接手業務最新水位：<b>' + Number(r.newActiveCount || 0) + ' 位</b>' +
+                (Number(r.selfOverflowCount || 0) > 0 ? ('（🔥 破頂 +' + Number(r.selfOverflowCount) + '，消化回基礎水位前不補公海）') : '') +
+                ((r.refillResult && r.refillResult.message) ? ('<br>🎲 原經辦補位結果：' + esc(r.refillResult.message)) : ''),
+              actions: [
+                { label: '🌊 開啟行動工作台檢視水位', btnClass: 'btn-gold', onClick: function() { openSiblingPage('staff.html', 'tab=team'); } },
+                { label: '🔍 留在全案工作流繼續管理', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('workflow'); } }
+              ]
+            });
+          }, { silent: true, forceRefresh: true });
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('bossForceAssign_' + caseId, 'btnSubmitBossForceAssign');
+          setLoading(false);
+          showToast('強制破頂特派異常：' + err.message);
+        })
+        .Dept04_apiDispatchOrClaimCase({
+          operatorCode: BOSS.staffCode,
+          caseId: caseId,
+          targetStaffCode: targetCode,
+          assignRoleField: '經辦人員代碼',
+          forceOverflow: forceOverflow,
+          specialNote: specialNote
+        });
+    }
+
+    function execV9BackfillReferrals(isDryRun) {
+      var onlyBiz = Boolean(document.getElementById('bfOnlyBizDept') && document.getElementById('bfOnlyBizDept').checked);
+      var incReassigned = Boolean(document.getElementById('bfIncludeReassigned') && document.getElementById('bfIncludeReassigned').checked);
+      if (!isDryRun) {
+        var warnTxt = '🧲 確定正式執行【修正前個人引流客戶補歸水位】？\n' +
+          '• 僅納入個人引流來源（已排除舊ERP／舊客／廣告／公海）\n' +
+          '• 業務補歸後超過 30 位將走破頂 +1（消化回 30 位不補公海）\n' +
+          '• 系統將一次寫回表 1／表 2／表 3、同步 Firebase 熱庫並合併通知業務';
+        if (!confirm(warnTxt)) return;
+      }
+      var btnId = isDryRun ? 'btnBackfillPreview' : 'btnBackfillExecute';
+      if (!acquireActionLock('v9BackfillRef', btnId)) return;
+      var box = document.getElementById('v9BackfillReportBox');
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">⏳ ' + (isDryRun ? '正在唯讀掃描表 1 修正前個人引流名單（絕不修改資料）...' : '正在鎖機執行批次補歸寫入表 1／表 2／表 3 並同步 Firebase 熱庫...') + '</div>';
+      }
+      setLoading(true, isDryRun ? '🔍 唯讀預覽修正前個人引流名單中...' : '⚡ 正式補歸歷史個人引流客戶至業務水位中...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('v9BackfillRef', btnId);
+          setLoading(false);
+          if (!r || !r.success) {
+            if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 作業失敗：' + esc((r && r.message) || '未知異常') + '</div>';
+            return showToast((r && r.message) || '作業失敗');
+          }
+          var st = r.stats || {};
+          var byStaff = Array.isArray(r.byStaff) ? r.byStaff : [];
+          var samples = Array.isArray(r.sampleCases) ? r.sampleCases : [];
+          var staffRowsHtml = byStaff.length === 0
+            ? '<div style="font-size:12.5px;color:#5B21B6;padding:6px 0;">無需變動任何業務水位。</div>'
+            : byStaff.map(function(b) {
+                var diffTxt = (b.addCount > 0 ? ('<b style="color:#145C41;">+' + b.addCount + '</b>') : '') +
+                  (b.deductCount > 0 ? ((b.addCount > 0 ? ' / ' : '') + '<b style="color:#9B1C1C;">-' + b.deductCount + '</b>') : '');
+                var ovTxt = b.projectedOverflow > 0 ? (' <span class="badge badge-gold">🔥 破頂 +' + b.projectedOverflow + '</span>') : '';
+                return '<div class="bf-staff-row"><div><b>' + esc(b.staffName) + ' (' + esc(b.staffCode) + ')</b><br><span style="color:#6E5A49;">原水位 ' + b.currentWater + ' ➔ 補歸後 <b>' + b.projectedWater + '</b> 位' + ovTxt + '</span></div><div>' + diffTxt + '</div></div>';
+              }).join('');
+          var sampleHtml = samples.length === 0 ? '' : (
+            '<div style="font-size:12px;font-weight:900;color:#4C1D95;margin:8px 0 4px;">📋 明細預覽（顯示前 ' + Math.min(samples.length, 30) + ' / ' + Number(st.eligibleCount || 0) + ' 筆）：</div>' +
+            '<div style="max-height:190px;overflow-y:auto;background:#FFFFFF;border:1px solid #DDD6FE;border-radius:8px;padding:7px 9px;font-size:12px;line-height:1.6;color:#3E3024;">' +
+            samples.slice(0, 30).map(function(it, idx) {
+              return (idx + 1) + '. <b>' + esc(it.clientName) + '</b>（' + esc(it.phone) + '）｜來源：' + esc(it.source) + ' ➔ 歸入 <b>' + esc(it.refName) + '(' + esc(it.refCode) + ')</b>' + (it.oldOwner !== '公海待派' ? ('（自 ' + esc(it.oldOwner) + ' 首關收回）') : '（公海待派）');
+            }).join('<br>') + '</div>'
+          );
+          if (box) {
+            box.classList.remove('hidden');
+            box.innerHTML =
+              '<div class="uat-summary-box pass">' +
+                esc(r.message || '') + '<br>' +
+                '<span style="font-size:12px;font-weight:700;">掃描 ' + Number(st.totalScanned || 0) + ' 筆｜符合補歸 <b>' + Number(st.eligibleCount || 0) + ' 筆</b>｜原已在水位 ' + Number(st.skippedAlreadyOwned || 0) + ' 筆｜已防呆排除舊ERP/廣告/公海 ' + Number(st.skippedLegacyOrExcluded || 0) + ' 筆</span>' +
+              '</div>' +
+              staffRowsHtml + sampleHtml;
+          }
+          if (!isDryRun) {
+            clearAllBossSwrCache();
+            reloadWarRoom(null, { silent: true, forceRefresh: true });
+          }
+          showToast(isDryRun ? ('🔍 預覽完成：共篩出 ' + Number(st.eligibleCount || 0) + ' 筆待補歸') : '✅ 修正前個人引流已正式補歸至業務水位！');
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('v9BackfillRef', btnId);
+          setLoading(false);
+          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線異常：' + esc(err.message) + '</div>';
+          showToast('補歸作業異常：' + err.message);
+        })
+        .V9_apiBackfillPreFixReferrals({
+          operatorCode: BOSS.staffCode,
+          bossCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          dryRun: Boolean(isDryRun),
+          includeReassignedInitialStage: incReassigned,
+          onlyBusinessDept: onlyBiz
+        });
+    }
   </script>
 </body>
 </html>
