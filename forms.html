@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.0 數位化客戶資料表與業績報件單</title>
+  <title>三貸同堂｜V9.2.1 數位化客戶資料表與業績報件單</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -305,6 +305,52 @@
     }
     .v9-case-meta-strip { margin-top: 7px; padding: 8px 11px; border-radius: 10px; background: #FFFDF9; border: 1px solid #DFC4A3; border-left: 4px solid #B87B3E; font-size: 12.5px; color: #4A3728; line-height: 1.55; }
     .v9-pill-tag { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 800; background: #EFE6D8; color: #5C4735; margin-right: 4px; }
+    /* V9.2.1 服務費智慧試算與模式切換 */
+    .deal-mode-bar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 11px; }
+    .deal-mode-pill {
+      padding: 8px 6px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+      border: 1.5px solid #D9C9B6; background: #FFFFFF; color: var(--espresso-mid);
+      cursor: pointer; text-align: center; transition: 0.16s;
+    }
+    .deal-mode-pill.active {
+      background: var(--espresso); color: #FFF8EE; border-color: var(--espresso);
+      box-shadow: 0 3px 8px rgba(62,48,36,0.16);
+    }
+    .srv-fee-panel {
+      background: #FDF7EC; border: 1.5px solid #DFBA84; border-radius: 11px;
+      padding: 11px 12px; margin-bottom: 10px;
+    }
+    .veh-comm-panel {
+      background: #FAF8F5; border: 1.5px solid #DFC9AE; border-radius: 11px;
+      padding: 11px 12px; margin-bottom: 10px;
+    }
+    .inline-lbl-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap; }
+    .inline-lbl-row label { margin-bottom: 0; }
+    .mini-chip-btn {
+      background: #FFFFFF; border: 1px solid #C8A882; color: #7C5225;
+      border-radius: 99px; padding: 2px 9px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .mini-chip-btn:hover { background: #F6EFE6; }
+    .srv-formula-hint { font-size: 12px; color: #7C5225; margin-top: 5px; line-height: 1.5; font-weight: 700; }
+    .srv-diff-alert {
+      background: #FFF8EB; border: 1.5px solid #D97706; color: #9A3412;
+      padding: 9px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+      margin-top: 8px; line-height: 1.5; display: none;
+    }
+    .srv-zero-hint {
+      background: #FFF5F5; border: 1.5px dashed #C53030; color: #9B1C1C;
+      padding: 9px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+      margin-top: 8px; display: none; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .secondary-toggle-btn {
+      width: 100%; background: #FFFFFF; border: 1.5px dashed #C8A882; color: #7C5225;
+      border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 800;
+      cursor: pointer; margin-bottom: 8px; text-align: center;
+    }
+    .contract-rate-pill {
+      display: inline-block; background: #E7F7EF; color: #145C41; border: 1px solid #96D8BC;
+      border-radius: 99px; padding: 1px 8px; font-size: 11px; font-weight: 800;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -515,14 +561,14 @@
         <div class="grid-3">
           <div class="form-group"><label>所屬單位名稱</label><input type="text" id="dfUnitName" placeholder="業務一處"></div>
           <div class="form-group"><label>報件週次</label><input type="text" id="dfWeek" placeholder="2026-W48"></div>
-          <div class="form-group"><label>核准額度 (萬) *</label><input type="number" id="dfApprovedWan" step="0.1" placeholder="如 80" oninput="recalcDealSummary()"></div>
+          <div class="form-group"><label>核准額度 (萬) *</label><input type="number" id="dfApprovedWan" step="0.1" placeholder="如 80" oninput="onApprovedWanChange()"></div>
         </div>
         <div class="grid-2">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="dfClientName"></div>
           <div class="form-group"><label>客戶手機 *</label><input type="tel" id="dfPhone" maxlength="10"></div>
         </div>
         <div class="grid-2">
-          <div class="form-group"><label>產品專案名稱 *</label><input type="text" id="dfProduct" placeholder="例：上市融資原車增貸專案"></div>
+          <div class="form-group"><label>產品專案名稱 *</label><input type="text" id="dfProduct" placeholder="例：銀行信貸增貸／汽機車原車融資" oninput="onProductNameChange()"></div>
           <div class="form-group"><label>送件窗口</label><input type="text" id="dfWindow" placeholder="銀行/融資窗口名稱"></div>
         </div>
         <div class="grid-2">
@@ -543,17 +589,56 @@
           <div class="form-group"><label>一撥日期</label><input type="date" id="dfDisb1"></div>
           <div class="form-group"><label>二撥日期</label><input type="date" id="dfDisb2"></div>
         </div>
-        <div class="sub-block-title">二、V8.0 財務 A／B 區拆帳（A 區算業績獎金 vs. B 區代收不計業績）</div>
+        <div class="sub-block-title">二、V9.2.1 財務 A／B 區拆帳（A 區算業績獎金 vs. B 區代收不計業績）</div>
         <div class="ab-zone ab-zone-a">
           <div class="ab-zone-hdr" style="color:#8A5316;">
-            <span>🅰️ A 區：算業績與六節點獎金（前佣＋後佣－介紹人回佣）</span>
+            <span>🅰️ A 區：算業績與六節點獎金（服務費＋前佣＋後佣－介紹人回佣）</span>
             <span class="badge badge-ok" id="lblASectionBadge">A 區母數 $0</span>
           </div>
-          <div class="grid-3">
-            <div class="form-group"><label>前佣金額 (元)</label><input type="number" id="dfFrontComm" value="0" oninput="recalcDealSummary()"></div>
-            <div class="form-group"><label>後佣金額 (元)</label><input type="number" id="dfBackComm" value="0" oninput="recalcDealSummary()"></div>
-            <div class="form-group"><label>服務費率 (%) *</label><input type="number" id="dfServicePct" step="0.5" value="15" oninput="recalcDealSummary()"></div>
+          <div class="deal-mode-bar">
+            <button type="button" class="deal-mode-pill active" id="modeBtn-SERVICE" onclick="setDealFeeMode('SERVICE', true)">🏦 信貸／房貸<br><small>服務費試算</small></button>
+            <button type="button" class="deal-mode-pill" id="modeBtn-VEHICLE" onclick="setDealFeeMode('VEHICLE', true)">🚗 汽機車融資<br><small>前佣／後佣</small></button>
+            <button type="button" class="deal-mode-pill" id="modeBtn-HYBRID" onclick="setDealFeeMode('HYBRID', true)">🔀 複合專案<br><small>全部展開</small></button>
           </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <div class="inline-lbl-row">
+                <label>實際撥款金額 (元)</label>
+                <button type="button" class="mini-chip-btn" id="btnSyncDisbFromApproved" onclick="syncDisbursedFromApproved()">⚡ 同核准額度</button>
+              </div>
+              <input type="number" id="dfDisbursedAmt" placeholder="留空自動以核准額度(萬)換算" oninput="onDisbursedOrRateChange()">
+            </div>
+            <div class="form-group">
+              <div class="inline-lbl-row">
+                <label>服務費率 (%) *</label>
+                <span id="contractRateHint" class="contract-rate-pill hidden"></span>
+              </div>
+              <input type="number" id="dfServicePct" step="0.5" value="15" oninput="onDisbursedOrRateChange()">
+            </div>
+          </div>
+          <!-- 服務費區塊（銀行信貸／房貸／企貸主要欄位） -->
+          <div id="serviceFeeBlock" class="srv-fee-panel">
+            <div class="inline-lbl-row">
+              <label style="color:#8A5316;">💰 服務費金額 (元)（自動帶入撥款×費率・可手動微調）</label>
+              <button type="button" class="mini-chip-btn hidden" id="btnRestoreAutoFee" onclick="applyAutoCalcServiceFee(true)">🔄 套用試算</button>
+            </div>
+            <input type="number" id="dfServiceFeeAmt" value="0" min="0" oninput="onServiceFeeManualInput()">
+            <div id="serviceFeeFormulaHint" class="srv-formula-hint">💡 輸入「實際撥款金額」或「核准額度(萬)」與「服務費率(%)」，系統自動試算帶入服務費。</div>
+            <div id="serviceFeeDiffAlert" class="srv-diff-alert"></div>
+            <div id="serviceFeeZeroHint" class="srv-zero-hint">
+              <span id="serviceFeeZeroHintTxt">💡 偵測此案服務費目前為 $0，可直接一鍵套用自動試算！</span>
+              <button type="button" class="btn btn-gold btn-sm" style="padding:5px 10px;font-size:12px;" onclick="applyAutoCalcServiceFee(true)">⚡ 一鍵套用試算</button>
+            </div>
+          </div>
+          <!-- 前佣／後佣區塊（汽機車融資貸款主要欄位） -->
+          <div id="vehicleCommBlock" class="veh-comm-panel hidden">
+            <div style="font-size:13px;font-weight:900;color:#5C4735;margin-bottom:8px;">🚗 汽機車融資佣金（前佣／後佣）</div>
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:0;"><label>前佣金額 (元)</label><input type="number" id="dfFrontComm" value="0" min="0" oninput="recalcDealSummary()"></div>
+              <div class="form-group" style="margin-bottom:0;"><label>後佣金額 (元)</label><input type="number" id="dfBackComm" value="0" min="0" oninput="recalcDealSummary()"></div>
+            </div>
+          </div>
+          <button type="button" id="btnToggleSecondaryA" class="secondary-toggle-btn" onclick="toggleSecondaryABlock()">▸ 展開汽機車「前佣／後佣」欄位（複合案件選填）</button>
           <div id="redlineAlertBox" class="redline-alert">
             🚨 紅線警報：目前服務費率低於公司底線紅線 (<span id="lblRedlinePct">10</span>%)！送出後將同步送交劉總紅線特批。
           </div>
@@ -598,10 +683,11 @@
         </div>
         <div class="comm-summary-box">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（前佣＋後佣－介紹人回佣）</span>
+            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（服務費＋前佣＋後佣－介紹人回佣）</span>
             <span style="font-size:12.5px;color:#1E5F74;font-weight:800;" id="dfBSectionSummaryTxt">🅱️ B 區代收(不計業績)：NT$ 0</span>
           </div>
           <div class="comm-big" id="dfNetCommDisplay">NT$ 0</div>
+          <div id="dfABreakdownTxt" style="font-size:12.5px;color:#6E4B23;font-weight:700;margin-top:2px;">服務費 $0 ＋ 前佣 $0 ＋ 後佣 $0 － 介紹 $0</div>
           <div id="dfSplitPreview" class="split-preview-grid"></div>
         </div>
         <button class="btn btn-gold" id="btnSubmitDeal" onclick="submitDealForm()">🚀 儲存《數位化業績報件單》（完款送交會計初審）</button>
@@ -755,7 +841,12 @@
       userDirtyClient: false,
       userDirtyDeal: false,
       isSyncingBg: false,
-      swrHydrated: false
+      swrHydrated: false,
+      dealFeeMode: 'SERVICE',
+      serviceFeeManualEdited: false,
+      secondaryAExpanded: false,
+      contractFeeRatePct: '',
+      contractFeeSource: ''
     };
     var B_SECTION_ITEMS = ['對保費', '介紹費', '開辦費', '代書費', '過車費', '預繳', '代收', '其他'];
     function buildBSectionGrid() {
@@ -1508,6 +1599,7 @@
         document.getElementById('dfPhone').value = c.phone;
         document.getElementById('dfProduct').value = c.loanType || '';
         document.getElementById('dfApprovedWan').value = c.amountWan || '';
+        applyAutoModeFromProduct(c.loanType || '');
         document.getElementById('dfRetrackYm').value = c.retrackYm || '';
         document.getElementById('dfBindRef').value = c.referralCode || '';
         document.getElementById('dfBindIntake').value = c.intakeCode || c.handlerCode || STATE.data.staff.code;
@@ -1564,11 +1656,15 @@
           if (res && res.success) {
             STATE.currentClientForm = res.clientForm || null;
             STATE.currentDealForm = res.dealForm || null;
+            STATE.contractFeeRatePct = String(res.contractFeeRatePct || '').trim();
+            STATE.contractFeeSource = (res.contractMeta && res.contractMeta.source) ? res.contractMeta.source : '';
             fillExistingClientForm(res.clientForm);
             fillExistingDealForm(res.dealForm);
           } else {
             STATE.currentClientForm = null;
             STATE.currentDealForm = null;
+            STATE.contractFeeRatePct = '';
+            STATE.contractFeeSource = '';
           }
           recalcDealSummary();
           renderFormsSmartBanner();
@@ -1676,6 +1772,21 @@
         document.getElementById('dfNoBadge').textContent = '新報件';
         populateBSectionItems([]);
         if (document.getElementById('dfAbSplitMemo')) document.getElementById('dfAbSplitMemo').value = '';
+        document.getElementById('dfDisbursedAmt').value = '';
+        document.getElementById('dfServiceFeeAmt').value = 0;
+        document.getElementById('dfFrontComm').value = 0;
+        document.getElementById('dfBackComm').value = 0;
+        STATE.serviceFeeManualEdited = false;
+        STATE.secondaryAExpanded = false;
+        if (STATE.contractFeeRatePct) {
+          document.getElementById('dfServicePct').value = STATE.contractFeeRatePct;
+        }
+        renderContractRateBadge();
+        applyAutoModeFromProduct(document.getElementById('dfProduct').value || '');
+        if (STATE.dealFeeMode !== 'VEHICLE') {
+          applyAutoCalcServiceFee(false);
+        }
+        recalcDealSummary();
         return;
       }
       var accSt = String(d['會計初審狀態'] || ''), bossSt = String(d['劉總終審狀態'] || '');
@@ -1705,9 +1816,26 @@
       document.getElementById('dfExtraAdvance').value = d['代墊加收款項'] || 0;
       document.getElementById('dfDisb1').value = String(d['一撥日期'] || '').substring(0, 10);
       document.getElementById('dfDisb2').value = String(d['二撥日期'] || '').substring(0, 10);
-      document.getElementById('dfFrontComm').value = d['前佣金額'] || 0;
-      document.getElementById('dfBackComm').value = d['後佣金額'] || 0;
-      document.getElementById('dfServicePct').value = d['服務費率百分比'] || 15;
+      var savedSrvFee = Number(d['服務費金額'] || 0);
+      var savedFront = Number(d['前佣金額'] || 0);
+      var savedBack = Number(d['後佣金額'] || 0);
+      document.getElementById('dfDisbursedAmt').value = (d['實際撥款金額'] !== undefined && d['實際撥款金額'] !== '' && Number(d['實際撥款金額']) > 0) ? d['實際撥款金額'] : '';
+      document.getElementById('dfServiceFeeAmt').value = savedSrvFee;
+      document.getElementById('dfFrontComm').value = savedFront;
+      document.getElementById('dfBackComm').value = savedBack;
+      document.getElementById('dfServicePct').value = d['服務費率百分比'] || STATE.contractFeeRatePct || 15;
+      STATE.serviceFeeManualEdited = true;
+      STATE.secondaryAExpanded = false;
+      renderContractRateBadge();
+      if (savedSrvFee > 0 && (savedFront > 0 || savedBack > 0)) {
+        setDealFeeMode('HYBRID', false);
+      } else if ((savedFront > 0 || savedBack > 0) && savedSrvFee === 0) {
+        setDealFeeMode('VEHICLE', false);
+      } else if (savedSrvFee > 0) {
+        setDealFeeMode('SERVICE', false);
+      } else {
+        applyAutoModeFromProduct(d['產品專案名稱'] || '');
+      }
       document.getElementById('dfTotalCollected').value = d['代收總額'] || 0;
       document.getElementById('dfRemitDetail').value = d['匯入公司款項明細'] || '';
       document.getElementById('dfPaidOffDate').value = String(d['完款日期'] || '').substring(0, 10);
@@ -1763,13 +1891,182 @@
       };
       reader.readAsDataURL(file);
     }
+    // ==================== V9.2.1 方案 B：依貸別智慧切換＋撥款×費率自動試算＋差異稽核 ====================
+    function detectProductFeeMode(productName) {
+      var s = String(productName || '').trim();
+      if (!s) return 'SERVICE';
+      if (/(汽機車|汽車|機車|原車|車貸|原融)/.test(s)) return 'VEHICLE';
+      return 'SERVICE';
+    }
+    function applyAutoModeFromProduct(productName) {
+      var detected = detectProductFeeMode(productName);
+      setDealFeeMode(detected, false);
+    }
+    function onProductNameChange() {
+      var prod = document.getElementById('dfProduct').value;
+      var srvVal = Number(document.getElementById('dfServiceFeeAmt').value || 0);
+      var frVal = Number(document.getElementById('dfFrontComm').value || 0);
+      var bkVal = Number(document.getElementById('dfBackComm').value || 0);
+      if (srvVal === 0 && frVal === 0 && bkVal === 0) {
+        applyAutoModeFromProduct(prod);
+      }
+    }
+    function setDealFeeMode(mode, isUserClick) {
+      STATE.dealFeeMode = mode || 'SERVICE';
+      if (isUserClick) STATE.secondaryAExpanded = false;
+      ['SERVICE', 'VEHICLE', 'HYBRID'].forEach(function(m) {
+        var btn = document.getElementById('modeBtn-' + m);
+        if (btn) btn.classList.toggle('active', m === STATE.dealFeeMode);
+      });
+      var srvBlock = document.getElementById('serviceFeeBlock');
+      var vehBlock = document.getElementById('vehicleCommBlock');
+      var togBtn = document.getElementById('btnToggleSecondaryA');
+      var frVal = Number(document.getElementById('dfFrontComm').value || 0);
+      var bkVal = Number(document.getElementById('dfBackComm').value || 0);
+      var srvVal = Number(document.getElementById('dfServiceFeeAmt').value || 0);
+      if (STATE.dealFeeMode === 'HYBRID') {
+        if (srvBlock) srvBlock.classList.remove('hidden');
+        if (vehBlock) vehBlock.classList.remove('hidden');
+        if (togBtn) togBtn.classList.add('hidden');
+      } else if (STATE.dealFeeMode === 'VEHICLE') {
+        var showSrv = STATE.secondaryAExpanded || srvVal > 0;
+        if (vehBlock) vehBlock.classList.remove('hidden');
+        if (srvBlock) srvBlock.classList.toggle('hidden', !showSrv);
+        if (togBtn) {
+          togBtn.classList.remove('hidden');
+          togBtn.textContent = showSrv ? '▾ 收合「服務費」試算欄位' : '▸ 展開「服務費」試算欄位（若有另收服務費）';
+        }
+      } else {
+        var showVeh = STATE.secondaryAExpanded || frVal > 0 || bkVal > 0;
+        if (srvBlock) srvBlock.classList.remove('hidden');
+        if (vehBlock) vehBlock.classList.toggle('hidden', !showVeh);
+        if (togBtn) {
+          togBtn.classList.remove('hidden');
+          togBtn.textContent = showVeh ? '▾ 收合汽機車「前佣／後佣」欄位' : '▸ 展開汽機車「前佣／後佣」欄位（複合案件選填）';
+        }
+        if (isUserClick && !STATE.serviceFeeManualEdited) {
+          applyAutoCalcServiceFee(false);
+        }
+      }
+      recalcDealSummary();
+    }
+    function toggleSecondaryABlock() {
+      STATE.secondaryAExpanded = !STATE.secondaryAExpanded;
+      setDealFeeMode(STATE.dealFeeMode, false);
+    }
+    function renderContractRateBadge() {
+      var el = document.getElementById('contractRateHint');
+      if (!el) return;
+      if (STATE.contractFeeRatePct) {
+        el.textContent = '✅ 合約約定 ' + STATE.contractFeeRatePct + '%';
+        el.title = STATE.contractFeeSource || '已簽署電子委託書約定服務費率';
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+    function computeAutoServiceFeeInfo() {
+      var approvedWan = Number(document.getElementById('dfApprovedWan').value || 0) || 0;
+      var disbInput = Number(document.getElementById('dfDisbursedAmt').value || 0) || 0;
+      var pct = Number(document.getElementById('dfServicePct').value || 0) || 0;
+      var useDisb = disbInput > 0;
+      var baseAmt = useDisb ? Math.round(disbInput) : Math.round(Math.max(0, approvedWan) * 10000);
+      var autoFee = (baseAmt > 0 && pct > 0) ? Math.round(baseAmt * (pct / 100)) : 0;
+      return { approvedWan: approvedWan, disbInput: disbInput, useDisb: useDisb, baseAmt: baseAmt, pct: pct, autoFee: autoFee };
+    }
+    function syncDisbursedFromApproved() {
+      var wan = Number(document.getElementById('dfApprovedWan').value || 0) || 0;
+      if (wan <= 0) return showToast('請先於上方輸入「核准額度 (萬)」');
+      var exactAmt = Math.round(wan * 10000);
+      document.getElementById('dfDisbursedAmt').value = exactAmt;
+      STATE.serviceFeeManualEdited = false;
+      applyAutoCalcServiceFee(false);
+      recalcDealSummary();
+      showToast('✅ 已帶入實際撥款金額 NT$ ' + exactAmt.toLocaleString());
+    }
+    function onApprovedWanChange() {
+      var wan = Number(document.getElementById('dfApprovedWan').value || 0) || 0;
+      var syncBtn = document.getElementById('btnSyncDisbFromApproved');
+      if (syncBtn) syncBtn.textContent = wan > 0 ? ('⚡ 同核准 (' + wan + '萬)') : '⚡ 同核准額度';
+      if (!STATE.serviceFeeManualEdited && STATE.dealFeeMode !== 'VEHICLE') {
+        applyAutoCalcServiceFee(false);
+      }
+      recalcDealSummary();
+    }
+    function onDisbursedOrRateChange() {
+      if (!STATE.serviceFeeManualEdited && STATE.dealFeeMode !== 'VEHICLE') {
+        applyAutoCalcServiceFee(false);
+      }
+      recalcDealSummary();
+    }
+    function onServiceFeeManualInput() {
+      STATE.serviceFeeManualEdited = true;
+      recalcDealSummary();
+    }
+    function applyAutoCalcServiceFee(showNotice) {
+      var info = computeAutoServiceFeeInfo();
+      if (info.autoFee > 0) {
+        document.getElementById('dfServiceFeeAmt').value = info.autoFee;
+        STATE.serviceFeeManualEdited = false;
+        if (showNotice) showToast('✅ 已套用自動試算服務費 NT$ ' + info.autoFee.toLocaleString());
+      } else if (showNotice) {
+        showToast('請先輸入「實際撥款金額」（或核准額度萬）與「服務費率 (%)」');
+      }
+      recalcDealSummary();
+    }
     function recalcDealSummary() {
-      var front = Number(document.getElementById('dfFrontComm').value || 0);
-      var back = Number(document.getElementById('dfBackComm').value || 0);
-      var intro = Number(document.getElementById('dfIntroFee').value || 0);
+      var srvFee = Math.max(0, Math.round(Number(document.getElementById('dfServiceFeeAmt').value || 0) || 0));
+      var front = Math.max(0, Math.round(Number(document.getElementById('dfFrontComm').value || 0) || 0));
+      var back = Math.max(0, Math.round(Number(document.getElementById('dfBackComm').value || 0) || 0));
+      var intro = Math.max(0, Math.round(Number(document.getElementById('dfIntroFee').value || 0) || 0));
       var pct = Number(document.getElementById('dfServicePct').value || 0);
       var redline = Number((STATE.data && STATE.data.config && STATE.data.config.redlinePct) || 10);
-      var net = Math.max(0, Math.round(front + back - intro));
+      var net = Math.max(0, Math.round(srvFee + front + back - intro));
+      // 服務費自動試算公式提示與差異紅旗稽核
+      var autoInfo = computeAutoServiceFeeInfo();
+      var syncBtn = document.getElementById('btnSyncDisbFromApproved');
+      if (syncBtn) syncBtn.textContent = autoInfo.approvedWan > 0 ? ('⚡ 同核准 (' + autoInfo.approvedWan + '萬)') : '⚡ 同核准額度';
+      var hintEl = document.getElementById('serviceFeeFormulaHint');
+      var diffEl = document.getElementById('serviceFeeDiffAlert');
+      var restoreBtn = document.getElementById('btnRestoreAutoFee');
+      var zeroHintEl = document.getElementById('serviceFeeZeroHint');
+      var zeroHintTxt = document.getElementById('serviceFeeZeroHintTxt');
+      if (hintEl) {
+        if (autoInfo.autoFee > 0) {
+          var srcTxt = autoInfo.useDisb
+            ? ('實際撥款 $' + autoInfo.baseAmt.toLocaleString())
+            : ('核准額度 ' + autoInfo.approvedWan + ' 萬 ($' + autoInfo.baseAmt.toLocaleString() + ')');
+          hintEl.textContent = '💡 系統試算公式：' + srcTxt + ' × ' + autoInfo.pct + '% ＝ NT$ ' + autoInfo.autoFee.toLocaleString() + '（可直接手動微調）';
+        } else {
+          hintEl.textContent = '💡 輸入「實際撥款金額」或「核准額度(萬)」與「服務費率(%)」，系統自動試算帶入服務費。';
+        }
+      }
+      var hasDiff = (autoInfo.autoFee > 0 && srvFee > 0 && Math.abs(srvFee - autoInfo.autoFee) > 1);
+      if (diffEl) {
+        if (hasDiff) {
+          var delta = srvFee - autoInfo.autoFee;
+          diffEl.textContent = '⚠️ 服務費已手動調整：原公式試算 NT$ ' + autoInfo.autoFee.toLocaleString() + '（差額 ' + (delta >= 0 ? '+' : '') + delta.toLocaleString() + ' 元），送審時將自動標註提醒會計與劉總核對。';
+          diffEl.style.display = 'block';
+        } else {
+          diffEl.style.display = 'none';
+        }
+      }
+      if (restoreBtn) {
+        if (autoInfo.autoFee > 0 && Math.abs(srvFee - autoInfo.autoFee) > 1) {
+          restoreBtn.textContent = '🔄 套用試算 ($' + autoInfo.autoFee.toLocaleString() + ')';
+          restoreBtn.classList.remove('hidden');
+        } else {
+          restoreBtn.classList.add('hidden');
+        }
+      }
+      if (zeroHintEl) {
+        if (STATE.dealFeeMode !== 'VEHICLE' && srvFee === 0 && autoInfo.autoFee > 0) {
+          if (zeroHintTxt) zeroHintTxt.textContent = '💡 此信貸／專案目前服務費為 $0，可一鍵帶入自動試算 $' + autoInfo.autoFee.toLocaleString() + '！';
+          zeroHintEl.style.display = 'flex';
+        } else {
+          zeroHintEl.style.display = 'none';
+        }
+      }
       var bData = collectBSectionItems();
       document.getElementById('dfTotalCollected').value = bData.total;
       var aBadge = document.getElementById('lblASectionBadge'), bBadge = document.getElementById('lblBSectionBadge'), bSumTxt = document.getElementById('dfBSectionSummaryTxt');
@@ -1777,6 +2074,10 @@
       if (bBadge) bBadge.textContent = 'B 區合計 $' + bData.total.toLocaleString();
       if (bSumTxt) bSumTxt.textContent = '🅱️ B 區代收(不計業績)：NT$ ' + bData.total.toLocaleString();
       document.getElementById('dfNetCommDisplay').textContent = 'NT$ ' + net.toLocaleString();
+      var bkEl = document.getElementById('dfABreakdownTxt');
+      if (bkEl) {
+        bkEl.textContent = '服務費 $' + srvFee.toLocaleString() + ' ＋ 前佣 $' + front.toLocaleString() + ' ＋ 後佣 $' + back.toLocaleString() + ' － 介紹 $' + intro.toLocaleString();
+      }
       var alertBox = document.getElementById('redlineAlertBox');
       alertBox.style.display = (pct > 0 && pct < redline) ? 'block' : 'none';
       // V8.0 六節點定案：引流、接流、經辦、單位主管、部門主管、總經理
@@ -1915,10 +2216,21 @@
       var name = document.getElementById('dfClientName').value.trim();
       var prod = document.getElementById('dfProduct').value.trim();
       if (!name || !prod) return showToast('請填寫客戶姓名與產品專案名稱');
+      var srvFeeVal = Math.max(0, Math.round(Number(document.getElementById('dfServiceFeeAmt').value || 0) || 0));
+      var frontVal = Math.max(0, Math.round(Number(document.getElementById('dfFrontComm').value || 0) || 0));
+      var backVal = Math.max(0, Math.round(Number(document.getElementById('dfBackComm').value || 0) || 0));
+      var introVal = Math.max(0, Math.round(Number(document.getElementById('dfIntroFee').value || 0) || 0));
+      var netPreview = Math.max(0, Math.round(srvFeeVal + frontVal + backVal - introVal));
+      var paidOffDate = document.getElementById('dfPaidOffDate').value.trim();
+      // V9.2.1 完款 $0 防呆攔截：避免未填服務費或前後佣就直接送審
+      if (paidOffDate && netPreview <= 0) {
+        showToast('⚠️ 防呆攔截：已填完款日期但 A 區業績為 $0！請補填「服務費金額」或「前／後佣」後再送出。');
+        focusFieldById(STATE.dealFeeMode === 'VEHICLE' ? 'dfFrontComm' : 'dfServiceFeeAmt');
+        return;
+      }
       if (!acquireActionLock('submitDealForm', 'btnSubmitDeal')) return;
       var pct = Number(document.getElementById('dfServicePct').value || 0);
       var redline = Number((STATE.data && STATE.data.config && STATE.data.config.redlinePct) || 10);
-      var paidOffDate = document.getElementById('dfPaidOffDate').value.trim();
       var hadPhoto = Boolean(STATE.compressedReceiptBase64);
       var isBelowRedline = (pct > 0 && pct < redline);
       var bData = collectBSectionItems();
@@ -1946,7 +2258,8 @@
                 title: '🧾 完款報件已送交會計初審',
                 desc: savedMsg,
                 extraTone: isBelowRedline ? 'danger' : 'ok',
-                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b><br>' +
+                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b>（服務費 $' + Number(res.serviceFeeAmount || 0).toLocaleString() + '｜前佣 $' + Number(res.frontComm || 0).toLocaleString() + '｜後佣 $' + Number(res.backComm || 0).toLocaleString() + '）<br>' +
+                           (res.serviceFeeDiffFlag && res.serviceFeeDiffFlag.indexOf('手動調整') !== -1 ? ('⚠️ 服務費差異備註：<b>' + esc(res.serviceFeeDiffFlag) + '</b><br>') : '') +
                            '🅱️ B 區代收(不計業績)：<b>NT$ ' + Number(res.bSectionTotal || 0).toLocaleString() + '</b><br>' +
                            '📌 審核流程：<b>經辦送件（節點 9 完成）➔ 會計初審 ➔ 劉總終審算獎並結案釋出水位</b>。' +
                            (isBelowRedline ? '<br>🚨 提醒：費率低於紅線 (' + esc(redline) + '%)，已同步知會劉總特批。' : '') +
@@ -1993,6 +2306,8 @@
           extraAdvance: document.getElementById('dfExtraAdvance').value,
           disburse1Date: document.getElementById('dfDisb1').value,
           disburse2Date: document.getElementById('dfDisb2').value,
+          disbursedAmount: document.getElementById('dfDisbursedAmt').value,
+          serviceFeeAmount: document.getElementById('dfServiceFeeAmt').value,
           frontComm: document.getElementById('dfFrontComm').value,
           backComm: document.getElementById('dfBackComm').value,
           serviceFeePct: document.getElementById('dfServicePct').value,
@@ -2065,7 +2380,8 @@
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">'+aBase.toLocaleString()+'</b>｜🅱️B區代收<bstyle="color:#1E5F74;">' + bTot.toLocaleString() + '</b><br>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '｜前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + '｜後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+              (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
               (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
               '<div class="rec-btn-row">' +
