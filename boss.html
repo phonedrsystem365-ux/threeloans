@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2 劉總決策戰情室・強制破頂特派與動態參數控制台</title>
+  <title>三貸同堂｜V9.2.1 劉總決策戰情室・服務費智慧稽核與強制破頂特派</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -1616,7 +1616,9 @@
       if (u.isBoss && redList.length > 0) {
         redCard.classList.remove('hidden');
         document.getElementById('commRedlineList').innerHTML = redList.map(function(d) {
-          return '<div class="list-row"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.product) + '</b><br><span style="font-size:12.5px;color:#9B1C1C;">費率 ' + esc(d.servicePct) + '%｜實收佣金 ' + fmtMoney(d.netComm) + '</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(d.dealNo) + '\')">📸 存封</button><button class="btn btn-success btn-sm" onclick="approveRedline(\'' + esc(d.dealNo) + '\')">特批放行</button></div></div>';
+          var rdBreak = (Number(d.serviceFeeAmt || 0) > 0 || Number(d.frontComm || 0) > 0 || Number(d.backComm || 0) > 0)
+            ? ('（服務費 ' + fmtMoney(d.serviceFeeAmt || 0) + '｜前佣 ' + fmtMoney(d.frontComm || 0) + '｜後佣 ' + fmtMoney(d.backComm || 0) + '）') : '';
+          return '<div class="list-row"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.product) + '</b><br><span style="font-size:12.5px;color:#9B1C1C;">費率 ' + esc(d.servicePct) + '%｜A 區業績 ' + fmtMoney(d.netComm) + rdBreak + '</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(d.dealNo) + '\')">📸 存封</button><button class="btn btn-success btn-sm" onclick="approveRedline(\'' + esc(d.dealNo) + '\')">特批放行</button></div></div>';
         }).join('');
       } else { redCard.classList.add('hidden'); }
 
@@ -2069,9 +2071,16 @@
           ? '<div style="color:#7A6A5B;font-size:13px;text-align:center;padding:6px;">✅ 目前無待會計初審核帳之報件單。</div>'
           : accList.map(function(d) {
               var bItemsTxt = (d.bSectionItems || []).map(function(it) { return it.item + '$' + Number(it.amount || 0).toLocaleString(); }).join('、') || '無代收細目';
+              var srvAmt = Number(d.serviceFeeAmount || 0), frAmt = Number(d.frontComm || 0), bkAmt = Number(d.backComm || 0), inAmt = Number(d.introducerFee || 0);
+              var disbTxt = Number(d.disbursedAmount || 0) > 0 ? ('撥款 ' + fmtMoney(d.disbursedAmount) + ' × ' + esc(d.serviceFeePct) + '%') : (d.approvedWan ? ('核准 ' + esc(d.approvedWan) + '萬 × ' + esc(d.serviceFeePct) + '%') : ('費率 ' + esc(d.serviceFeePct) + '%'));
+              var diffBanner = (d.isServiceFeeAdjusted || String(d.serviceFeeDiffFlag || '').indexOf('手動調整') !== -1)
+                ? ('<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF8EB;border:1px solid #D97706;color:#9A3412;font-size:12px;font-weight:800;">⚠️ 服務費差異提醒：' + esc(d.serviceFeeDiffFlag) + '</div>') : '';
+              var zeroWarn = Number(d.aSectionBase || 0) <= 0
+                ? '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF5F5;border:1px solid #C53030;color:#9B1C1C;font-size:12px;font-weight:800;">🚨 A 區算業績母數為 $0（疑漏填銀行信貸「服務費」或汽機車「前／後佣」），請先退件修正！</div>' : '';
               return '<div class="audit-card">' +
-                '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.productName) + '</b>' + (d.isBelowRedline ? ' <span class="badge badge-red">低紅線 ' + esc(d.serviceFeePct) + '%</span>' : '') + '<br><span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d.dealNo) + '｜完款日：' + esc(d.paidOffDate || '-') + '｜經辦：' + esc(d.handlerName) + '</span></div><span class="badge badge-blue">待會計初審</span></div>' +
-                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算業績母數：<b style="color:#145C41;">' + fmtMoney(d.aSectionBase) + '</b>（前佣 ' + fmtMoney(d.frontComm) + '＋後佣 ' + fmtMoney(d.backComm) + '－介紹 ' + fmtMoney(d.introducerFee) + '）<br>🅱️ B 區代收(不計業績)：<b style="color:#1E5F74;">' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）' + (d.remittanceDetail ? ('<br>🏦 匯入明細：' + esc(d.remittanceDetail)) : '') + (d.abSplitMemo ? ('<br>📝 拆帳備註：' + esc(d.abSplitMemo)) : '') + '</div>' +
+                '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.productName) + '</b>' + (d.isBelowRedline ? ' <span class="badge badge-red">低紅線 ' + esc(d.serviceFeePct) + '%</span>' : '') + (d.isServiceFeeAdjusted ? ' <span class="badge badge-gold">⚠️ 手動調價</span>' : '') + '<br><span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d.dealNo) + '｜完款日：' + esc(d.paidOffDate || '-') + '｜經辦：' + esc(d.handlerName) + '</span></div><span class="badge badge-blue">待會計初審</span></div>' +
+                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算業績母數：<b style="color:#145C41;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>｜前佣 ' + fmtMoney(frAmt) + '｜後佣 ' + fmtMoney(bkAmt) + (inAmt > 0 ? ('－介紹 ' + fmtMoney(inAmt)) : '') + '）<br>📐 計費參考：' + disbTxt + '<br>🅱️ B 區代收(不計業績)：<b style="color:#1E5F74;">' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）' + (d.remittanceDetail ? ('<br>🏦 匯入明細：' + esc(d.remittanceDetail)) : '') + (d.abSplitMemo ? ('<br>📝 拆帳備註：' + esc(d.abSplitMemo)) : '') + '</div>' +
+                diffBanner + zeroWarn +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
                   (canAcct ? '<button type="button" class="btn btn-success btn-sm" onclick="execAccountingAudit(\'' + esc(d.dealNo) + '\',\'APPROVE\')">✅ 會計初審通過（送劉總終審）</button>' : '') +
                   (canAcct ? '<button type="button" class="btn btn-danger btn-sm" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'ACCOUNTING\',\'' + esc(d.clientName) + '\')">↩️ 填因退件修正</button>' : '') +
@@ -2088,9 +2097,16 @@
           ? '<div style="color:#7A6A5B;font-size:13px;text-align:center;padding:6px;">✅ 目前無待劉總最終核准算獎之報件單。</div>'
           : bossList.map(function(d) {
               var bItemsTxt = (d.bSectionItems || []).map(function(it) { return it.item + '$' + Number(it.amount || 0).toLocaleString(); }).join('、') || '無';
+              var srvAmt = Number(d.serviceFeeAmount || 0), frAmt = Number(d.frontComm || 0), bkAmt = Number(d.backComm || 0), inAmt = Number(d.introducerFee || 0);
+              var disbTxt = Number(d.disbursedAmount || 0) > 0 ? ('撥款 ' + fmtMoney(d.disbursedAmount) + ' × ' + esc(d.serviceFeePct) + '%') : (d.approvedWan ? ('核准 ' + esc(d.approvedWan) + '萬 × ' + esc(d.serviceFeePct) + '%') : ('費率 ' + esc(d.serviceFeePct) + '%'));
+              var diffBanner = (d.isServiceFeeAdjusted || String(d.serviceFeeDiffFlag || '').indexOf('手動調整') !== -1)
+                ? ('<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF8EB;border:1px solid #D97706;color:#9A3412;font-size:12px;font-weight:800;">⚠️ 服務費手動調整稽核：' + esc(d.serviceFeeDiffFlag) + '</div>') : '';
+              var zeroWarn = Number(d.aSectionBase || 0) <= 0
+                ? '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF5F5;border:1px solid #C53030;color:#9B1C1C;font-size:12px;font-weight:800;">🚨 A 區算獎母數為 $0，請點擊「↩️ 終審退件」退回經辦補填「服務費」或「前／後佣」後再核准！</div>' : '';
               return '<div class="audit-card" style="border-color:#DFBA84;">' +
-                '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.productName) + '</b>' + (d.isBelowRedline ? ' <span class="badge badge-red">含低紅線 ' + esc(d.serviceFeePct) + '%</span>' : '') + '<br><span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d.dealNo) + '｜會計已初審：' + esc(d.accountingAuditor || '-') + ' (' + esc(String(d.accountingAuditedAt || '').substring(5, 16)) + ')</span></div><span class="badge badge-gold">待劉總終審</span></div>' +
-                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算獎母數：<b style="color:#9A5B1F;font-size:14.5px;">' + fmtMoney(d.aSectionBase) + '</b>｜🅱️ B 區代收(不計業績)：<b>' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）<br>👨‍💼 經辦：' + esc(d.handlerName) + '｜完款日：' + esc(d.paidOffDate || '-') + '</div>' +
+                '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.productName) + '</b>' + (d.isBelowRedline ? ' <span class="badge badge-red">含低紅線 ' + esc(d.serviceFeePct) + '%</span>' : '') + (d.isServiceFeeAdjusted ? ' <span class="badge badge-gold">⚠️ 手動調價</span>' : '') + '<br><span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d.dealNo) + '｜會計已初審：' + esc(d.accountingAuditor || '-') + ' (' + esc(String(d.accountingAuditedAt || '').substring(5, 16)) + ')</span></div><span class="badge badge-gold">待劉總終審</span></div>' +
+                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算獎母數：<b style="color:#9A5B1F;font-size:14.5px;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>｜前佣 ' + fmtMoney(frAmt) + '｜後佣 ' + fmtMoney(bkAmt) + (inAmt > 0 ? ('－介紹 ' + fmtMoney(inAmt)) : '') + '）<br>📐 計費參考：' + disbTxt + '｜🅱️ B 區代收(不計業績)：<b>' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）<br>👨‍💼 經辦：' + esc(d.handlerName) + '｜完款日：' + esc(d.paidOffDate || '-') + '</div>' +
+                diffBanner + zeroWarn +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
                   (isBoss ? '<button type="button" class="btn btn-gold btn-sm" onclick="execBossFinalApprove(\'' + esc(d.dealNo) + '\',\'APPROVE\')">🎉 劉總最終核准算獎結案</button>' : '') +
                   (isBoss ? '<button type="button" class="btn btn-danger btn-sm" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'BOSS\',\'' + esc(d.clientName) + '\')">↩️ 終審退件</button>' : '') +
