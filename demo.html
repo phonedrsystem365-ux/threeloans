@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三貸同堂 V9.2.2｜10 階段 LINE 管家通知 × 全流程同步演練導覽</title>
+  <style>
+    :root {
+      --bg-cream: #FAF6F1;
+      --bg-latte: #F3E9DD;
+      --bg-card: #FFFFFF;
+      --espresso: #3B261D;
+      --espresso-soft: #5D4037;
+      --caramel: #9E6B43;
+      --gold: #D49A3A;
+      --border-warm: #E4D5C5;
+      --text-main: #2D1E17;
+      --text-muted: #786256;
+
+      --line-chat-bg: #7F9EC4;
+      --line-header-bg: #263345;
+      --line-green: #06C755;
+
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --warn: #EA580C;
+      --warn-bg: #FFF7ED;
+      --ok: #16A34A;
+      --ok-bg: #F0FDF4;
+
+      --shadow-sm: 0 2px 8px rgba(59, 38, 29, 0.06);
+      --shadow-glow: 0 0 0 3px rgba(212, 154, 58, 0.42), 0 10px 24px rgba(59, 38, 29, 0.16);
+      --radius-lg: 15px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
+      --font-scale: 1;
+    }
+
+    body.font-large { --font-scale: 1.13; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-cream);
+      color: var(--text-main);
+      overflow: hidden;
+      font-size: calc(13.5px * var(--font-scale));
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* ===== TOP BAR ===== */
+    .topbar {
+      background: linear-gradient(135deg, #3B261D 0%, #523426 100%);
+      color: #FFFDF9;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.16);
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #E3B261, #A86B32);
+      color: #2B1A12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      color: #E7D4C0;
+      white-space: nowrap;
+    }
+
+    .pill-switch {
+      display: flex;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 3px;
+    }
+
+    .sw-btn {
+      border: none;
+      background: transparent;
+      color: #EAD8C5;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .sw-btn.active {
+      background: #FAF6F1;
+      color: #3B261D;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+    }
+
+    .sw-btn.active-line {
+      background: #06C755;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(6,199,85,0.38);
+    }
+
+    .sw-btn:hover:not(.active):not(.active-line) {
+      background: rgba(255,255,255,0.16);
+      color: #FFF;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      background: rgba(255,255,255,0.12);
+      color: #FFFDF9;
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover { background: rgba(255,255,255,0.22); }
+    .tool-btn.active-mode { background: #E3B261; color: #2B1A12; border-color: #E3B261; font-weight: 800; }
+
+    /* ===== 10-NODE STEPPER ===== */
+    .stepper-wrap {
+      background: var(--bg-latte);
+      border-bottom: 1px solid var(--border-warm);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stepper-list {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .stepper-list::-webkit-scrollbar { display: none; }
+
+    .step-pill {
+      flex: 1;
+      min-width: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 5px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.68);
+      border: 1.5px solid var(--border-warm);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .step-pill .s-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #E7D9CB;
+      color: #5D4037;
+      font-size: 0.68rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .step-pill.passed { background: #EFE3D4; color: #5D4037; border-color: #D2B89E; }
+    .step-pill.passed .s-num { background: #16A34A; color: #FFF; }
+    .step-pill.active {
+      background: var(--espresso);
+      color: #FFFDF9;
+      border-color: var(--espresso);
+      box-shadow: 0 3px 10px rgba(59,38,29,0.22);
+    }
+    .step-pill.active .s-num { background: var(--gold); color: #2B1A12; }
+
+    .step-nav-btns { display: flex; gap: 5px; flex-shrink: 0; }
+    .nav-btn {
+      background: var(--espresso);
+      color: #FFF;
+      border: none;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-btn.primary-next { background: var(--caramel); }
+
+    /* ===== CONTEXT RIBBON ===== */
+    .context-ribbon {
+      background: #FFFDF9;
+      border-bottom: 1px solid var(--border-warm);
+      padding: 5px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .stage-headline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+    .layout-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #F5E6D3;
+      color: #7C4A22;
+      border: 1px solid #DFC3A3;
+      white-space: nowrap;
+    }
+
+    .layout-tag.split4 { background: #FEF3C7; color: #92400E; border-color: #F59E0B; }
+    .stage-title-text { font-weight: 800; font-size: 0.94rem; color: var(--espresso); }
+    .stage-case-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .meta-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #F5EFE8;
+      color: #5D4037;
+      border: 1px solid #E5D6C7;
+      white-space: nowrap;
+    }
+
+    .bg-sync-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #EEF2FF;
+      color: #3730A3;
+      border: 1px solid #C7D2FE;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ===== MAIN SPLIT-SCREEN STAGE ===== */
+    .stage-viewport {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 12px;
+      display: grid;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .stage-viewport.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stage-viewport.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stage-viewport.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+
+    /* ===== ROLE PANEL ===== */
+    .role-panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 2px solid var(--border-warm);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      min-height: 0;
+      transition: all 0.24s ease;
+    }
+
+    .role-panel.is-actor {
+      border-color: var(--gold);
+      box-shadow: var(--shadow-glow);
+      transform: translateY(-1px);
+      z-index: 2;
+    }
+
+    .role-panel.flash-sync { animation: panelPulse 0.85s ease; }
+    @keyframes panelPulse {
+      0% { box-shadow: 0 0 0 0 rgba(6, 199, 85, 0.8); }
+      45% { box-shadow: 0 0 0 9px rgba(6, 199, 85, 0.22); }
+      100% { box-shadow: var(--shadow-sm); }
+    }
+
+    .role-panel.theme-boss {
+      background: #241813;
+      color: #F8EFE6;
+      border-color: #5C3D2E;
+    }
+
+    .role-panel.theme-boss.is-actor {
+      border-color: #F5B841;
+      box-shadow: 0 0 0 3px rgba(245, 184, 65, 0.45), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-head {
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(0,0,0,0.07);
+      flex-shrink: 0;
+    }
+
+    .theme-client .panel-head { background: linear-gradient(90deg, #E8F9EE, #F4FCF7); }
+    .theme-staff  .panel-head { background: linear-gradient(90deg, #EAF1FF, #F4F8FF); }
+    .theme-mgr    .panel-head { background: linear-gradient(90deg, #F1EAFF, #F8F5FF); }
+    .theme-acct   .panel-head { background: linear-gradient(90deg, #FEF3C7, #FFFBEB); }
+    .theme-boss   .panel-head { background: linear-gradient(90deg, #3A251B, #2B1B14); border-bottom-color: #4D3326; }
+
+    .role-ident { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .role-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .theme-client .role-avatar { background: #06C755; color: #FFF; }
+    .theme-staff  .role-avatar { background: #2563EB; color: #FFF; }
+    .theme-mgr    .role-avatar { background: #7C3AED; color: #FFF; }
+    .theme-acct   .role-avatar { background: #D97706; color: #FFF; }
+    .theme-boss   .role-avatar { background: #F5B841; color: #241813; }
+
+    .role-name { font-weight: 800; font-size: 0.88rem; line-height: 1.2; white-space: nowrap; }
+    .role-file { font-size: 0.67rem; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .role-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-actor { background: linear-gradient(135deg, #D97706, #B45309); color: #FFF; }
+    .badge-line-push { background: #06C755; color: #FFF; box-shadow: 0 2px 6px rgba(6,199,85,0.3); }
+    .badge-silent { background: rgba(120, 98, 86, 0.16); color: #5D4037; }
+    .theme-boss .badge-silent { background: rgba(255,255,255,0.12); color: #E7D4C0; }
+
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #D6C3B0 transparent;
+    }
+
+    .todo-box {
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 0.79rem;
+      line-height: 1.4;
+      border-left: 4px solid var(--caramel);
+      background: #FBF5EE;
+      color: #3B261D;
+      flex-shrink: 0;
+    }
+
+    .role-panel.is-actor .todo-box { background: #FFF9EB; border-left-color: #D97706; }
+    .theme-boss .todo-box { background: rgba(245, 184, 65, 0.12); border-left-color: #F5B841; color: #FDECC8; }
+    .todo-label { font-weight: 800; font-size: 0.71rem; display: block; margin-bottom: 2px; color: #9A5B13; }
+    .theme-boss .todo-label { color: #F5B841; }
+
+    /* ===== AUTHENTIC LINE CHAT SIMULATOR ===== */
+    .line-phone {
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1.5px solid #5D7B9D;
+      background: var(--line-chat-bg);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 195px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+
+    .line-phone-bar {
+      background: var(--line-header-bg);
+      color: #FFFFFF;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .line-oa-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .line-shield {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #06C755;
+      color: #FFF;
+      font-size: 9px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .line-push-tag {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tag-push-live { background: #06C755; color: #FFF; }
+    .tag-push-quiet { background: rgba(255,255,255,0.18); color: #E2E8F0; }
+    .tag-push-alert { background: #DC2626; color: #FFF; }
+
+    .line-chat-stream {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .line-date-chip {
+      align-self: center;
+      background: rgba(25, 38, 56, 0.35);
+      color: #F1F5F9;
+      font-size: 0.64rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .line-msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      animation: msgPop 0.25s ease;
+    }
+
+    @keyframes msgPop {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .line-bot-ico {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4A3728, #C8A882);
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      flex-shrink: 0;
+      border: 1.5px solid #FFF;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+    }
+
+    .line-msg-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .line-sender-name {
+      font-size: 0.65rem;
+      color: #F8FAFC;
+      font-weight: 700;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.25);
+    }
+
+    /* LINE Text Bubble */
+    .line-text-bubble {
+      background: #FFFFFF;
+      color: #1E293B;
+      border-radius: 3px 13px 13px 13px;
+      padding: 8px 10px;
+      font-size: 0.74rem;
+      line-height: 1.48;
+      white-space: pre-line;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+      word-break: break-word;
+    }
+
+    /* LINE Authentic Flex Card */
+    .line-flex-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      border: 1px solid rgba(0,0,0,0.06);
+      color: #1E293B;
+    }
+
+    .lf-hdr {
+      padding: 9px 11px;
+      color: #FFFFFF;
+    }
+
+    .lf-sub {
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #FDE68A;
+      text-transform: uppercase;
+    }
+
+    .lf-title {
+      font-size: 0.82rem;
+      font-weight: 900;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .lf-body {
+      padding: 9px 11px;
+      font-size: 0.73rem;
+      line-height: 1.5;
+      color: #3E3024;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .lf-body strong { color: #1F2937; }
+    .lf-note-green { color: #1F5E3B; font-weight: 800; }
+    .lf-note-amber { color: #B45309; font-weight: 800; font-size: 0.69rem; }
+    .lf-note-red   { color: #B91C1C; font-weight: 800; }
+
+    .lf-footer {
+      padding: 7px 11px 10px;
+      border-top: 1px solid #F1ECE6;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .lf-btn {
+      display: block;
+      width: 100%;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 8px;
+      color: #FFFFFF;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .lf-btn-sec {
+      background: #E2E8F0;
+      color: #334155;
+    }
+
+    .line-time-row {
+      font-size: 0.62rem;
+      color: #E2E8F0;
+      align-self: flex-end;
+      font-weight: 600;
+    }
+
+    .line-quiet-note {
+      background: rgba(15, 23, 42, 0.42);
+      color: #F8FAFC;
+      border: 1px dashed rgba(255,255,255,0.4);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 0.72rem;
+      line-height: 1.45;
+    }
+
+    /* ===== BACKEND MOCK SCREEN (Used in Dual & Backend modes) ===== */
+    .mock-screen {
+      border-radius: var(--radius-md);
+      border: 1.5px solid #E8DDD2;
+      background: #FCF9F6;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .theme-boss .mock-screen {
+      background: #31211A;
+      border-color: #563A2C;
+    }
+
+    .mock-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #E2D4C5;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--espresso-soft);
+    }
+
+    .theme-boss .mock-topbar { border-bottom-color: #583C2E; color: #E7D4C0; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 800;
+    }
+
+    .pill-green  { background: #DCFCE7; color: #166534; }
+    .pill-blue   { background: #DBEAFE; color: #1E40AF; }
+    .pill-purple { background: #EDE9FE; color: #5B21B6; }
+    .pill-amber  { background: #FEF3C7; color: #92400E; }
+    .pill-red    { background: #FEE2E2; color: #991B1B; }
+    .pill-dark   { background: #3B261D; color: #FDE68A; }
+
+    .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .kv-item {
+      background: #FFF;
+      border: 1px solid #EAE0D5;
+      border-radius: 7px;
+      padding: 5px 7px;
+    }
+    .theme-boss .kv-item { background: #251913; border-color: #4F3629; }
+    .kv-item.full { grid-column: 1 / -1; }
+    .kv-k { font-size: 0.65rem; color: var(--text-muted); margin-bottom: 1px; }
+    .theme-boss .kv-k { color: #C7B29E; }
+    .kv-v { font-size: 0.79rem; font-weight: 800; color: var(--espresso); word-break: break-word; }
+    .theme-boss .kv-v { color: #FFF8EE; }
+
+    .water-bar-box {
+      background: #FFF;
+      border: 1px solid #DCE7F8;
+      border-radius: 7px;
+      padding: 6px 8px;
+      color: #1E293B;
+    }
+    .water-bar-head { display: flex; justify-content: space-between; font-size: 0.71rem; font-weight: 800; margin-bottom: 4px; }
+    .water-track { height: 7px; background: #E5E7EB; border-radius: 999px; overflow: hidden; }
+    .water-fill { height: 100%; border-radius: 999px; transition: width 0.45s ease; }
+
+    .client-nodes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+    .c-node { text-align: center; padding: 3px 2px; border-radius: 5px; font-size: 0.63rem; font-weight: 700; background: #EFE7DE; color: #8A7568; }
+    .c-node.done { background: #DCFCE7; color: #166534; }
+    .c-node.now  { background: #06C755; color: #FFF; }
+
+    .alert-box { border-radius: 7px; padding: 6px 8px; font-size: 0.73rem; line-height: 1.4; font-weight: 700; border: 1px solid transparent; }
+    .alert-warn   { background: var(--warn-bg); color: #9A3412; border-color: #FDBA74; }
+    .alert-danger { background: var(--danger-bg); color: #991B1B; border-color: #FCA5A5; }
+    .alert-ok     { background: var(--ok-bg); color: #166534; border-color: #86EFAC; }
+    .alert-info   { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+    .theme-boss .alert-warn   { background: rgba(234,88,12,0.22); color: #FDBA74; border-color: #EA580C; }
+    .theme-boss .alert-ok     { background: rgba(22,163,74,0.22); color: #86EFAC; border-color: #16A34A; }
+    .theme-boss .alert-danger { background: rgba(220,38,38,0.22); color: #FCA5A5; border-color: #DC2626; }
+
+    .fee-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+    .fee-table td { padding: 3px 5px; border-bottom: 1px dashed #E5D7C8; }
+    .theme-boss .fee-table td { border-bottom-color: #543A2D; }
+    .fee-table td:last-child { text-align: right; font-weight: 800; font-family: ui-monospace, Menlo, monospace; }
+
+    .mock-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+    .mock-btn {
+      flex: 1;
+      min-width: 96px;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-green  { background: #06C755; color: #FFF; }
+    .btn-blue   { background: #2563EB; color: #FFF; }
+    .btn-purple { background: #7C3AED; color: #FFF; }
+    .btn-amber  { background: #D97706; color: #FFF; }
+    .btn-gold   { background: linear-gradient(135deg, #F5B841, #D97706); color: #241813; }
+    .btn-red    { background: #DC2626; color: #FFF; }
+    .btn-ghost  { background: #EFE5DA; color: #3B261D; border: 1px solid #D9C6B2; }
+
+    .section-divider-lbl {
+      font-size: 0.67rem;
+      font-weight: 800;
+      color: var(--caramel);
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-divider-lbl::after { content: ""; flex: 1; height: 1px; background: var(--border-warm); }
+    .theme-boss .section-divider-lbl { color: #F5B841; }
+    .theme-boss .section-divider-lbl::after { background: #583C2E; }
+
+    /* ===== BOTTOM SPEAKER DOCK (Safe padding for Google Sites embed floating buttons!) ===== */
+    .speaker-dock {
+      background: #2C1D16;
+      color: #F8EFE6;
+      padding: 8px 76px 8px 50px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr auto;
+      gap: 12px;
+      align-items: center;
+      flex-shrink: 0;
+      border-top: 2px solid var(--gold);
+      z-index: 15;
+    }
+
+    .dock-col-title { font-size: 0.7rem; font-weight: 800; color: #F5B841; margin-bottom: 2px; }
+    .dock-script { font-size: 0.8rem; line-height: 1.42; color: #FFF9F2; }
+    .dock-redline {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(245, 184, 65, 0.35);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      line-height: 1.38;
+      color: #FDE68A;
+    }
+    .dock-controls { display: flex; flex-direction: column; gap: 4px; min-width: 155px; }
+    .sim-run-btn {
+      background: linear-gradient(135deg, #06C755, #059669);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(6, 199, 85, 0.32);
+    }
+    .sim-reset-btn {
+      background: rgba(255,255,255,0.12);
+      color: #EAD8C5;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .global-toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      background: #1F2937;
+      color: #FFF;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      z-index: 999;
+      border: 1.5px solid #06C755;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .global-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .global-toast.is-danger { background: #991B1B; border-color: #FCA5A5; }
+    .global-toast.is-ok { background: #14532D; border-color: #86EFAC; }
+
+    @media (max-width: 1180px) {
+      .brand-sub { display: none; }
+      .speaker-dock { grid-template-columns: 1fr 1fr; padding: 8px 66px 8px 44px; }
+      .dock-controls { grid-column: 1 / -1; flex-direction: row; }
+    }
+    @media (max-width: 920px) {
+      html, body { overflow: auto; }
+      .app-shell { height: auto; min-height: 100vh; overflow: visible; }
+      .stage-viewport.cols-3, .stage-viewport.cols-4, .stage-viewport.cols-5 { grid-template-columns: 1fr; overflow: visible; }
+      .speaker-dock { padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo">三</div>
+        <div>
+          <div class="brand-title">三貸同堂｜10 階段 LINE 管家通知 × 同步演練</div>
+          <div class="brand-sub">V9.2.2 完整實碼還原｜LINE 聊天室通知 ⇄ 雙畫面對照 ⇄ 系統後台</div>
+        </div>
+      </div>
+
+      <!-- VIEW MODE SWITCH (LINE DEFAULT!) -->
+      <div class="pill-switch" role="group" aria-label="畫面視角切換">
+        <button class="sw-btn active-line" id="btnViewLine" onclick="setViewMode('line')">💬 LINE 管家通知</button>
+        <button class="sw-btn" id="btnViewDual" onclick="setViewMode('dual')">🔀 LINE＋後台對照</button>
+        <button class="sw-btn" id="btnViewBackend" onclick="setViewMode('backend')">🖥️ 系統後台</button>
+      </div>
+
+      <!-- SCENARIO SWITCH -->
+      <div class="pill-switch" role="group" aria-label="V9.2.1 雙情境切換">
+        <button class="sw-btn active" id="btnScenA" onclick="setScenario('A')">🏦 銀行信貸(服務費)</button>
+        <button class="sw-btn" id="btnScenB" onclick="setScenario('B')">🚗 汽機車(前後佣+特派)</button>
+      </div>
+
+      <div class="toolbar-actions">
+        <button class="tool-btn active-mode" id="btnModeSmart" onclick="toggleLayoutMode()">✨ 一分三／四</button>
+        <button class="tool-btn" id="btnFont" onclick="toggleFontSize()">🔍 大字</button>
+        <button class="tool-btn" onclick="toggleFullscreen()">🖥️ 全螢幕</button>
+      </div>
+    </header>
+
+    <!-- 10-NODE STEPPER -->
+    <nav class="stepper-wrap" aria-label="完整接單 10 節點">
+      <div class="stepper-list" id="stepperList"></div>
+      <div class="step-nav-btns">
+        <button class="nav-btn" id="btnPrev" onclick="prevStep()">◀ 上一步</button>
+        <button class="nav-btn primary-next" id="btnNext" onclick="nextStep()">下一步 ▶</button>
+      </div>
+    </nav>
+
+    <!-- CONTEXT RIBBON -->
+    <section class="context-ribbon">
+      <div class="stage-headline">
+        <span class="layout-tag" id="layoutTag">一分四全覽</span>
+        <span class="stage-title-text" id="stageTitle">01. 接單</span>
+      </div>
+      <div class="stage-case-meta" id="caseMetaChips"></div>
+    </section>
+
+    <!-- MAIN MULTI-SCREEN STAGE -->
+    <main class="stage-viewport cols-4" id="stageViewport"></main>
+
+    <!-- SPEAKER DOCK -->
+    <footer class="speaker-dock">
+      <div>
+        <div class="dock-col-title">🎤 現場投影口播重點（業主／主管／業務同步理解 LINE 通知邏輯）</div>
+        <div class="dock-script" id="dockScript"></div>
+      </div>
+      <div class="dock-redline" id="dockRedline"></div>
+      <div class="dock-controls">
+        <button class="sim-run-btn" id="btnSimRun" onclick="triggerPrimarySim()">💬 模擬觸發本步 LINE 推播</button>
+        <button class="sim-reset-btn" onclick="resetStepSim()">↺ 重置（V 切視角｜← → 換步）</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="global-toast" id="globalToast"></div>
+
+  <script>
+    // =========================================================================
+    // 三貸同堂 V9.2.2 10 階段 LINE 管家真實通知 × 雙視角同步演練引擎
+    // 100% 依貴司 Dept01D / Dept01E / Dept02 / Dept03 / Dept04 / Dept05 / Dept06 真實推播文案還原
+    // =========================================================================
+    const NODES = [
+      { id: 1, name: "接單", short: "進件歸戶" },
+      { id: 2, name: "經辦", short: "徵信聯繫" },
+      { id: 3, name: "收件", short: "4參簽約" },
+      { id: 4, name: "送件", short: "正式送審" },
+      { id: 5, name: "照會", short: "銀行照會" },
+      { id: 6, name: "核准", short: "額度出爐" },
+      { id: 7, name: "對保", short: "完成對保" },
+      { id: 8, name: "撥款", short: "V9.2.1報件" },
+      { id: 9, name: "完成", short: "主管×會計" },
+      { id: 10, name: "結案", short: "終審算獎" }
+    ];
+
+    const ROLE_META = {
+      client: { key: "client", title: "👤 客戶端", file: "LINE @threeloans / index.html", avatar: "👤", theme: "theme-client" },
+      staff:  { key: "staff",  title: "💼 業務專員", file: "LINE 管家推播 / staff.html", avatar: "💼", theme: "theme-staff" },
+      mgr:    { key: "mgr",    title: "🛡️ 業務主管", file: "LINE 督導推播 / staff.html", avatar: "🛡️", theme: "theme-mgr" },
+      acct:   { key: "acct",   title: "🧾 會計初審", file: "LINE 核帳推播 / boss.html", avatar: "🧾", theme: "theme-acct" },
+      boss:   { key: "boss",   title: "👑 劉總戰情室", file: "LINE 總裁推播 / boss.html", avatar: "👑", theme: "theme-boss" }
+    };
+
+    const SCENARIOS = {
+      A: {
+        code: "A",
+        badge: "🏦 銀行信貸（服務費試算）",
+        caseId: "TL-20261213-088",
+        dealNo: "DL-20261213-088",
+        signId: "ESIGN-261213-88",
+        clientName: "林志明",
+        phone: "0912-345-678",
+        staffName: "陳冠宇",
+        staffCode: "S012",
+        mgrName: "林經理",
+        mgrCode: "M002",
+        acctName: "張會計",
+        acctCode: "A001",
+        bossName: "劉總",
+        bossCode: "S001",
+        product: "銀行信用貸款（上班族專案）",
+        applyAmt: "50 萬",
+        approveAmtWan: 50,
+        feeRate: 8,
+        autoFee: 40000,
+        actualFee: 38000,
+        commId: "CM-20261213-088"
+      },
+      B: {
+        code: "B",
+        badge: "🚗 汽機車融資（前後佣＋特派）",
+        caseId: "TL-20261213-095",
+        dealNo: "DL-20261213-095",
+        signId: "ESIGN-261213-95",
+        clientName: "王雅婷",
+        phone: "0988-765-432",
+        staffName: "陳冠宇",
+        staffCode: "S012",
+        mgrName: "林經理",
+        mgrCode: "M002",
+        acctName: "張會計",
+        acctCode: "A001",
+        bossName: "劉總",
+        bossCode: "S001",
+        product: "汽車融資（原車融資專案）",
+        applyAmt: "60 萬",
+        approveAmtWan: 60,
+        feeRate: 0,
+        frontComm: 25000,
+        backComm: 18000,
+        introRebate: 3000,
+        areaATotal: 40000,
+        bZoneTotal: 5500,
+        commId: "CM-20261213-095"
+      }
+    };
+
+    let currentView = "line"; // 'line' | 'dual' | 'backend'
+    let currentScenario = "A";
+    let currentStep = 1;
+    let forceAllColumns = false;
+    let simState = {};
+
+    function resetSimState() {
+      simState = {
+        triggered: true, // 預設直接展現該步驟觸發後的真實 LINE 通知畫面，按「演練」可重播並切換前後狀態
+        step8ZeroBlocked: false,
+        step8Discounted: true,
+        step9RejectedPreview: false,
+        step10PaidPush: false
+      };
+    }
+
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("globalToast");
+      el.textContent = msg;
+      el.className = "global-toast show" + (type === "danger" ? " is-danger" : type === "ok" ? " is-ok" : "");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+    }
+
+    function flashPanels(keys) {
+      keys.forEach(k => {
+        const panel = document.querySelector(`[data-role="${k}"]`);
+        if (panel) {
+          panel.classList.remove("flash-sync");
+          void panel.offsetWidth;
+          panel.classList.add("flash-sync");
+        }
+      });
+    }
+
+    // ===== LINE CHAT HELPER RENDERERS (100% Authentic Flex & Text Bubbles) =====
+    function renderLinePhone(tagType, tagText, messagesHtml, timeLabel = "14:20") {
+      const tagCls = tagType === "live" ? "tag-push-live" : (tagType === "alert" ? "tag-push-alert" : "tag-push-quiet");
+      return `
+        <div class="line-phone">
+          <div class="line-phone-bar">
+            <div class="line-oa-title"><span class="line-shield">✓</span><span>三貸同堂智能管家</span></div>
+            <span class="line-push-tag ${tagCls}">${tagText}</span>
+          </div>
+          <div class="line-chat-stream">
+            <div class="line-date-chip">今天 ${timeLabel}</div>
+            ${messagesHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function lineTextMsg(text, timeStr = "14:20") {
+      return `
+        <div class="line-msg-row">
+          <div class="line-bot-ico">三</div>
+          <div class="line-msg-col">
+            <div class="line-sender-name">三貸同堂・全雲端智能管家</div>
+            <div class="line-text-bubble">${text}</div>
+            <div class="line-time-row">${timeStr}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function lineFlexMsg({ hdrBg, sub, title, lines, btnLabel, btnBg, secBtnLabel, timeStr = "14:20", onBtn = "triggerPrimarySim()" }) {
+      const bodyHtml = lines.map(l => {
+        if (typeof l === "string") return `<div>${l}</div>`;
+        return `<div class="${l.cls || ''}">${l.text}</div>`;
+      }).join("");
+      return `
+        <div class="line-msg-row">
+          <div class="line-bot-ico">三</div>
+          <div class="line-msg-col">
+            <div class="line-sender-name">三貸同堂・全雲端智能管家</div>
+            <div class="line-flex-card">
+              <div class="lf-hdr" style="background:${hdrBg};">
+                ${sub ? `<div class="lf-sub">${sub}</div>` : ""}
+                <div class="lf-title">${title}</div>
+              </div>
+              <div class="lf-body">${bodyHtml}</div>
+              ${btnLabel ? `
+                <div class="lf-footer">
+                  <button class="lf-btn" style="background:${btnBg};" onclick="${onBtn}">${btnLabel}</button>
+                  ${secBtnLabel ? `<button class="lf-btn lf-btn-sec" onclick="showToast('已開啟 LINE 六宮格主題選單模擬','info')">${secBtnLabel}</button>` : ""}
+                </div>
+              ` : ""}
+            </div>
+            <div class="line-time-row">${timeStr}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function lineQuietMsg(noteText, extraFlexHtml = "") {
+      return `
+        <div class="line-quiet-note">${noteText}</div>
+        ${extraFlexHtml}
+      `;
+    }
+
+    function renderClientProgress(activeStep) {
+      return `<div class="client-nodes">` + NODES.map(n => {
+        let cls = "c-node" + (n.id < activeStep ? " done" : (n.id === activeStep ? " now" : ""));
+        return `<div class="${cls}">${n.id}.${n.name}</div>`;
+      }).join("") + `</div>`;
+    }
+
+    function renderWaterMeter(count, cap = 30, badgeText = "") {
+      const pct = Math.min(100, Math.round((count / cap) * 100));
+      const color = count > cap ? "#7C3AED" : (count >= cap ? "#D97706" : "#16A34A");
+      return `
+        <div class="water-bar-box">
+          <div class="water-bar-head">
+            <span>💧 個人名單水位（基礎 ${cap}）</span>
+            <span style="color:${color}">${count} / ${cap} ${badgeText ? "・" + badgeText : ""}</span>
+          </div>
+          <div class="water-track"><div class="water-fill" style="width:${pct}%;background:${color};"></div></div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10-STAGE COMPLETE BLUEPRINT (AUTHENTIC LINE NOTIFICATIONS + BACKEND)
+    // =========================================================================
+    function getStepBlueprint(step, scKey) {
+      const sc = SCENARIOS[scKey];
+      const isA = scKey === "A";
+
+      switch (step) {
+        // ---------------------------------------------------------------------
+        // 01. 接單
+        // ---------------------------------------------------------------------
+        case 1: {
+          if (isA) {
+            return {
+              title: "01. 接單｜新客加入＆60 秒免費初評 ➔ 客戶／業務／劉總 同步跳出 LINE Flex 卡片",
+              smartRoles: ["client", "staff", "mgr", "boss"],
+              actors: ["client"],
+              bgHint: "",
+              script: "新客點擊業務分享短碼進入官方 LINE 或官網完成 60 秒免簽初評：客戶端立刻收到墨綠色『✅ 免費額度初評留單成功』卡片；業務手機秒跳『🎉 官方 LINE 分享引流成功』卡片並破頂 +1（30➔31）；劉總戰情室 LINE 同步收到『📥 60 秒免費初評・新進件通知』！",
+              redline: "📌 來源實碼：Dept02（引流成功 Flex 卡＋留單成功卡）＋ Dept03（新進件推播卡），採 LINE_pushMessageQueued_ 非同步排隊 0.1 秒不卡畫面。",
+              simLabel: "💬 重播本步 3 層級 LINE 秒跳動畫",
+              onSim: () => { flashPanels(["client", "staff", "boss"]); showToast("🔔 已觸發第 01 關：客戶、業務、劉總三端 LINE 管家同步推播！", "ok"); },
+              panels: {
+                client: {
+                  hasLinePush: true,
+                  todo: "點擊業務短網址加入官方 LINE 並完成 60 秒免簽初評，立即收到留單憑證卡。",
+                  lineHtml: renderLinePhone("live", "🔔 即時自動回覆",
+                    lineFlexMsg({
+                      hdrBg: "#14532d",
+                      sub: "LEAD SUBMITTED",
+                      title: "✅ 免費額度初評留單成功",
+                      lines: [
+                        `<strong>👤 申請人：${sc.clientName}</strong>`,
+                        `📱 電話：${sc.phone}`,
+                        `📋 案件編號：${sc.caseId}`,
+                        { text: "🛡️ 專屬顧問將盡速與您保密通話（初評不拉聯徵、核准對保前 0 元收費）！", cls: "lf-note-amber" }
+                      ],
+                      btnLabel: "📊 查看服務履歷與線上簽署",
+                      btnBg: "#0f766e"
+                    }), "14:02"),
+                  backendHtml: `
+                    <div class="mock-topbar"><span>🌐 index.html?ref=${sc.staffCode}&c=${sc.staffCode}</span><span class="status-pill pill-green">B1 免簽初評</span></div>
+                    <div class="kv-grid">
+                      <div class="kv-item"><div class="kv-k">申貸人／門號</div><div class="kv-v">${sc.clientName}｜${sc.phone}</div></div>
+                      <div class="kv-item"><div class="kv-k">歸戶顧問</div><div class="kv-v">${sc.staffName} (${sc.staffCode})</div></div>
+                    </div>
+                  `
+                },
+                staff: {
+                  hasLinePush: true,
+                  todo: "手機 LINE 秒跳墨綠 Flex 卡片通知「分享引流成功」，水位自動破頂 +1（30 ➔ 31）！",
+                  lineHtml: renderLinePhone("live", "🔔 秒跳引流推播",
+                    lineFlexMsg({
+                      hdrBg: "#14532d",
+                      sub: "REFERRAL SUCCESS",
+                      title: "🎉 官方 LINE 分享引流成功",
+                      lines: [
+                        `<strong>👤 進件客戶：${sc.clientName}（${sc.phone}）</strong>`,
+                        `📋 案件編號：${sc.caseId}`,
+                        `🏷️ 歸戶類型：全新分享引流進件（自引流破頂 +1）`,
+                        { text: `🏅 引流鎖定：${sc.staffName} (${sc.staffCode})｜水位 31/30`, cls: "lf-note-green" }
+                      ],
+                      btnLabel: "💼 開啟行動工作台查看",
+                      btnBg: "#0b132b"
+                    }), "14:02"),
+                  backendHtml: `
+                    <div class="mock-topbar"><span>💼 staff.html 熱庫即時</span><span class="status-pill pill-purple">🚀 自引流破頂 +1</span></div>
+                    ${renderWaterMeter(31, 30, "破頂 +1")}
+                  `
+                },
+                mgr: {
+                  hasLinePush: false,
+                  todo: "V8.0.3 封閉水庫防弊模式下，新進件不對跨組主管洗版推播，由主管於組織看板掌握水位。",
+                  lineHtml: renderLinePhone("quiet", "🔕 封閉防弊免洗版",
+                    lineQuietMsg("🛡️ <strong>封閉水庫防飛單設計：</strong>新客自引流進件僅精準推播給「專屬接單業務」與「白名單（劉總 S001 / 窗口 S000）」，不群發給無關人員，確保客戶門號零外洩。業務推進第 02 步填表後，直屬主管即開始收到 LINE 督導通知！"), "14:02"),
+                  backendHtml: `
+                    <div class="mock-topbar"><span>🛡️ 組織水位監控</span><span class="status-pill pill-purple">31 / 30</span></div>
+                    <div class="alert-box alert-info">${sc.staffName} 自引流破頂 +1 入庫，待推進「02 經辦」。</div>
+                  `
+                },
+                boss: {
+                  hasLinePush: true,
+                  todo: "劉總（S001）與窗口（S000）同步收到奶茶棕 Flex 卡片，一眼掌握來源、類別與派單狀態。",
+                  lineHtml: renderLinePhone("live", "🔔 白名單同步推播",
+                    lineFlexMsg({
+                      hdrBg: "#4A3728",
+                      sub: "NEW LEAD RECEIVED",
+                      title: "📥 60 秒免費初評・新進件通知",
+                      lines: [
+                        `<strong>👤 客戶：${sc.clientName}（${sc.phone}）</strong>`,
+                        `📋 案號：${sc.caseId}`,
+                        `💼 類別：${sc.product}（需求 ${sc.applyAmt}）`,
+                        `📣 引流：${sc.staffName} (${sc.staffCode})`,
+                        { text: `🎲 派單：${sc.staffName} (${sc.staffCode})｜自引流破頂 31/30`, cls: "lf-note-green" },
+                        { text: "✅ 新客首次進件", cls: "lf-note-green" }
+                      ],
+                      btnLabel: "💼 開啟行動工作台檢視案件",
+                      btnBg: "#C8A882"
+                    }), "14:02"),
+                  backendHtml: `
+                    <div class="mock-topbar"><span>👑 boss.html 即時儀表</span><span class="status-pill pill-dark">Firestore 秒寫</span></div>
+                    <div class="alert-box alert-ok">今日總進件 +1，已寫入 phone_index 電話防重索引。</div>
+                  `
+                }
+              }
+            };
+          } else {
+            return {
+              title: "01. 接單｜水位滿載 30/30 ➔ 劉總啟動「🔥 強制破頂特派」➔ 業務＆總裁雙端 LINE 推播",
+              smartRoles: ["client", "staff", "mgr", "boss"],
+              actors: ["boss"],
+              bgHint: "",
+              script: "情境 B 演示劉總特派：當業務已滿 30 位水位鎖定，僅白名單（劉總 S001 / 窗口 S000）能勾選『🔥 劉總強制破頂特派』。送出瞬間，業務手機 LINE 秒跳『👑【劉總強制破頂特派・特別指定案件通知】』文字推播，連同交代事項與破頂水位規則一次寫明！",
+              redline: "📌 來源實碼：Dept04_Staff_WaterPool.gs（L688 業務特派通知 ＋ L707 總裁執行紀錄），寫入 BOSS_FORCE_OVERFLOW。",
+              simLabel: "💬 重播劉總特派 LINE 推播動畫",
+              onSim: () => { flashPanels(["staff", "boss"]); showToast("👑 已觸發劉總強制破頂特派！業務手機秒跳特派文字通知", "ok"); },
+              panels: {
+                client: {
+                  hasLinePush: true,
+                  todo: "從官網送出汽車融資初評，收到留單成功 Flex 卡片，靜待總部指派之資深顧問聯繫。",
+                  lineHtml: renderLinePhone("live", "🔔 留單成功回覆",
+                    lineFlexMsg({
+                      hdrBg: "#14532d",
+                      sub: "LEAD SUBMITTED",
+                      title: "✅ 免費額度初評留單成功",
+                      lines: [
+                        `<strong>👤 申請人：${sc.clientName}</strong>`,
+                        `📱 電話：${sc.phone}`,
+                        `📋 案件編號：${sc.caseId}`,
+                        { text: "🛡️ 專屬顧問將盡速與您保密通話（初評不拉聯徵、核准對保前 0 元收費）！", cls: "lf-note-amber" }
+                      ],
+                      btnLabel: "📊 查看服務履歷與線上簽署",
+                      btnBg: "#0f766e"
+                    }), "14:05"),
+                  backendHtml: `<div class="mock-topbar"><span>🌐 index.html 官網進件</span><span class="status-pill pill-blue">汽車融資 60萬</span></div>`
+                },
+                staff: {
+                  hasLinePush: true,
+                  todo: "LINE 秒跳劉總專屬特派文字通知，清楚載明特派交代事項與「退回 30 位前不補公海」規則！",
+                  lineHtml: renderLinePhone("alert", "👑 劉總特派急件",
+                    lineTextMsg(
+`👑【劉總強制破頂特派・特別指定案件通知】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+📱 聯絡電話：${sc.phone}
+💼 申辦類別：${sc.product}
+⏰ 方便時段：隨時皆可
+📝 劉總特派交代：VIP 老客轉介車貸，請優先聯繫！
+🔥 特派破頂水位：目前 31 位（基礎 30＋破頂 +1，消化退回 30 位前不補公海）
+━━━━━━━━━━━━━━
+👑 此案由劉總特別指定交由您優先處理，請立即開啟工作台聯繫跟進！`, "14:06"), "14:06"),
+                  backendHtml: `${renderWaterMeter(31, 30, "👑 總裁特派破頂")}`
+                },
+                mgr: {
+                  hasLinePush: false,
+                  todo: "劉總強制破頂特派屬白名單最高權限操作（bossOnly: true），不干擾其他組主管 LINE。",
+                  lineHtml: renderLinePhone("quiet", "🔕 總部直派免打擾",
+                    lineQuietMsg("🛡️ 劉總特派紀錄依實碼設定為 <code>bossOnly: true</code>，僅紀錄於總部白名單與表 2 軌跡；待業務於第 02 步完成初審表單後，即同步推播給直屬主管。"), "14:06"),
+                  backendHtml: `<div class="alert-box alert-info">S012 水位 31/30（總裁特派破頂），同步顯示於組別名單。</div>`
+                },
+                boss: {
+                  hasLinePush: true,
+                  todo: "劉總與窗口同步留存特派執行紀錄推播，確保每筆破頂特派皆有清楚稽核軌跡。",
+                  lineHtml: renderLinePhone("live", "👑 特派執行紀錄",
+                    lineTextMsg(
+`👑【劉總強制破頂特派・執行紀錄】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 接手人員：${sc.staffName} (${sc.staffCode}｜現持 31 位)
+🛡️ 執行人員：${sc.bossName} (${sc.bossCode})
+📝 特派交代：VIP 老客轉介車貸，請優先聯繫！
+🕒 派單時間：2026-12-13 14:06`, "14:06"), "14:06"),
+                  backendHtml: `<div class="alert-box alert-ok">✅ 已勾選「🔥 劉總強制破頂特派」並同步熱庫與表 2。</div>`
+                }
+              }
+            };
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 02. 經辦（表 4 徵信完成）
+        // ---------------------------------------------------------------------
+        case 2:
+          return {
+            title: "02. 經辦｜業務填寫《數位化客戶資料表》➔ 主管秒跳 LINE 初審收件通知",
+            smartRoles: ["client", "staff", "mgr"],
+            actors: ["staff"],
+            bgHint: "👑 劉總 LINE 狀態：預設防洗版免打擾（僅於戰情室留存表 2 軌跡；開啟全節點通知時同步推播）",
+            script: "業務完成首次電訪並在 forms.html 儲存《數位化客戶資料表（表 4 徵信）》後，系統立刻推播『📋【《數位化客戶資料表》初審收件完成】』給單位主管與部門主管，還會自動跑歷史軌跡防撞單比對！客戶端此時不主動洗版，但客戶點六宮格『服務履歷』隨時可開出履歷卡片查進度。",
+            redline: "📌 來源實碼：Dept05_Digital_Forms.gs（L367 推播單位／部門主管）＋ Dept02（L962 客戶點選服務履歷 Flex 卡）。",
+            simLabel: "💬 模擬業務存檔表 4 ➔ 觸發主管 LINE 推播",
+            onSim: () => { flashPanels(["mgr", "client"]); showToast("📋 業務存檔表 4 徵信成功！主管手機秒跳【客戶資料表初審收件完成】", "ok"); },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "本階段不主動打擾客戶；若客戶於 LINE 點六宮格「服務履歷」，即回覆專屬查詢 Flex 卡片。",
+                lineHtml: renderLinePhone("quiet", "🔕 主動查詢即跳卡",
+                  lineQuietMsg("💡 本階段不主動推播防擾民。當客戶點擊官方 LINE 下方六宮格【服務履歷】，管家立刻回覆：") +
+                  lineFlexMsg({
+                    hdrBg: "#0f766e",
+                    sub: "CLIENT SERVICE RESUME & E-SIGN",
+                    title: "📊 客戶服務履歷與電子簽單中心",
+                    lines: [
+                      "點擊下方按鍵安全登入您的專屬服務履歷中心：",
+                      "1️⃣ 即時查看 10 大申辦進度條（目前：<strong>02 經辦</strong>）",
+                      "2️⃣ 手機觸控親筆簽名（含時間＋GPS防偽）",
+                      "3️⃣ 實名安全調閱合約 PDF、自主更新個資"
+                    ],
+                    btnLabel: "🔐 開啟我的服務履歷與電子簽單",
+                    btnBg: "#0f766e"
+                  }), "14:25"),
+                backendHtml: `${renderClientProgress(2)}<div class="alert-box alert-info">客戶端履歷已亮燈「02 經辦」，內部徵信評語完全保密。</div>`
+              },
+              staff: {
+                hasLinePush: false,
+                todo: "操作發動端：填完表 4 徵信並回報「02 經辦」；若逾時未報，系統每日 09:00 推播紅燈督導！",
+                lineHtml: renderLinePhone("quiet", "⚡ 操作端（逾時才警報）",
+                  lineQuietMsg("✅ 業務為本步驟操作者，不重複推播給自己。但若案件停滯超時未回報，每日 09:00 排程（Dept06）將觸發紅燈警示：") +
+                  lineTextMsg(
+`🚨【三貸同堂・每日十節點逾時紅燈督導】
+共偵測到 1 件案件逾時未回報：
+━━━━━━━━━━━━━━
+• ${sc.caseId} ${sc.clientName}｜停滯【接單】已逾時
+━━━━━━━━━━━━━━
+👉 請督導所屬業務立即回報進度或執行轉派釋出水位！`, "09:00"), "14:25"),
+                backendHtml: `
+                  <div class="mock-topbar"><span>📝 forms.html ➔ 表 4 徵信</span><span class="status-pill pill-blue">0.1秒直寫</span></div>
+                  <div class="kv-grid">
+                    <div class="kv-item full"><div class="kv-k">經辦摘要</div><div class="kv-v">${isA ? '科技業年資3年、月薪5.2萬、評估可貸50萬信貸' : '2022年SUV無貸款、車況佳、需求60萬週轉'}</div></div>
+                  </div>
+                `
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "單位主管＆部門主管手機 LINE 秒跳表 4 收件通知，並附帶自動實名與歷史軌跡警示！",
+                lineHtml: renderLinePhone("live", "🔔 主管秒收初審通知",
+                  lineTextMsg(
+`📋【《數位化客戶資料表》初審收件完成】
+━━━━━━━━━━━━━━
+🔖 表單編號：CD-20261213-088
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName} (${sc.phone})
+💼 申辦類別：${sc.product}
+👨‍💼 填表經辦：${sc.staffName} (${sc.staffCode})
+✅ 實名與歷史軌跡比對完成`, "14:25"), "14:25"),
+                backendHtml: `<div class="alert-box alert-ok">✅ 表 4 已建檔完成，主管可準備於第 03 步派發 4 參電子委託書。</div>`
+              },
+              boss: {
+                hasLinePush: false,
+                todo: "依總裁通知開關設定，一般經辦節點預設不洗版劉總 LINE，完整軌跡自動寫入表 2。",
+                lineHtml: renderLinePhone("quiet", "🔕 總裁防洗版靜音",
+                  lineQuietMsg("👑 <strong>總裁降噪設計：</strong>一般初訪經辦不打擾劉總 LINE，數據自動封存表 2 並同步戰情室；若表 4 偵測為高風險黑名單或歷史撞單，才會立即推播預警。"), "14:25"),
+                backendHtml: `<div class="alert-box alert-ok">表 2 已留存「01 接單 ➔ 02 經辦」軌跡。</div>`
+              }
+            }
+          };
+
+        // ---------------------------------------------------------------------
+        // 03. 收件（4 參合約派發 ＋ GPS 簽單完成）
+        // ---------------------------------------------------------------------
+        case 3:
+          return {
+            title: "03. 收件｜4 參電子委託書推播 ➔ 客戶 GPS 親簽 ➔ 業務／主管／劉總 四端秒跳 Flex 卡片！",
+            smartRoles: ["client", "staff", "mgr", "boss"],
+            actors: ["mgr", "client"],
+            bgHint: "",
+            script: "第 03 步是最具代表性的『一分四 LINE 卡片大聯動』！主管調好 4 參數一按派發，客戶 LINE 秒跳奶茶金『📜 專屬電子委託書待您簽署』卡片；客戶手機親筆簽完瞬間，客戶立刻收到『🛡️ 電子契約防偽憑據存證』卡片，業務、主管、劉總三方手機同步秒跳墨綠色『✍️ 客戶已完成防偽 GPS 電子簽單』卡片！",
+            redline: "📌 來源實碼：Dept01D（L916 4參派發卡）＋ Dept03（L1462 客戶防偽憑據卡 ＋ L1504 業務/主管/劉總簽單完成卡），零外露 Drive 連結！",
+            simLabel: "💬 重播 4 層級簽約 Flex 卡片大聯動",
+            onSim: () => { flashPanels(["client", "staff", "mgr", "boss"]); showToast("✍️ 4 參簽約完成！客戶、業務、主管、劉總四端 LINE 同步跳出防偽 Flex 卡", "ok"); },
+            panels: {
+              client: {
+                hasLinePush: true,
+                todo: "先收「📜 待簽署」奶茶金卡片點開親簽；簽完秒收「🛡️ 防偽憑據存證」卡片（含 GPS 落款）。",
+                lineHtml: renderLinePhone("live", "🔔 連收兩張防偽卡",
+                  lineFlexMsg({
+                    hdrBg: "#4A3728",
+                    sub: "PERSONALIZED E-CONTRACT",
+                    title: "📜 專屬電子委託書待您簽署",
+                    lines: [
+                      `<strong>👤 立約人：${sc.clientName}</strong>`,
+                      `📄 契約版本：${isA ? '銀行信貸委託書（V2.3）' : '汽機車融資委託書（V2.1）'}`,
+                      `💼 專案摘要：目標額度 ${sc.applyAmt}`,
+                      { text: isA ? "💰 約定服務費率：8%（核准對保前 0 元）" : "💰 約定條件：依融資委託條款（對保前 0 元）", cls: "lf-note-green" },
+                      `⏳ 委託有效期：30 天｜派發主管：${sc.mgrName}`
+                    ],
+                    btnLabel: "✍️ 立即開啟手機防偽簽名板簽署",
+                    btnBg: "#C8A882"
+                  }, "15:00") +
+                  lineFlexMsg({
+                    hdrBg: "#4A3728",
+                    sub: "TAMPER-EVIDENT E-SIGNATURE",
+                    title: "🛡️ 電子契約防偽憑據存證",
+                    lines: [
+                      `🔖 憑據編號：${sc.signId}`,
+                      { text: "📍 GPS 落款：22.6163, 120.3012 (±12m)", cls: "lf-note-green" },
+                      { text: "🔒 合約已加密封存，請由本人服務履歷實名安全調閱下載。", cls: "lf-note-amber" }
+                    ],
+                    btnLabel: "📥 進入服務履歷安全下載合約 PDF",
+                    btnBg: "#C8A882"
+                  }, "15:04"), "15:04"),
+                backendHtml: `<div class="alert-box alert-ok">📄 簽約 PDF 已鎖死 PRIVATE 歸檔，表 6 留存約定服務費率。</div>`
+              },
+              staff: {
+                hasLinePush: true,
+                todo: "客戶簽名完成瞬間，業務手機 LINE 秒跳墨綠 Flex 卡片，點鈕直接代理調閱 PDF 並指定收件！",
+                lineHtml: renderLinePhone("live", "🔔 客戶簽單完成卡",
+                  lineFlexMsg({
+                    hdrBg: "#1F5E3B",
+                    sub: "CLIENT E-SIGN COMPLETED",
+                    title: "✍️ 客戶已完成防偽 GPS 電子簽單",
+                    lines: [
+                      `<strong>👤 客戶：${sc.clientName}（${sc.phone}）</strong>`,
+                      `📋 案號：${sc.caseId}`,
+                      `📄 合約：${isA ? '銀行信貸委託書（V2.3）' : '汽機車融資委託書（V2.1）'}`,
+                      `📁 歸檔：${sc.signId}.pdf`,
+                      { text: "📍 GPS：22.6163, 120.3012 (±12m)", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "📄 進入工作台代理調閱簽約 PDF",
+                    btnBg: "#4A3728"
+                  }), "15:04"),
+                backendHtml: `<div class="alert-box alert-info">🔒 強制指定收件業務：${sc.staffName} (${sc.staffCode})，證件收齊進入「03 收件」。</div>`
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "主管派發完合約後，客戶一簽完即同步收到墨綠 Flex 完成卡，確認合約生效零漏簽！",
+                lineHtml: renderLinePhone("live", "🔔 派發主管同步收卡",
+                  lineFlexMsg({
+                    hdrBg: "#1F5E3B",
+                    sub: "CLIENT E-SIGN COMPLETED",
+                    title: "✍️ 客戶已完成防偽 GPS 電子簽單",
+                    lines: [
+                      `<strong>👤 客戶：${sc.clientName}（${sc.phone}）</strong>`,
+                      `📋 案號：${sc.caseId}`,
+                      `📄 合約：${isA ? '銀行信貸委託書（V2.3｜費率 8%）' : '汽機車融資委託書（V2.1）'}`,
+                      { text: "📍 GPS：22.6163, 120.3012（五重防偽存證完成）", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "📄 進入工作台代理調閱簽約 PDF",
+                    btnBg: "#4A3728"
+                  }), "15:04"),
+                backendHtml: `<div class="alert-box alert-ok">表 9 鎖版合約派發成功，已鎖定表 6 服務費率快照。</div>`
+              },
+              boss: {
+                hasLinePush: true,
+                todo: "劉總（S001）與窗口（S000）同步收到 GPS 簽單存證卡，全程零外露雲端硬碟網址！",
+                lineHtml: renderLinePhone("live", "🔔 總裁存證同步卡",
+                  lineFlexMsg({
+                    hdrBg: "#1F5E3B",
+                    sub: "CLIENT E-SIGN COMPLETED",
+                    title: "✍️ 客戶已完成防偽 GPS 電子簽單",
+                    lines: [
+                      `<strong>👤 客戶：${sc.clientName}（${sc.phone}）</strong>`,
+                      `📋 案號：${sc.caseId}`,
+                      `📁 私密歸檔：ESIGN_FOLDER_ID（鎖死 PRIVATE）`,
+                      { text: "📍 GPS：22.6163, 120.3012｜SHA-256 防偽鎖定", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "📄 進入工作台代理調閱簽約 PDF",
+                    btnBg: "#4A3728"
+                  }), "15:04"),
+                backendHtml: `<div class="alert-box alert-ok">🔒 調閱必經系統代理串流並自動寫入表 2 調閱留痕。</div>`
+              }
+            }
+          };
+
+        // ---------------------------------------------------------------------
+        // 04. 送件
+        // ---------------------------------------------------------------------
+        case 4:
+          return {
+            title: "04. 送件｜業務回報正式送審 ➔ 主管秒收「十節點即時督導推播」",
+            smartRoles: ["client", "staff", "mgr"],
+            actors: ["staff"],
+            bgHint: "👑 劉總 LINE 狀態：依總裁節點開關接收或靜音彙整至戰情室進件漏斗",
+            script: "證件齊備並正式向銀行或融資方送件後，業務於工作台點選『04 送件』並填簡短摘要。系統立刻透過 Dept04_notifySupervisors_ 推播『📊【案件十節點回報・即時督導推播】』給直屬主管，同時把數據直接灌進業績會議戰情室！",
+            redline: "📌 來源實碼：Dept04_Staff_WaterPool.gs（L1143 十節點回報即時督導推播），自動附帶節點、狀態、回報摘要與時間戳。",
+            simLabel: "💬 模擬業務回報「04 送件」➔ 觸發主管 LINE 推播",
+            onSim: () => { flashPanels(["mgr"]); showToast("📊 已觸發【案件十節點回報・即時督導推播】至主管手機 LINE！", "ok"); },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "不主動洗版；客戶點六宮格「服務履歷」可見進度已推進至「04 送件審核中」。",
+                lineHtml: renderLinePhone("quiet", "🔕 免打擾（履歷已更新）",
+                  lineQuietMsg("📱 客戶主動點官方 LINE 六宮格查詢時，履歷中心即時顯示最新節點：") +
+                  lineFlexMsg({
+                    hdrBg: "#0f766e",
+                    sub: "PROGRESS UPDATED",
+                    title: "📊 申辦進度：04 送件審核中",
+                    lines: [
+                      `👤 申請人：${sc.clientName}｜案號 ${sc.caseId}`,
+                      { text: "✅ 您的申貸資料已正式遞交金融機構審核，請留意近期照會來電！", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "🔐 開啟我的服務履歷",
+                    btnBg: "#0f766e"
+                  }), "16:10"),
+                backendHtml: `${renderClientProgress(4)}`
+              },
+              staff: {
+                hasLinePush: false,
+                todo: "操作發動端：於工作台 0.1 秒回報「04 送件」，不回頭洗版自己手機 LINE。",
+                lineHtml: renderLinePhone("quiet", "⚡ 操作端（已完成回報）",
+                  lineQuietMsg("💼 業務於 staff.html 按下「04 送件」後，畫面 0.1 秒顯示成功，系統背景自動推播給主管與同步戰情室，絕不讓業務自己手機被重複訊息洗版。"), "16:10"),
+                backendHtml: `
+                  <div class="mock-topbar"><span>💼 staff.html ➔ 04 送件</span><span class="status-pill pill-blue">已送審</span></div>
+                  <div class="kv-grid"><div class="kv-item full"><div class="kv-k">送件渠道</div><div class="kv-v">${isA ? '銀行信貸線上進件中心' : '汽車融資機構審核部'}</div></div></div>
+                `
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "直屬主管 LINE 秒跳「十節點即時督導推播」，即時掌握團隊送件進度與補件狀況！",
+                lineHtml: renderLinePhone("live", "🔔 十節點督導推播",
+                  lineTextMsg(
+`📊【案件十節點回報・即時督導推播】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 回報專員：${sc.staffName} (${sc.staffCode})
+📍 最新節點：送件（狀態：持續追蹤）
+📝 回報摘要：${isA ? '財力與雙證件齊全，已正式送交銀行信貸審核' : '行照與車籍財力齊全，已送交融資機構審核'}
+🕒 回報時間：2026-12-13 16:10
+━━━━━━━━━━━━━━
+✅ 數據已同步匯入【業績會議數據戰情室】！`, "16:10"), "16:10"),
+                backendHtml: `<div class="alert-box alert-ok">組內本月送件數 +1，收件➔送件轉換率 88.5%。</div>`
+              },
+              boss: {
+                hasLinePush: false,
+                todo: "戰情室即時匯入漏斗數據，依總裁開關決定是否同步接收 LINE 推播。",
+                lineHtml: renderLinePhone("quiet", "🔕 依總裁開關推播",
+                  lineQuietMsg("👑 劉總可於 boss.html 自行勾選「要接收哪幾個節點的 LINE 推播」，避免日常送件洗版，只收核准、紅線與雙審關鍵通知！"), "16:10"),
+                backendHtml: `<div class="alert-box alert-ok">已即時匯入【業績會議數據戰情室】十節點漏斗。</div>`
+              }
+            }
+          };
+
+        // ---------------------------------------------------------------------
+        // 05. 照會（含客戶呼叫專人協助雙向 LINE Flex 卡！）
+        // ---------------------------------------------------------------------
+        case 5:
+          return {
+            title: "05. 照會｜金融機構電話照會 ➔ 支援「🎧 客戶一鍵呼叫專人」雙向 LINE 卡片 ＋ 主管督導",
+            smartRoles: ["client", "staff", "mgr"],
+            actors: ["client", "staff"],
+            bgHint: "👑 劉總 LINE 狀態：靜音封存 case_logs 軌跡，遇撤銷／轉派申請才集中推播白名單",
+            script: "照會階段客戶最常緊張發問！只要客戶在官方 LINE 點『呼叫專人協助』，客戶端立刻跳出『🎧 已為您即時通知專屬顧問』安撫卡，業務手機同秒跳出橘紅色緊急卡『🔔 客戶點擊專人協助呼叫』！照會順利完成後業務回報 05 照會，主管 LINE 立刻收到督導回報！",
+            redline: "📌 來源實碼：Dept02（L876 業務呼叫緊急卡 ＋ L888 客戶專人安撫卡）＋ Dept04（L1143 主管十節點督導推播）。",
+            simLabel: "💬 模擬「客戶呼叫專人 ＋ 照會回報」三端 LINE 連動",
+            onSim: () => { flashPanels(["client", "staff", "mgr"]); showToast("🔔 已觸發專人協助雙向 Flex 卡片 ＋ 主管照會督導推播！", "ok"); },
+            panels: {
+              client: {
+                hasLinePush: true,
+                todo: "照會前若緊張點擊官方 LINE「專人協助」，秒收專屬顧問安撫 Flex 卡片！",
+                lineHtml: renderLinePhone("live", "🔔 呼叫專人即時回覆",
+                  lineFlexMsg({
+                    hdrBg: "#0f766e",
+                    sub: "DEDICATED SPECIALIST DISPATCH",
+                    title: "🎧 已為您即時通知專屬顧問",
+                    lines: [
+                      `親愛的 <strong>${sc.clientName}</strong> 您好，系統已透過專線推播通知您的負責專員【${sc.staffName}】，將盡速與您聯繫！`,
+                      { text: "📍 目前進度：照會（持續追蹤）", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "📊 開啟服務履歷與電子簽單",
+                    btnBg: "#0f766e",
+                    secBtnLabel: "📋 瀏覽 6 大貸款主題問答"
+                  }), "10:15"),
+                backendHtml: `${renderClientProgress(5)}`
+              },
+              staff: {
+                hasLinePush: true,
+                todo: "客戶呼叫專人時，業務 LINE 立刻跳出橘紅緊急卡片！協助客戶照會完畢後回報「05 照會」。",
+                lineHtml: renderLinePhone("alert", "🔔 專人協助呼叫卡",
+                  lineFlexMsg({
+                    hdrBg: "#9a3412",
+                    sub: "URGENT CLIENT CALL",
+                    title: "🔔 客戶點擊專人協助呼叫",
+                    lines: [
+                      `<strong>👤 客戶：${sc.clientName}</strong>`,
+                      `📱 電話：${sc.phone}`,
+                      `📋 案號：${sc.caseId}`,
+                      { text: "💡 照會來電前客戶詢問核對重點，請立即致電安撫！", cls: "lf-note-amber" }
+                    ],
+                    btnLabel: "💼 開啟工作台立即跟進",
+                    btnBg: "#0b132b"
+                  }), "10:15"),
+                backendHtml: `<div class="alert-box alert-ok">📞 已指導客戶完成銀行電話照會，回報節點「05 照會」。</div>`
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "收到業務回報「05 照會」即時督導推播，確認照會應答無異常、準備迎接核准！",
+                lineHtml: renderLinePhone("live", "🔔 照會督導推播",
+                  lineTextMsg(
+`📊【案件十節點回報・即時督導推播】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 回報專員：${sc.staffName} (${sc.staffCode})
+📍 最新節點：照會（狀態：持續追蹤）
+📝 回報摘要：銀行電話照會完成（約 3 分鐘），基本資料與用途應答順暢
+🕒 回報時間：2026-12-13 10:42
+━━━━━━━━━━━━━━
+✅ 數據已同步匯入【業績會議數據戰情室】！`, "10:42"), "10:42"),
+                backendHtml: `<div class="alert-box alert-info">照會順利通過，無須主管額外介入補件。</div>`
+              },
+              boss: {
+                hasLinePush: false,
+                todo: "照會階段靜音封存；僅於業務送出「案件撤銷／轉派申請」時集中推播白名單。",
+                lineHtml: renderLinePhone("quiet", "🔕 異常申請才推播",
+                  lineQuietMsg("👑 正常照會不打擾劉總；若本案遇拒件需要撤銷或轉派，系統將自動發送『🚨【案件撤銷／轉派・待主管核准通知】』集中給白名單（S001/S000）審批！"), "10:42"),
+                backendHtml: `<div class="alert-box alert-ok">case_logs 完整封存照會紀錄。</div>`
+              }
+            }
+          };
+
+        // ---------------------------------------------------------------------
+        // 06. 核准
+        // ---------------------------------------------------------------------
+        case 6:
+          return {
+            title: "06. 核准｜核貸額度出爐 ➔ 主管＆劉總（關鍵核准節點）LINE 即時收報喜推播",
+            smartRoles: ["client", "staff", "mgr"],
+            actors: ["staff"],
+            bgHint: "👑 劉總 LINE 狀態：若開啟「核准關鍵節點通知」，總裁同步收到核准金額督導推播",
+            script: "銀行／融資核准出爐後，業務於系統登錄核准額度（" + sc.applyAmt + "）並回報『06 核准』。主管手機 LINE 立刻跳出含核准額度與條件的督導推播；客戶端則保留由業務親自報喜的服務溫度，同時履歷中心同步亮起『🎉 06 核准』！",
+            redline: "📌 來源實碼：Dept04_Staff_WaterPool.gs（L1143 十節點核准督導推播），登錄核准額度供第 08 步一鍵帶入試算！",
+            simLabel: "💬 模擬登錄核准額度 ➔ 觸發主管 LINE 喜訊推播",
+            onSim: () => { flashPanels(["mgr", "boss"]); showToast("🎉 已回報【06 核准 " + sc.applyAmt + "】！主管與戰情室同步亮燈", "ok"); },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "保留顧問親自電話／私訊報喜的溫度；點開官方 LINE 服務履歷即見「🎉 06 核准」。",
+                lineHtml: renderLinePhone("quiet", "💬 顧問親報喜＋履歷亮燈",
+                  lineQuietMsg("✨ 核准喜訊刻意留給專屬顧問親自向客戶報喜拉近信任感！同時客戶點開 LINE 履歷卡片即顯示：") +
+                  lineFlexMsg({
+                    hdrBg: "#14532d",
+                    sub: "APPROVED",
+                    title: "🎉 申辦進度：06 已核准",
+                    lines: [
+                      `👤 申請人：${sc.clientName}｜案號 ${sc.caseId}`,
+                      { text: `💰 核准額度：${sc.applyAmt}（即將安排下一步對保手續）`, cls: "lf-note-green" }
+                    ],
+                    btnLabel: "🔐 查看完整服務履歷",
+                    btnBg: "#0f766e"
+                  }), "14:00"),
+                backendHtml: `${renderClientProgress(6)}`
+              },
+              staff: {
+                hasLinePush: false,
+                todo: "操作發動端：登錄核准額度（" + sc.approveAmtWan + " 萬）並回報「06 核准」，立即通知客戶安排對保！",
+                lineHtml: renderLinePhone("quiet", "⚡ 操作端（登錄核准額度）",
+                  lineQuietMsg(`💼 業務回報 06 核准並填入 <strong>核准額度 ${sc.approveAmtWan} 萬</strong>，系統立刻記住此基準數字，第 08 步填表 5 報件單時即可點「⚡ 同核准額度」零誤差帶入！`), "14:00"),
+                backendHtml: `
+                  <div class="mock-topbar"><span>💼 staff.html ➔ 06 核准</span><span class="status-pill pill-green">核准 ${sc.applyAmt}</span></div>
+                  <div class="alert-box alert-ok">額度已鎖定供 V9.2.1 試算引擎帶入。</div>
+                `
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "主管手機 LINE 秒收核准喜訊與核准額度，即時掌握組別預估業績達標進度！",
+                lineHtml: renderLinePhone("live", "🔔 核准喜訊推播",
+                  lineTextMsg(
+`📊【案件十節點回報・即時督導推播】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 回報專員：${sc.staffName} (${sc.staffCode})
+📍 最新節點：核准（狀態：持續追蹤）
+📝 回報摘要：恭喜核准 ${sc.applyAmt}！${isA ? '利率 3.88% / 60期' : '月付金已確認'}，客戶滿意條件安排對保
+🕒 回報時間：2026-12-13 14:00
+━━━━━━━━━━━━━━
+✅ 數據已同步匯入【業績會議數據戰情室】！`, "14:00"), "14:00"),
+                backendHtml: `<div class="alert-box alert-ok">組別預估入帳業績 +$40,000。</div>`
+              },
+              boss: {
+                hasLinePush: true,
+                todo: "若於總裁設定勾選「核准節點推播」，劉總手機 LINE 同步收到核准業績喜訊！",
+                lineHtml: renderLinePhone("live", "🔔 關鍵節點同步推播",
+                  lineTextMsg(
+`📊【案件十節點回報・即時督導推播】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}｜${sc.clientName}
+👨‍💼 專員：${sc.staffName} (${sc.staffCode})
+📍 最新節點：核准（核准額度 ${sc.applyAmt}）
+━━━━━━━━━━━━━━
+✅ 數據已同步匯入【業績會議數據戰情室】！`, "14:00"), "14:00"),
+                backendHtml: `<div class="alert-box alert-ok">戰情室預估業績池即時跳動累加。</div>`
+              }
+            }
+          };
+
+        // ---------------------------------------------------------------------
+        // 07. 對保
+        // ---------------------------------------------------------------------
+        case 7:
+          return {
+            title: "07. 對保｜完成金融機構對保 ➔ 主管 LINE 秒收「對保完成・準備撥款報件」督導推播",
+            smartRoles: ["client", "staff", "mgr"],
+            actors: ["client", "staff"],
+            bgHint: "👑 劉總 LINE 狀態：靜音彙整至戰情室「準撥款清單」，等待第 08～09 步完款報件雙審",
+            script: "客戶完成銀行 App 線上對保或融資面簽對保後，業務點選回報『07 對保』。主管手機 LINE 立刻收到對保完成回報，準備盯緊下一個撥款日與表 5 報件單！",
+            redline: "📌 來源實碼：Dept04_Staff_WaterPool.gs（L1143 十節點對保回報督導推播）。",
+            simLabel: "💬 模擬回報「07 對保」➔ 觸發主管 LINE 督導推播",
+            onSim: () => { flashPanels(["mgr"]); showToast("🤝 已回報【07 對保】！主管 LINE 秒收準撥款督導通知", "ok"); },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "完成對保程序；官方 LINE 服務履歷同步亮起「07 對保完成」，靜待資金撥入帳戶。",
+                lineHtml: renderLinePhone("quiet", "🔕 免打擾（履歷亮燈）",
+                  lineQuietMsg("📱 客戶主動點官方 LINE 查詢服務履歷時顯示：") +
+                  lineFlexMsg({
+                    hdrBg: "#0f766e",
+                    sub: "CONTRACT VERIFIED",
+                    title: "🤝 申辦進度：07 對保完成",
+                    lines: [
+                      `👤 申請人：${sc.clientName}｜案號 ${sc.caseId}`,
+                      { text: "✅ 對保手續已順利完成，金融機構正排程撥款至您的指定帳戶！", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "🔐 查看服務履歷",
+                    btnBg: "#0f766e"
+                  }), "16:30"),
+                backendHtml: `${renderClientProgress(7)}`
+              },
+              staff: {
+                hasLinePush: false,
+                todo: "操作發動端：確認對保完成並回報「07 對保」，提醒客戶撥款後配合完成服務費匯款。",
+                lineHtml: renderLinePhone("quiet", "⚡ 操作端（準備下關報件）",
+                  lineQuietMsg("💼 業務完成回報「07 對保」後，下一關銀行撥款即可進入 forms.html 填寫 V9.2.1 數位化業績報件單！"), "16:30"),
+                backendHtml: `<div class="alert-box alert-info">對保方式：${isA ? '銀行線上 App 對保' : '融資專員面簽＋動保設定'}。</div>`
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "主管手機 LINE 立刻收到「07 對保」回報通知，提前掌握準入帳清單與報件排程！",
+                lineHtml: renderLinePhone("live", "🔔 對保督導推播",
+                  lineTextMsg(
+`📊【案件十節點回報・即時督導推播】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 回報專員：${sc.staffName} (${sc.staffCode})
+📍 最新節點：對保（狀態：持續追蹤）
+📝 回報摘要：${isA ? '客戶已完成銀行線上對保，預計明日上午撥款 50 萬' : '完成汽車面簽對保與動保設定，預計明日撥款 60 萬'}
+🕒 回報時間：2026-12-13 16:30
+━━━━━━━━━━━━━━
+✅ 數據已同步匯入【業績會議數據戰情室】！`, "16:30"), "16:30"),
+                backendHtml: `<div class="alert-box alert-ok">準撥款案件 +1，待明日撥款後填寫表 5 業績報件單。</div>`
+              },
+              boss: {
+                hasLinePush: false,
+                todo: "準撥款清單同步更新，免洗版通知。",
+                lineHtml: renderLinePhone("quiet", "🔕 戰情室自動彙整",
+                  lineQuietMsg("👑 準撥款進度自動匯入戰情室，等待下一關報件單送審與雙審通知。"), "16:30"),
+                backendHtml: `<div class="alert-box alert-ok">戰情室準撥款清單同步更新。</div>`
+              }
+            }
+          };
+
+        // ---------------------------------------------------------------------
+        // 08. 撥款 ＋ V9.2.1 完款報件單送審 ➔ 會計＆劉總(紅線警報)秒跳 LINE！
+        // ---------------------------------------------------------------------
+        case 8: {
+          const feeVal = simState.step8Discounted ? sc.actualFee : sc.autoFee;
+          return {
+            title: "08. 撥款｜V9.2.1 完款報件送審 ➔ 會計秒跳「拆帳＋差異紅旗」LINE 推播（$0 硬攔截）",
+            smartRoles: ["staff", "mgr", "acct", "boss"],
+            actors: ["staff"],
+            bgHint: "👤 客戶端同步：履歷亮起「08 已撥款」，銀行／融資資金已入帳",
+            script: "第 08 步撥款報件是 V9.2.1 重頭戲！業務在 forms.html 填入撥款金額與完款日期送出瞬間：① 若漏填 $0 會直接被系統阻擋，絕不發垃圾通知給會計；② 填妥送審後，所有具「會計」職掌同仁手機 LINE 立刻秒跳『🧾【完款報件單送審・請會計初審核帳】』，把服務費、前後佣、B 區代收與『⚠️ 手動調價差異提示』一次寫清楚；③ 若低於費率紅線，劉總 LINE 同時亮起『🚨【服務費率低於紅線・待劉總特批警報】』！",
+            redline: "📌 來源實碼：Dept05_Digital_Forms.gs（L614 會計初審拆帳推播 ＋ L602 劉總紅線特批警報），表 5 右擴 56 欄完整留存！",
+            simLabel: "💬 模擬完款送審 ➔ 觸發會計＆劉總 LINE 推播",
+            onSim: () => {
+              simState.step8ZeroBlocked = false;
+              renderAll();
+              flashPanels(["acct", "boss", "mgr"]);
+              showToast("🧾 完款報件已送審！會計手機秒跳 V9.2.1 完整拆帳＋差異紅旗推播", "ok");
+            },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "確認撥款資金入帳，履歷更新為「08 已撥款」。",
+                lineHtml: renderLinePhone("quiet", "🔕 資金已入帳",
+                  lineQuietMsg(`✅ 金融機構已將 ${sc.applyAmt} 資金撥入客戶指定帳戶，官方 LINE 服務履歷同步顯示「08 已撥款」。`), "11:20"),
+                backendHtml: `${renderClientProgress(8)}`
+              },
+              staff: {
+                hasLinePush: false,
+                todo: "操作發動端：在 forms.html 測試「🚫 $0 防呆」或送出完款報件，立即推播給會計初審！",
+                lineHtml: renderLinePhone(simState.step8ZeroBlocked ? "alert" : "quiet", simState.step8ZeroBlocked ? "🚫 $0 攔截未發推播" : "⚡ 操作端（完款送審）",
+                  (simState.step8ZeroBlocked
+                    ? `<div class="alert-box alert-danger" style="margin-bottom:6px;">🚫 V9.2.1 雙閘門攔截：A 區業績為 $0 嚴禁送審！系統直接擋在前端，<strong>不會誤發 LINE 騷擾會計與劉總！</strong></div>`
+                    : lineQuietMsg(`✅ 業務於 forms.html 填妥${isA ? '銀行信貸服務費（實收 $' + feeVal.toLocaleString() + '）' : '汽機車前後佣（A區 $40,000｜B區 $5,500）'}並填完款日期送出，系統秒推播給會計初審！`)) +
+                  `<div class="mock-actions" style="margin-top:6px;">
+                    <button class="mock-btn btn-red" onclick="triggerZeroBlock()">🚫 測 $0 防呆攔截</button>
+                    ${isA ? `<button class="mock-btn btn-amber" onclick="toggleStep8Discount()">${simState.step8Discounted ? '🔄 切回原試算 $40,000' : '✏️ 測折讓調價 $38,000'}</button>` : ''}
+                    <button class="mock-btn btn-green" onclick="triggerPrimarySim()">📤 確認送審推播會計</button>
+                  </div>`, "11:20"),
+                backendHtml: `
+                  <div class="mock-topbar"><span>📝 forms.html（表 5・56 欄）</span><span class="status-pill pill-green">${isA ? '🏦 信貸服務費' : '🚗 汽機車前後佣'}</span></div>
+                  <table class="fee-table">
+                    ${isA ? `
+                      <tr><td>實際撥款 × 表 6 費率(8%)</td><td>$40,000</td></tr>
+                      <tr><td>實收服務費（可微調）</td><td style="color:${simState.step8Discounted ? '#EA580C' : '#16A34A'}">$${feeVal.toLocaleString()}</td></tr>
+                    ` : `
+                      <tr><td>前佣 $25,000＋後佣 $18,000－介紹 $3,000</td><td>$40,000</td></tr>
+                      <tr><td>B 區代收（對保$3,500＋設定$2,000）</td><td>$5,500（不計業績）</td></tr>
+                    `}
+                  </table>
+                `
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "主管同步看到撥款推進與報件送審狀態，隨時支援會計對帳確認。",
+                lineHtml: renderLinePhone("live", "🔔 撥款送審同步",
+                  lineTextMsg(
+`📊【案件十節點回報・即時督導推播】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}｜${sc.clientName}
+👨‍💼 回報專員：${sc.staffName} (${sc.staffCode})
+📍 最新節點：撥款 ➔ 完成（已送會計初審）
+📝 報件摘要：A區業績 $${isA ? feeVal.toLocaleString() : '40,000'}${isA && simState.step8Discounted ? '（含折讓去尾數 -$2,000）' : (isA ? '（全額 8%）' : '｜B區代收 $5,500')}
+🕒 時間：2026-12-13 11:20`, "11:20"), "11:20"),
+                backendHtml: `<div class="alert-box alert-info">已送交會計第一關初審核帳。</div>`
+              },
+              acct: {
+                hasLinePush: true,
+                todo: "所有具「會計」職掌同仁手機 LINE 秒跳完整拆帳＋差異紅旗推播，一眼核帳！",
+                lineHtml: renderLinePhone("live", "🔔 會計初審核帳推播",
+                  lineTextMsg(
+`🧾【完款報件單送審・請會計初審核帳】
+━━━━━━━━━━━━━━
+🔖 報件單號：${sc.dealNo}
+👤 客戶姓名：${sc.clientName}（${sc.product}）
+💰 A 區算業績母數：NT$ ${isA ? feeVal.toLocaleString() : '40,000'}（${isA ? '服務費 $' + feeVal.toLocaleString() + '｜前佣 $0｜後佣 $0｜費率 8%' : '服務費 $0｜前佣 $25,000｜後佣 $18,000－介紹 $3,000｜費率 0%'}）${isA && simState.step8Discounted ? '\n⚠️ 服務費差異提示：手動調整（系統試算 $40,000 ➔ 實收 $38,000）' : ''}
+🧾 B 區代收(不計業績)：NT$ ${isA ? '0' : '5,500（對保費$3500、動保設定$2000）'}
+📅 完款日期：2026-12-13｜登錄：${sc.staffName}
+━━━━━━━━━━━━━━
+👉 請會計人員進入「戰情室 ➔ 分潤算獎」核對憑證並執行「初審通過」或「退件修正」！`, "11:20"), "11:20"),
+                backendHtml: `<div class="alert-box alert-warn">等待會計進入 boss.html 核對網銀入帳並放行。</div>`
+              },
+              boss: {
+                hasLinePush: true,
+                todo: "正常費率靜音等會計初審；若服務費率低於公司紅線，劉總 LINE 秒亮「🚨 紅線特批警報」！",
+                lineHtml: renderLinePhone(isA && simState.step8Discounted ? "alert" : "quiet", isA && simState.step8Discounted ? "🚨 紅線特批預警示例" : "🔕 等會計初審完才推",
+                  (isA && simState.step8Discounted
+                    ? lineTextMsg(
+`🚨【服務費率低於紅線・待劉總特批警報】
+━━━━━━━━━━━━━━
+🔖 報件單號：${sc.dealNo}
+👤 客戶姓名：${sc.clientName}（核准 ${sc.approveAmtWan} 萬）
+📉 申報費率：7.6%（低於紅線 8%）
+💰 A 區業績母數：NT$ 38,000｜B 區代收：NT$ 0
+👨‍💼 登錄同仁：${sc.staffName} (${sc.staffCode})`, "11:20")
+                    : lineQuietMsg("👑 正常合規費率案件不提前打擾劉總！待會計於第 09 步初審把關通過後，系統才會推播『✅ 會計初審通過・請劉總最終核准算獎』給劉總。")), "11:20"),
+                backendHtml: `<div class="alert-box alert-ok">表 5 已自動寫入第 53～56 欄（撥款／服務費／試算／差異標記）。</div>`
+              }
+            }
+          };
+        }
+
+        // ---------------------------------------------------------------------
+        // 09. 完成（第 9 步專屬：業務主管 × 會計初審 並列一分四！）
+        // ---------------------------------------------------------------------
+        case 9: {
+          const rej = !!simState.step9RejectedPreview;
+          const amtStr = isA ? "38,000" : "40,000";
+          return {
+            title: "09. 完成｜雙審第一關（主管×會計並列）➔ 放行秒推劉總 LINE ／ 退件秒推業務＆主管 LINE！",
+            smartRoles: ["staff", "mgr", "acct", "boss"],
+            actors: ["acct"],
+            bgHint: "👤 客戶端同步：服務已完成，靜待公司內部核銷結案（點右上「一分三／四」可展五欄）",
+            script: "第 09 步讓『業務｜業務主管｜會計初審｜劉總戰情室』四端 LINE 畫面同屏並排！請現場點會計面板的兩顆按鈕演示分岔：① 按『✅ 會計初審放行』➔ 劉總手機 LINE 立刻跳出『✅【會計初審通過・請劉總最終核准算獎】』；② 按『↩️ 模擬填因退件』➔ 業務與業務主管手機同秒跳出『🧾【報件單・會計初審退件通知】』，把退件原因講得一清二楚！",
+            redline: "📌 來源實碼：Dept01E_Phase3_AuditAndErp.gs（L403 退件通知登錄/經辦/單位主管 ＋ L461 初審通過通知劉總），徹底杜絕口頭傳話漏件！",
+            simLabel: rej ? "💬 切換演示「✅ 會計放行 ➔ 推播劉總」" : "💬 切換演示「↩️ 會計退件 ➔ 推播業務＆主管」",
+            onSim: () => {
+              simState.step9RejectedPreview = !simState.step9RejectedPreview;
+              renderAll();
+              if (simState.step9RejectedPreview) {
+                flashPanels(["staff", "mgr"]);
+                showToast("↩️ 已模擬會計退件！業務＆主管 LINE 秒跳【會計初審退件通知】", "danger");
+              } else {
+                flashPanels(["boss"]);
+                showToast("✅ 已模擬會計放行！劉總 LINE 秒跳【會計初審通過・請最終核准算獎】", "ok");
+              }
+            },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "客戶端靜音不暴露內部會計對帳過程，履歷維持「09 服務完成」。",
+                lineHtml: renderLinePhone("quiet", "🔕 內部對帳不外露",
+                  lineQuietMsg("🔒 內部會計初審、退件修正與拆帳稽核全程僅在公司內部 LINE 流動，對客戶端 100% 保密！"), "13:15"),
+                backendHtml: `${renderClientProgress(9)}`
+              },
+              staff: {
+                hasLinePush: rej,
+                todo: rej ? "會計按下退件瞬間，經辦與登錄業務手機 LINE 秒跳退件原因通知！" : "會計放行時靜音不洗版，靜待第 10 步劉總終審結案算獎通知！",
+                lineHtml: renderLinePhone(rej ? "alert" : "quiet", rej ? "↩️ 會計退件推播" : "🔕 初審通過免洗版",
+                  rej
+                    ? lineTextMsg(
+`🧾【報件單・會計初審退件通知】
+━━━━━━━━━━━━━━
+🔖 報件單號：${sc.dealNo}
+👤 客戶姓名：${sc.clientName}（${sc.product}）
+❌ 退件原因：請補上傳客戶匯款憑證照片並核對折讓備註
+👩‍💼 審核會計：${sc.acctName} (${sc.acctCode})
+━━━━━━━━━━━━━━
+👉 請至「數位表單系統 ➔ 業績報件單」修正 A/B 區金額或憑證後重新送審！`, "13:15")
+                    : lineQuietMsg("✅ 會計初審已順利通過並送交劉總終審！此關不重複打擾業務，待劉總按下終審後立即推播結案與獎金通知。"), "13:15"),
+                backendHtml: `<div class="alert-box ${rej ? 'alert-danger' : 'alert-ok'}">${rej ? '↩️ 狀態改為「會計退件修正」，解鎖表單供修改重送。' : '✅ 已通過會計初審，等待劉總終審算獎。'}</div>`
+              },
+              mgr: {
+                hasLinePush: rej,
+                todo: "與會計並列協同！只要會計點退件，單位主管 LINE 同秒收到退件通知以督導組員修正！",
+                lineHtml: renderLinePhone(rej ? "alert" : "quiet", rej ? "↩️ 主管同步收退件" : "👀 並列掌握初審通過",
+                  rej
+                    ? lineTextMsg(
+`🧾【報件單・會計初審退件通知】
+━━━━━━━━━━━━━━
+🔖 報件單號：${sc.dealNo}
+👤 客戶姓名：${sc.clientName}（${sc.product}）
+❌ 退件原因：請補上傳客戶匯款憑證照片並核對折讓備註
+👩‍💼 審核會計：${sc.acctName} (${sc.acctCode})
+━━━━━━━━━━━━━━
+👉 請督導組員修正 A/B 區金額或憑證後重新送審！`, "13:15")
+                    : lineQuietMsg("🛡️ 會計初審已核對無誤放行！無異常故不洗版主管 LINE，主管於後台即可同步檢視該筆案件已送交劉總終審。"), "13:15"),
+                backendHtml: `<div class="alert-box alert-info">主管與會計共用透明拆帳檢核視角（實收母數 $${amtStr}）。</div>`
+              },
+              acct: {
+                hasLinePush: true,
+                todo: "雙審第一關主角！於此點擊下方兩按鈕，現場對比「放行推劉總」vs「退件推業務＆主管」！",
+                lineHtml: renderLinePhone("live", "🧾 會計操作分岔演練",
+                  lineQuietMsg("🎯 <strong>現場互動演示：</strong>會計核對完公司入帳與 V9.2.1 拆帳／調價紅旗後，點擊下方動作觀察左右兩側 LINE 即時變化：") +
+                  `<div class="mock-actions" style="margin-top:6px;">
+                    <button class="mock-btn btn-red" onclick="setStep9Mode(true)">↩️ 模擬會計退件</button>
+                    <button class="mock-btn btn-green" onclick="setStep9Mode(false)">✅ 模擬初審放行</button>
+                  </div>` +
+                  lineTextMsg(
+`📌 本案核對摘要（${sc.dealNo}）：
+• A 區母數：NT$ ${amtStr}（非 $0 防呆通過）
+• ${isA ? '⚠️ 差異紅旗：試算 $40,000 ➔ 實收 $38,000（網銀實收相符）' : '✅ 融資前佣 $25,000＋後佣 $18,000－介紹 $3,000；B 區 $5,500 相符'}`, "13:14"), "13:15"),
+                backendHtml: `<div class="alert-box alert-warn">boss.html 第一關卡片亮出完整拆帳與差異標記，防呆禁放 $0 單。</div>`
+              },
+              boss: {
+                hasLinePush: !rej,
+                todo: rej ? "會計退件時不打擾劉總，幫總裁擋掉所有有問題的單據！" : "會計一按放行，劉總手機 LINE 秒跳完整拆帳＋差異提示通知，一鍵終審算獎！",
+                lineHtml: renderLinePhone(rej ? "quiet" : "live", rej ? "🛡️ 已替劉總擋下退件" : "🔔 請劉總最終核准",
+                  rej
+                    ? lineQuietMsg("🛡️ <strong>雙審第一關把關成功！</strong>問題單據已在會計關卡退回修正，完全不會流入劉總終審視線、零干擾！")
+                    : lineTextMsg(
+`✅【會計初審通過・請劉總最終核准算獎】
+━━━━━━━━━━━━━━
+🔖 報件單號：${sc.dealNo}
+👤 客戶姓名：${sc.clientName}（核准 ${sc.approveAmtWan} 萬）
+💰 A 區業績母數：NT$ ${amtStr}（${isA ? '服務費 $38,000｜前佣 $0｜後佣 $0' : '服務費 $0｜前佣 $25,000｜後佣 $18,000－介紹 $3,000'}）${isA ? '\n⚠️ 服務費差異提示：手動調整（試算 $40,000 ➔ 實收 $38,000）' : ''}
+🧾 B 區代收款(不計業績)：NT$ ${isA ? '0' : '5,500'}
+👩‍💼 初審會計：${sc.acctName} (${sc.acctCode})
+━━━━━━━━━━━━━━
+👉 請劉總進入「總裁戰情室 ➔ 分潤算獎」一鍵最終核准，系統將自動拋轉六節點算獎、結案並觸發 30 水位補位！`, "13:15"), "13:15"),
+                backendHtml: `<div class="alert-box alert-ok">戰情室待終審列隊 +1，會計已初審把關完畢。</div>`
+              }
+            }
+          };
+        }
+
+        // ---------------------------------------------------------------------
+        // 10. 結案（劉總終審算獎 ＋ 獎金核發通知 ＋ 水位補位通知）
+        // ---------------------------------------------------------------------
+        case 10: {
+          const amtStr = isA ? "38,000" : "40,000";
+          const paidMode = !!simState.step10PaidPush;
+          return {
+            title: "10. 結案｜劉總終審算獎 ➔ 業務秒收「結案通知＋分潤獎金核發＋水位規則」LINE 全閉環！",
+            smartRoles: ["client", "staff", "acct", "boss"],
+            actors: ["boss"],
+            bgHint: "🛡️ 業務主管 LINE 同步：收到主管節點分潤核發通知（點右上「一分三／四」可展五欄）",
+            script: "最後一關完美大閉環！劉總於戰情室一按『👑 終審核准算獎』，業務手機 LINE 立刻跳出『🎉【報件單・劉總終審核准並結案通知】』，清楚寫明算獎單號與水位變化（破頂 31➔30 絕不補公海；低於 30 則秒跳『🎲 自動純隨機補齊 30 水位』新單推播！）；財務標記核發後，所有得獎同仁同步收到『💰【三貸同堂・分潤獎金核發通知】』！",
+            redline: "📌 來源實碼：Dept01E（L627 終審核准結案通知 ＋ L1001 補位通知）＋ Dept06（L260 獎金核發通知 ＋ L1313 舊客二次增貸自動喚醒）！",
+            simLabel: paidMode ? "💬 切回「🎉 終審結案＋水位規則」推播" : "💬 再點模擬「💰 獎金核發＋🎲 補位／🔔 舊客喚醒」",
+            onSim: () => {
+              simState.step10PaidPush = !simState.step10PaidPush;
+              renderAll();
+              flashPanels(["staff", "mgr", "acct", "client"]);
+              showToast(simState.step10PaidPush
+                ? "💰 已切換演示【分潤獎金核發通知】＋【低於30補位／舊客自動喚醒】推播！"
+                : "🎉 已演示劉總終審核准！【結案算獎通知】秒推業務，出水庫 31➔30 不補公海", "ok");
+            },
+            panels: {
+              client: {
+                hasLinePush: false,
+                todo: "履歷更新為「✅ 10 結案」；日後滿期由系統 09:00 排程自動喚醒原顧問進行二次增貸服務！",
+                lineHtml: renderLinePhone("quiet", "🎉 圓滿結案＋未來喚醒",
+                  lineFlexMsg({
+                    hdrBg: "#14532d",
+                    sub: "CASE CLOSED",
+                    title: "✅ 申辦進度：10 圓滿結案",
+                    lines: [
+                      `👤 貴賓：${sc.clientName}｜案號 ${sc.caseId}`,
+                      { text: "🙏 感謝信任三貸同堂！本案已圓滿結案並永久保留您的服務履歷，日後增貸隨時找專屬顧問！", cls: "lf-note-green" }
+                    ],
+                    btnLabel: "📊 查看永久服務履歷",
+                    btnBg: "#0f766e"
+                  }, "15:30") +
+                  (paidMode ? lineQuietMsg("🔔 <strong>未來自動化亮點（Dept06）：</strong>系統依再追蹤年月，每日 09:00 自動推播『🔔 舊客二次增貸開發・到期自動喚醒』給原專員！") : ""), "15:30"),
+                backendHtml: `${renderClientProgress(10)}`
+              },
+              staff: {
+                hasLinePush: true,
+                todo: paidMode ? "財務標記核發後秒收「💰 分潤獎金核發通知」；水位降至 29 時秒收「🎲 自動純隨機補位」！": "劉總終審通過瞬間，業務 LINE 秒收「🎉 終審核准結案通知」，且手機水庫 <0.5 秒隱藏該案！",
+                lineHtml: renderLinePhone("live", paidMode ? "💰 獎金核發＋補位" : "🎉 結案算獎推播",
+                  paidMode
+                    ? lineTextMsg(
+`💰【三貸同堂・分潤獎金核發通知】
+━━━━━━━━━━━━━━
+🔖 算獎單號：${sc.commId}
+👤 核銷案件：${sc.clientName}（${sc.product}）
+🏅 貢獻節點：引流 ＋ 經辦 ＋ 收件
+💵 疊加實領獎金：NT$ 11,400
+━━━━━━━━━━━━━━
+✅ 劉總已完成財務核發確認，感謝您的傑出貢獻！`, "15:45") +
+                      lineTextMsg(
+`🎲【自動純隨機補齊 30 水位・新單派發通知】
+（註：僅當水位降至 29 < 30 時觸發）
+━━━━━━━━━━━━━━
+🎯 系統已隨機自動補派 1 筆新名單至您的水位（目前：30 / 30 員）
+⚡ 請開啟行動工作台於規定時限內聯繫客戶！`, "15:46")
+                    : lineTextMsg(
+`🎉【報件單・劉總終審核准並結案通知】
+━━━━━━━━━━━━━━
+🔖 報件單號：${sc.dealNo}（${sc.clientName}）
+💰 A 區算獎母數：NT$ ${amtStr}
+🏅 算獎單號：${sc.commId}
+🌊 水位補位：破頂消化 31 ➔ 30（>= 30 基礎上限，依 B9 規則絕不補公海；下次降至 29 時自動純隨機補 1 位回 30！）`, "15:30"), "15:30"),
+                backendHtml: `${renderWaterMeter(30, 30, "退回30・絕不補公海")}`
+              },
+              mgr: {
+                hasLinePush: true,
+                todo: "財務標記核發後，主管同步收到「💰 分潤獎金核發通知」（主管管理節點分潤入帳）！",
+                lineHtml: renderLinePhone("live", "💰 主管分潤通知",
+                  lineTextMsg(
+`💰【三貸同堂・分潤獎金核發通知】
+━━━━━━━━━━━━━━
+🔖 算獎單號：${sc.commId}
+👤 核銷案件：${sc.clientName}（${sc.product}）
+🏅 貢獻節點：單位主管管理分潤
+💵 疊加實領獎金：NT$ 3,800
+━━━━━━━━━━━━━━
+✅ 劉總已完成財務核發確認，感謝您的傑出貢獻！`, "15:45"), "15:45"),
+                backendHtml: `<div class="alert-box alert-ok">組別業績與主管分潤已寫入表 7 獎金總榜。</div>`
+              },
+              acct: {
+                hasLinePush: false,
+                todo: "劉總終審結案後，會計可於後台一鍵匯出 48 欄 ERP CSV 歸檔（不重複洗版會計 LINE）。",
+                lineHtml: renderLinePhone("quiet", "📥 解鎖 48 欄 ERP 匯出",
+                  lineQuietMsg("🧾 劉總按下終審後，本案正式鎖定寫入表 7 獎金總榜，會計可隨時至 boss.html 匯出 <strong>48 欄標準 ERP CSV</strong>（完整區分服務費／前佣／後佣／B 區代收），財務零手工重打！"), "15:30"),
+                backendHtml: `<div class="alert-box alert-ok">📥 已解鎖 48 欄 ERP CSV 匯出，90 天後自動冷歸檔瘦身。</div>`
+              },
+              boss: {
+                hasLinePush: false,
+                todo: "終審操作主角！點下方按鈕體驗「終審核准推播」與「獎金核發＋舊客喚醒」全閉環！",
+                lineHtml: renderLinePhone("live", "👑 總裁終審閉環總控",
+                  lineQuietMsg("👑 <strong>劉總一鍵觸發四大自動化：</strong>① 寫入表 7 六節點分潤 ② 推播業務結案通知 ③ 檢核 30 水位規則（31➔30 不補公海） ④ 同步更新戰情室總毛佣！") +
+                  `<div class="mock-actions" style="margin-top:6px;">
+                    <button class="mock-btn btn-gold" onclick="setStep10Mode(false)">🎉 看終審結案推播</button>
+                    <button class="mock-btn btn-green" onclick="setStep10Mode(true)">💰 看獎金核發＋補位</button>
+                  </div>`, "15:30"),
+                backendHtml: `<div class="alert-box alert-ok">🏆 全案 10 節點閉環完成（Spark 免費額度終身 $0/月）。</div>`
+              }
+            }
+          };
+        }
+      }
+    }
+
+    // =========================================================================
+    // INTERACTIVE HANDLERS
+    // =========================================================================
+    function triggerZeroBlock() {
+      simState.step8ZeroBlocked = true;
+      renderAll();
+      flashPanels(["staff"]);
+      showToast("🚫 V9.2.1 防呆攔截：A 區 $0 阻擋送審，零誤發 LINE 通知給會計與劉總！", "danger");
+    }
+
+    function toggleStep8Discount() {
+      simState.step8Discounted = !simState.step8Discounted;
+      simState.step8ZeroBlocked = false;
+      renderAll();
+      flashPanels(["acct", "boss", "staff"]);
+      showToast(simState.step8Discounted
+        ? "✏️ 已調價至 $38,000！會計 LINE 推播立刻出現「⚠️ 服務費差異提示」，劉總亮紅線預警"
+        : "🔄 已還原系統試算 $40,000（8% 全額），差異紅旗自動消失！", "ok");
+    }
+
+    function setStep9Mode(isRej) {
+      simState.step9RejectedPreview = isRej;
+      renderAll();
+      if (isRej) {
+        flashPanels(["staff", "mgr"]);
+        showToast("↩️ 會計退件！業務與主管手機 LINE 同秒跳出退件原因通知", "danger");
+      } else {
+        flashPanels(["boss"]);
+        showToast("✅ 會計放行！劉總手機 LINE 秒跳「請最終核准算獎」推播", "ok");
+      }
+    }
+
+    function setStep10Mode(isPaid) {
+      simState.step10PaidPush = isPaid;
+      renderAll();
+      flashPanels(["staff", "mgr", "client"]);
+      showToast(isPaid
+        ? "💰 已切換演示【分潤獎金核發通知】＋【補位與舊客自動喚醒】LINE 推播！"
+        : "🎉 已切回演示【劉總終審核准並結案通知】LINE 推播！", "ok");
+    }
+
+    function triggerPrimarySim() {
+      const bp = getStepBlueprint(currentStep, currentScenario);
+      if (bp && bp.onSim) bp.onSim();
+    }
+
+    function resetStepSim() {
+      resetSimState();
+      renderAll();
+      showToast("↺ 已重置本步驟演示狀態", "info");
+    }
+
+    function setViewMode(mode) {
+      currentView = mode;
+      document.getElementById("btnViewLine").className = "sw-btn" + (mode === "line" ? " active-line" : "");
+      document.getElementById("btnViewDual").className = "sw-btn" + (mode === "dual" ? " active" : "");
+      document.getElementById("btnViewBackend").className = "sw-btn" + (mode === "backend" ? " active" : "");
+      renderAll();
+    }
+
+    function cycleViewMode() {
+      const order = ["line", "dual", "backend"];
+      setViewMode(order[(order.indexOf(currentView) + 1) % order.length]);
+    }
+
+    function setScenario(scKey) {
+      if (currentScenario === scKey) return;
+      currentScenario = scKey;
+      resetSimState();
+      document.getElementById("btnScenA").classList.toggle("active", scKey === "A");
+      document.getElementById("btnScenB").classList.toggle("active", scKey === "B");
+      renderAll();
+      showToast(scKey === "A"
+        ? "🏦 情境 A：銀行信貸（短碼自引流＋服務費自動試算＋差異紅旗）"
+        : "🚗 情境 B：汽機車融資（劉總強制破頂特派＋前後佣＋B 區代收）", "ok");
+    }
+
+    function goToStep(step) {
+      currentStep = Math.max(1, Math.min(10, step));
+      resetSimState();
+      renderAll();
+    }
+    function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
+    function nextStep() { if (currentStep < 10) goToStep(currentStep + 1); }
+
+    function toggleLayoutMode() {
+      forceAllColumns = !forceAllColumns;
+      const btn = document.getElementById("btnModeSmart");
+      btn.textContent = forceAllColumns ? "🔲 全層級並排" : "✨ 一分三／四";
+      btn.classList.toggle("active-mode", !forceAllColumns);
+      renderAll();
+    }
+
+    function toggleFontSize() {
+      const isLarge = document.body.classList.toggle("font-large");
+      const btn = document.getElementById("btnFont");
+      btn.classList.toggle("active-mode", isLarge);
+      btn.textContent = isLarge ? "🔍 標準字" : "🔍 大字";
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+
+    // =========================================================================
+    // MAIN RENDER ENGINE
+    // =========================================================================
+    function renderAll() {
+      const sc = SCENARIOS[currentScenario];
+      const bp = getStepBlueprint(currentStep, currentScenario);
+
+      // 1. Stepper
+      document.getElementById("stepperList").innerHTML = NODES.map(n => {
+        let cls = "step-pill" + (n.id < currentStep ? " passed" : (n.id === currentStep ? " active" : ""));
+        return `<button class="${cls}" onclick="goToStep(${n.id})"><span class="s-num">${n.id < currentStep ? '✓' : n.id}</span><span>${n.name}</span></button>`;
+      }).join("");
+      document.getElementById("btnPrev").disabled = currentStep <= 1;
+      document.getElementById("btnNext").disabled = currentStep >= 10;
+
+      // 2. Visible roles
+      const rolesToRender = forceAllColumns
+        ? (currentStep >= 8 ? ["client", "staff", "mgr", "acct", "boss"] : ["client", "staff", "mgr", "boss"])
+        : bp.smartRoles;
+
+      // 3. Context ribbon
+      const layoutTag = document.getElementById("layoutTag");
+      if (rolesToRender.length === 3) {
+        layoutTag.textContent = "📐 一分三聚光";
+        layoutTag.className = "layout-tag";
+      } else if (rolesToRender.length === 4) {
+        layoutTag.textContent = currentStep === 9 ? "📐 一分四（主管×會計並列）" : "📐 一分四全聯動";
+        layoutTag.className = "layout-tag split4";
+      } else {
+        layoutTag.textContent = "📐 五層級全覽";
+        layoutTag.className = "layout-tag split4";
+      }
+      document.getElementById("stageTitle").textContent = bp.title;
+
+      const viewBadge = currentView === "line" ? "💬 LINE 管家模式" : (currentView === "dual" ? "🔀 LINE＋後台對照" : "🖥️ 系統後台模式");
+      const chips = [
+        `<span class="meta-chip">${viewBadge}</span>`,
+        `<span class="meta-chip">${sc.badge}</span>`,
+        `<span class="meta-chip">${sc.caseId}｜${sc.clientName}</span>`
+      ];
+      if (!forceAllColumns && bp.bgHint) {
+        chips.push(`<span class="bg-sync-chip" onclick="toggleLayoutMode()" title="點擊展開全部層級">${bp.bgHint}</span>`);
+      }
+      document.getElementById("caseMetaChips").innerHTML = chips.join("");
+
+      // 4. Panels
+      const viewport = document.getElementById("stageViewport");
+      viewport.className = `stage-viewport cols-${rolesToRender.length}`;
+
+      viewport.innerHTML = rolesToRender.map(rKey => {
+        const meta = ROLE_META[rKey];
+        const pData = bp.panels[rKey];
+        const isActor = bp.actors.includes(rKey);
+        const stateCls = isActor ? "is-actor" : "";
+
+        let badgeHtml;
+        if (currentView !== "backend") {
+          badgeHtml = pData.hasLinePush
+            ? `<span class="role-badge badge-line-push">💬 有 LINE 推播</span>`
+            : `<span class="role-badge badge-silent">${isActor ? '⚡ 動作發動端' : '🔕 免打擾防洗版'}</span>`;
+        } else {
+          badgeHtml = isActor
+            ? `<span class="role-badge badge-actor">⚡ 本步動作主角</span>`
+            : `<span class="role-badge badge-silent">👁️ 同步畫面</span>`;
+        }
+
+        let mainContent = "";
+        if (currentView === "line") {
+          mainContent = pData.lineHtml;
+        } else if (currentView === "backend") {
+          mainContent = `<div class="mock-screen" style="flex:1;">${pData.backendHtml}</div>`;
+        } else {
+          mainContent = `
+            <div class="section-divider-lbl">💬 LINE 管家畫面通知</div>
+            ${pData.lineHtml}
+            <div class="section-divider-lbl">🖥️ 對應系統後台畫面</div>
+            <div class="mock-screen">${pData.backendHtml}</div>
+          `;
+        }
+
+        return `
+          <article class="role-panel ${meta.theme} ${stateCls}" data-role="${rKey}">
+            <div class="panel-head">
+              <div class="role-ident">
+                <div class="role-avatar">${meta.avatar}</div>
+                <div style="min-width:0;">
+                  <div class="role-name">${meta.title}</div>
+                  <div class="role-file">${meta.file}</div>
+                </div>
+              </div>
+              ${badgeHtml}
+            </div>
+            <div class="panel-body">
+              <div class="todo-box">
+                <span class="todo-label">${isActor ? '🎯 本步驟動作與通知說明' : '📡 本層級 LINE 通知狀態'}</span>
+                ${pData.todo}
+              </div>
+              ${mainContent}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      // 5. Speaker dock
+      document.getElementById("dockScript").textContent = bp.script;
+      document.getElementById("dockRedline").textContent = bp.redline;
+      document.getElementById("btnSimRun").textContent = bp.simLabel;
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); nextStep(); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prevStep(); }
+      else if (e.key === " ") { e.preventDefault(); triggerPrimarySim(); }
+      else if (e.key.toLowerCase() === "v") { e.preventDefault(); cycleViewMode(); }
+      else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key.toLowerCase() === "s") { e.preventDefault(); setScenario(currentScenario === "A" ? "B" : "A"); }
+      else if (e.key.toLowerCase() === "m") { e.preventDefault(); toggleLayoutMode(); }
+    });
+
+    resetSimState();
+    renderAll();
+  </script>
+</body>
+</html>
