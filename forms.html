@@ -365,6 +365,7 @@
         </div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+        <a class="hdr-btn" style="text-decoration:none;display:inline-flex;align-items:center;" href="./demo.html" target="_blank" rel="noopener">🎬 演練</a>
         <button class="hdr-btn" onclick="openSiblingPage('staff.html','tab=my')">🌊 工作台</button>
         <button class="hdr-btn" id="btnHdrRefresh" onclick="manualHardRefresh()">🔄 刷新</button>
       </div>
@@ -2380,7 +2381,7 @@
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '｜前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + '｜後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '｜前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + '｜後佣 ' + bTot.toLocaleString() + '</b>' +
               (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
               (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
