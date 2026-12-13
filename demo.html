@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>三貸同堂 V9.2.2｜10 階段 LINE 管家通知 × 全流程同步演練導覽</title>
+  <title>三貸同堂 V9.2.3｜10 階段 LINE 管家通知 × 撤銷轉派審批同步演練</title>
   <style>
     :root {
       --bg-cream: #FAF6F1;
@@ -389,6 +389,82 @@
     .theme-mgr    .role-avatar { background: #7C3AED; color: #FFF; }
     .theme-acct   .role-avatar { background: #D97706; color: #FFF; }
     .theme-boss   .role-avatar { background: #F5B841; color: #241813; }
+    .theme-newstaff .panel-head { background: linear-gradient(90deg, #E6FAF5, #F3FDFB); }
+    .theme-newstaff .role-avatar { background: #0D9488; color: #FFF; }
+
+    .audit-entry-btn {
+      background: linear-gradient(135deg, #DC2626, #EA580C);
+      color: #FFFFFF;
+      border-color: #FCA5A5;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+    }
+    .audit-entry-btn:hover {
+      background: linear-gradient(135deg, #B91C1C, #C2410C);
+    }
+    .audit-entry-btn.is-in-audit {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #F59E0B;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+    }
+
+    .stepper-wrap.audit-bar {
+      background: linear-gradient(90deg, #FEF2F2, #FFF7ED);
+      border-bottom-color: #FCA5A5;
+    }
+    .step-pill.audit-pill.active {
+      background: #991B1B;
+      border-color: #991B1B;
+      color: #FFF;
+    }
+    .step-pill.audit-pill.active .s-num {
+      background: #FDE047;
+      color: #7F1D1D;
+    }
+
+    .audit-chip-btn {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1.5px solid #D9C6B2;
+      background: #FFF;
+      color: #5D4037;
+      cursor: pointer;
+      transition: all 0.16s;
+      white-space: nowrap;
+    }
+    .audit-chip-btn.active {
+      background: #991B1B;
+      color: #FFF;
+      border-color: #991B1B;
+    }
+    .audit-chip-btn.active-teal {
+      background: #0F766E;
+      color: #FFF;
+      border-color: #0F766E;
+    }
+    .masked-phone {
+      display: inline-block;
+      background: #FEE2E2;
+      color: #991B1B;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+    .case-vanish-box {
+      border: 1.5px dashed #9CA3AF;
+      background: rgba(243, 244, 246, 0.85);
+      color: #4B5563;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.73rem;
+      line-height: 1.45;
+    }
+
 
     .role-name { font-weight: 800; font-size: 0.88rem; line-height: 1.2; white-space: nowrap; }
     .role-file { font-size: 0.67rem; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -871,7 +947,7 @@
         <div class="brand-logo">三</div>
         <div>
           <div class="brand-title">三貸同堂｜10 階段 LINE 管家通知 × 同步演練</div>
-          <div class="brand-sub">V9.2.2 完整實碼還原｜LINE 聊天室通知 ⇄ 雙畫面對照 ⇄ 系統後台</div>
+          <div class="brand-sub">V9.2.3 完整實碼還原｜10 階段 LINE 推播 ＋ 🚨 撤銷／轉派 3 幕審批專區</div>
         </div>
       </div>
 
@@ -889,6 +965,7 @@
       </div>
 
       <div class="toolbar-actions">
+        <button class="tool-btn audit-entry-btn" id="btnAuditMode" onclick="toggleAuditMode()" title="切換 3 幕撤銷／轉派防弊審批專區 (快捷鍵 C)">🚨 撤銷／轉派審批</button>
         <button class="tool-btn active-mode" id="btnModeSmart" onclick="toggleLayoutMode()">✨ 一分三／四</button>
         <button class="tool-btn" id="btnFont" onclick="toggleFontSize()">🔍 大字</button>
         <button class="tool-btn" onclick="toggleFullscreen()">🖥️ 全螢幕</button>
@@ -925,7 +1002,7 @@
       <div class="dock-redline" id="dockRedline"></div>
       <div class="dock-controls">
         <button class="sim-run-btn" id="btnSimRun" onclick="triggerPrimarySim()">💬 模擬觸發本步 LINE 推播</button>
-        <button class="sim-reset-btn" onclick="resetStepSim()">↺ 重置（V 切視角｜← → 換步）</button>
+        <button class="sim-reset-btn" onclick="resetStepSim()">↺ 重置（C 切審批｜V 切視角｜← → 換步）</button>
       </div>
     </footer>
   </div>
@@ -955,6 +1032,7 @@
       staff:  { key: "staff",  title: "💼 業務專員", file: "LINE 管家推播 / staff.html", avatar: "💼", theme: "theme-staff" },
       mgr:    { key: "mgr",    title: "🛡️ 業務主管", file: "LINE 督導推播 / staff.html", avatar: "🛡️", theme: "theme-mgr" },
       acct:   { key: "acct",   title: "🧾 會計初審", file: "LINE 核帳推播 / boss.html", avatar: "🧾", theme: "theme-acct" },
+      newStaff: { key: "newStaff", title: "🆕 接手新業務", file: "LINE 接單推播 / staff.html", avatar: "🆕", theme: "theme-newstaff" },
       boss:   { key: "boss",   title: "👑 劉總戰情室", file: "LINE 總裁推播 / boss.html", avatar: "👑", theme: "theme-boss" }
     };
 
@@ -1016,6 +1094,29 @@
     let currentScenario = "A";
     let currentStep = 1;
     let forceAllColumns = false;
+
+    const AUDIT_ACTS = [
+      { id: 1, name: "送出申請", short: "撤銷／轉派申請" },
+      { id: 2, name: "白名單審批", short: "劉總／窗口裁決" },
+      { id: 3, name: "遮罩與補位", short: "防飛單＋接手推播" }
+    ];
+
+    let auditMode = false;
+    let auditStep = 1; // 1..3
+    let auditState = {
+      reqType: "TRANSFER",      // 'TRANSFER' | 'CANCEL'
+      approver: "S001",         // 'S001' (劉總) | 'S000' (總管窗口)
+      decision: "TRANSFER",     // 'CANCEL' | 'TRANSFER' | 'FORCE_TRANSFER' | 'REJECT'
+      blockedPreview: false,    // 測試接手業務 30/30 滿載攔截
+      origWaterDropTo29: true   // true: 30->29 觸發純隨機補位 | false: 破頂 31->30 不補公海
+    };
+
+    function maskPhoneStr(phone) {
+      const d = String(phone || "0912-345-678").replace(/[^0-9]/g, "");
+      if (d.length >= 10) return d.slice(0, 4) + "-***-" + d.slice(-3);
+      return "09XX-***-XXX";
+    }
+
     let simState = {};
 
     function resetSimState() {
@@ -2104,6 +2205,389 @@
       }
     }
 
+
+    // =========================================================================
+    // 方案 A：頂部獨立「🚨 撤銷／轉派審批」3 幕專區引擎
+    // 100% 對齊 Dept04_Staff_WaterPool.gs（L777 / L840 / L881 / L921 / L978）與 Dept01E（L1001）實碼
+    // =========================================================================
+    function getAuditBlueprint(act, scKey) {
+      const sc = SCENARIOS[scKey];
+      const maskedPhone = maskPhoneStr(sc.phone);
+      const isTransferReq = auditState.reqType === "TRANSFER";
+      const approverLabel = auditState.approver === "S001" ? "劉總 (S001)" : "總管窗口 (S000)";
+      const approverNameOnly = auditState.approver === "S001" ? "劉總" : "總管窗口";
+      const newStaffName = "林佳穎";
+      const newStaffCode = "S015";
+
+      if (act === 1) {
+        const reqLabel = isTransferReq ? "案件轉派" : "案件撤銷";
+        const reqReason = isTransferReq
+          ? "客戶改約假日面簽，與本人行程衝突，申請轉派同組資深專員接手"
+          : "銀行聯徵分數不足遭拒件，且客戶暫無意願轉辦其他融資方案，申請撤銷釋出水位";
+        return {
+          title: `🚨 第 1 幕｜業務送出【${reqLabel}】申請 ➔ 100% 集中推播白名單（原組主管免洗版）`,
+          smartRoles: ["staff", "mgr", "newStaff", "boss"],
+          actors: ["staff"],
+          bgHint: "",
+          script: `V8.0.3 封閉水庫防弊模式規定：業務在工作台填寫具體原因送出「${reqLabel}」申請後，系統標記 [待主管核准${isTransferReq ? '轉派' : '撤銷'}]，且 LINE 審批通知 100% 集中推播給最高白名單（劉總 S001 ＋ 總管窗口 S000），絕不推播給原單位／部門主管，防範私下喬單與個資外洩！`,
+          redline: "📌 來源實碼：Dept04_Staff_WaterPool.gs（L777 集中推播白名單 ＋ L1662 isCentralizedApprovalEvent 隔離原主管）；未核准前原業務絕不提前釋出水位！",
+          simLabel: isTransferReq ? "🔄 切換模擬「送出案件撤銷申請」" : "🔄 切換模擬「送出案件轉派申請」",
+          onSim: () => {
+            auditState.reqType = isTransferReq ? "CANCEL" : "TRANSFER";
+            auditState.decision = auditState.reqType;
+            renderAll();
+            flashPanels(["staff", "boss"]);
+            showToast(`🚨 已切換模擬【${auditState.reqType === 'TRANSFER' ? '案件轉派' : '案件撤銷'}】申請！白名單 LINE 秒跳審批推播`, "ok");
+          },
+          panels: {
+            staff: {
+              hasLinePush: false,
+              todo: `操作發動端（${sc.staffName} ${sc.staffCode}）：必填具體原因送出申請，核准前案件仍鎖在個人水位中！`,
+              lineHtml: renderLinePhone("quiet", "⚡ 操作端（送出申請）",
+                lineQuietMsg(`💼 <strong>原申請業務操作：</strong>於 staff.html 點選申請【${reqLabel}】，系統強制要求填寫具體原因（空白會攔截），送出後狀態掛上 <code>[待主管核准${isTransferReq ? '轉派' : '撤銷'}]</code>，不洗版自己 LINE。`) +
+                `<div class="mock-actions" style="margin-top:6px;">
+                  <button class="mock-btn ${!isTransferReq ? 'btn-red' : 'btn-ghost'}" onclick="setAuditReqType('CANCEL')">🚫 模擬申請撤銷</button>
+                  <button class="mock-btn ${isTransferReq ? 'btn-blue' : 'btn-ghost'}" onclick="setAuditReqType('TRANSFER')">🔄 模擬申請轉派</button>
+                </div>`, "11:05"),
+              backendHtml: `
+                <div class="mock-topbar"><span>💼 staff.html ➔ 撤銷／轉派申請</span><span class="status-pill pill-amber">待白名單審批</span></div>
+                <div class="kv-grid">
+                  <div class="kv-item"><div class="kv-k">申請類型</div><div class="kv-v">${reqLabel}</div></div>
+                  <div class="kv-item"><div class="kv-k">目前水位</div><div class="kv-v">30 / 30（尚未釋出）</div></div>
+                  <div class="kv-item full"><div class="kv-k">必填具體原因</div><div class="kv-v">${reqReason}</div></div>
+                  ${isTransferReq ? `<div class="kv-item full"><div class="kv-k">建議接手業務</div><div class="kv-v">${newStaffName} (${newStaffCode})</div></div>` : ""}
+                </div>
+              `
+            },
+            mgr: {
+              hasLinePush: false,
+              todo: "V8.0.3 封閉防弊隔離！撤銷／轉派申請不推播給原單位／部門主管，徹底防止私下私授或飛單。",
+              lineHtml: renderLinePhone("quiet", "🔒 封閉防弊隔離（免推播）",
+                lineQuietMsg("🛡️ <strong>實碼防弊鐵律（Dept04 L1662）：</strong><br>封閉水庫模式下，<code>CANCEL_REQUEST</code> 與 <code>TRANSFER_REQUEST</code> <strong>100% 集中推播給白名單審批人（劉總 S001 ＋ 窗口 S000）</strong>，系統主動略過原單位／部門主管，確保撤銷遮罩與名單流向全程由總部集中管控！"), "11:05"),
+              backendHtml: `<div class="alert-box alert-info">🔒 非白名單主管若嘗試點審批，系統會硬性攔截：「僅授權管理白名單可執行核准作業」。</div>`
+            },
+            newStaff: {
+              hasLinePush: false,
+              todo: isTransferReq ? "白名單尚未核准前，建議接手業務不會提前收到通知、也看不到客戶電話！" : "本案為撤銷申請，不涉及跨員轉派接手。",
+              lineHtml: renderLinePhone("quiet", "🔒 核准前零個資曝光",
+                lineQuietMsg(isTransferReq
+                  ? `🔒 <strong>防提前撞單保護：</strong>雖然原業務建議由 ${newStaffName} (${newStaffCode}) 接手，但在劉總／窗口正式按下「核准轉派」前，新業務手機 LINE <strong>零通知、後台零可見</strong>，避免兩位業務同時打給客戶！`
+                  : "🔕 本次申請類型為「案件撤銷」，審批通過後將直接遮罩封存並釋出水位，無轉派對象。"), "11:05"),
+              backendHtml: `<div class="alert-box alert-info">${isTransferReq ? `建議接手人：${newStaffName} (${newStaffCode})，靜待總部核准。` : '案件撤銷模式，無需指定接手人。'}</div>`
+            },
+            boss: {
+              hasLinePush: true,
+              todo: "最高授權白名單（劉總 S001 ＋ 窗口 S000）手機 LINE 秒跳「🚨 待主管核准通知」！",
+              lineHtml: renderLinePhone("alert", "🔔 白名單集中審批推播",
+                lineTextMsg(
+`🚨【${reqLabel}・待主管核准通知】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 申請業務：${sc.staffName} (${sc.staffCode})
+📝 申請原因：${reqReason}${isTransferReq ? '\n🔄 建議接手：' + newStaffCode : ''}
+━━━━━━━━━━━━━━
+👉 請進入行動工作台「公海／主管審批」進行一鍵核准（核准後自動遮罩電話並釋出水位）。`, "11:05"), "11:05"),
+              backendHtml: `
+                <div class="mock-topbar"><span>👑 白名單待審清單</span><span class="status-pill pill-red">待審 +1</span></div>
+                <div class="alert-box alert-warn">請按「下一步」進入第 2 幕，現場演示四種白名單裁決結果！</div>
+              `
+            }
+          }
+        };
+      }
+
+      if (act === 2) {
+        const dec = auditState.decision;
+        const blk = !!auditState.blockedPreview;
+        const decNameMap = {
+          CANCEL: "✅ 核准撤銷（防飛單遮罩）",
+          TRANSFER: "🔄 核准轉派（移交 S015）",
+          FORCE_TRANSFER: "🔥 劉總強制破頂轉派（30➔31）",
+          REJECT: "↩️ 駁回申請（維持原案追蹤）"
+        };
+        return {
+          title: `🚨 第 2 幕｜白名單裁決控制台（目前選擇：${decNameMap[dec]}）`,
+          smartRoles: ["staff", "mgr", "newStaff", "boss"],
+          actors: ["boss"],
+          bgHint: "",
+          script: "第 2 幕讓現場直接操作劉總（S001）或總管窗口（S000）的四種實戰裁決：除了『核准撤銷』、『核准轉派』與『駁回申請』，還能現場按下『🚫 測接手業務 30/30 滿載攔截』，演示系統如何擋下超額轉派、以及劉總勾選『🔥 劉總強制破頂特派』一鍵破頂放行的真實體驗！",
+          redline: "📌 來源實碼：Dept04_apiApproveCancelOrTransfer（L818 白名單權限攔截 ＋ L921 接手滿載 30/30 防呆攔截 ＋ L925 劉總強制破頂轉派）！",
+          simLabel: "▶ 帶著目前裁決 ➔ 進入第 3 幕看 LINE 結果",
+          onSim: () => {
+            auditStep = 3;
+            renderAll();
+            flashPanels(["staff", "newStaff", "boss"]);
+            showToast(`⚡ 已執行【${decNameMap[auditState.decision]}】！請看第 3 幕各層級 LINE 推播與防弊效應`, "ok");
+          },
+          panels: {
+            staff: {
+              hasLinePush: false,
+              todo: `案件鎖定等待白名單裁決中（目前預覽決策：${decNameMap[dec]}）。`,
+              lineHtml: renderLinePhone("quiet", "⏳ 等待白名單裁決",
+                lineQuietMsg(`💼 原申請業務 ${sc.staffName} (${sc.staffCode}) 等待 ${approverLabel} 審批中。<br><br>👉 <strong>接下來第 3 幕將會發生的事：</strong><br>` + (
+                  dec === "REJECT"
+                    ? "• 申請遭駁回，案件留在水庫繼續跟進，不遮罩也不補位。"
+                    : "• 案件 <strong>0.1 秒內從手機水庫消失</strong>，原端自動啟動 <code>09XX-***-XXX</code> 防飛單遮罩並釋出 1 員水位！"
+                )), "11:08"),
+              backendHtml: `<div class="alert-box alert-info">案件狀態：${isTransferReq ? '[待主管核准轉派]' : '[待主管核准撤銷]'}</div>`
+            },
+            mgr: {
+              hasLinePush: false,
+              todo: "一般單位主管若誤點審批按鈕，系統立即執行硬權限攔截，確保總部集中管控！",
+              lineHtml: renderLinePhone("quiet", "🔒 非白名單硬攔截",
+                `<div class="alert-box alert-danger" style="margin-bottom:6px;">🔒 權限攔截：撤銷／轉派審批已集中由最高授權白名單（劉總／總管窗口）統一執行！</div>` +
+                lineQuietMsg("🛡️ 封閉水庫設計確保所有撤銷理由與客戶轉派軌跡 100% 留痕於表 2，杜絕私相授受。"), "11:08"),
+              backendHtml: `<div class="alert-box alert-danger">非白名單（S001 / S000）無撤銷／轉派核准權限。</div>`
+            },
+            newStaff: {
+              hasLinePush: false,
+              todo: dec === "TRANSFER" || dec === "FORCE_TRANSFER"
+                ? `目標接手業務 ${newStaffName} (${newStaffCode})｜目前水位：${(blk || dec === 'FORCE_TRANSFER') ? '30 / 30（已滿載鎖定）' : '28 / 30（尚有空位）'}`
+                : "目前裁決為撤銷或駁回，不觸發接手業務派單。",
+              lineHtml: renderLinePhone(blk ? "alert" : "quiet", blk ? "🚫 水位 30/30 滿載攔截" : (dec === "FORCE_TRANSFER" ? "🔥 將破頂接手 31/30" : "⏳ 核准後秒推通知"),
+                (blk
+                  ? `<div class="alert-box alert-danger" style="margin-bottom:6px;">🚫 轉派失敗：接手業務【${newStaffName}】水位已滿（30/30 員），請改派其他尚有空位之同仁（或勾選「🔥 劉總強制破頂特派」放行）！</div>`
+                  : "") +
+                renderWaterMeter((blk || dec === "FORCE_TRANSFER") ? 30 : 28, 30, (blk || dec === "FORCE_TRANSFER") ? "已滿載" : "可正常接手") +
+                `<div style="margin-top:6px;">` + lineQuietMsg(
+                  dec === "TRANSFER" ? "✅ 尚有空位（28/30），白名單按下核准後將 0.1 秒推播接手新單通知！" :
+                  dec === "FORCE_TRANSFER" ? "🔥 已勾選【劉總強制破頂轉派】，突破 30 上限移交（30➔31）！" :
+                  "🔕 目前裁決無需通知接手新業務。"
+                ) + `</div>`, "11:08"),
+              backendHtml: `${renderWaterMeter((blk || dec === "FORCE_TRANSFER") ? 30 : 28, 30, (blk || dec === "FORCE_TRANSFER") ? "滿載鎖定" : "可接手")}`
+            },
+            boss: {
+              hasLinePush: true,
+              todo: `目前審批人：${approverLabel}｜請點下方按鈕切換裁決，體驗滿載攔截與破頂特派！`,
+              lineHtml: renderLinePhone("live", `👑 審批控制台（${approverNameOnly}）`,
+                lineQuietMsg("🎯 <strong>現場互動控制台（點選裁決後按「下一步」看第 3 幕結果）：</strong>") +
+                `<div class="mock-actions" style="margin-top:6px;">
+                  <button class="mock-btn ${dec === 'CANCEL' && !blk ? 'btn-red' : 'btn-ghost'}" onclick="setAuditDecision('CANCEL', false)">✅ 核准撤銷</button>
+                  <button class="mock-btn ${dec === 'TRANSFER' && !blk ? 'btn-blue' : 'btn-ghost'}" onclick="setAuditDecision('TRANSFER', false)">🔄 核准轉派</button>
+                </div>
+                <div class="mock-actions" style="margin-top:4px;">
+                  <button class="mock-btn ${blk ? 'btn-amber' : 'btn-ghost'}" onclick="setAuditDecision('TRANSFER', true)">🚫 測 30/30 滿載攔截</button>
+                  <button class="mock-btn ${dec === 'FORCE_TRANSFER' && !blk ? 'btn-gold' : 'btn-ghost'}" onclick="setAuditDecision('FORCE_TRANSFER', false)">🔥 劉總破頂轉派</button>
+                </div>
+                <div class="mock-actions" style="margin-top:4px;">
+                  <button class="mock-btn ${dec === 'REJECT' && !blk ? 'btn-purple' : 'btn-ghost'}" onclick="setAuditDecision('REJECT', false)">↩️ 駁回申請</button>
+                  <button class="mock-btn btn-ghost" onclick="toggleAuditApprover()">🔁 換審批人：${auditState.approver === 'S001' ? '切窗口 S000' : '切劉總 S001'}</button>
+                </div>`, "11:08"),
+              backendHtml: `
+                <div class="mock-topbar"><span>👑 boss.html / staff.html 審批彈窗</span><span class="status-pill pill-dark">${approverLabel}</span></div>
+                <div class="alert-box alert-ok">目前裁決設定：${decNameMap[dec]}${blk ? '（已觸發 30/30 滿載防呆演示）' : ''}</div>
+              `
+            }
+          }
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // ACT 3: 結案效應（遮罩＋隱藏＋接手推播＋總裁防弊通報＋純隨機補位）
+      // -----------------------------------------------------------------------
+      const dec = auditState.decision;
+      const drop29 = !!auditState.origWaterDropTo29;
+      const isWindowApprover = auditState.approver === "S000";
+
+      if (dec === "CANCEL") {
+        return {
+          title: `🚨 第 3 幕｜【核准撤銷】完成 ➔ 0.1 秒防飛單遮罩 (${maskedPhone}) ＋ 水位自動補位驗證`,
+          smartRoles: ["staff", "mgr", "newStaff", "boss"],
+          actors: ["boss", "staff"],
+          bgHint: "",
+          script: `核准撤銷瞬間四重自動化同步完成：① 原業務手機 <0.5 秒隱藏該案，電話強制遮罩為 ${maskedPhone} 徹底防飛單；② ${drop29 ? '原業務水位 30➔29（<30），系統秒跳『🎲【自動純隨機補齊 30 水位・新單派發通知】』自動補 1 位回 30！' : '若原業務原本為破頂 31➔30（>=30），依 B9 規則絕不補公海！'}③ ${isWindowApprover ? '因本次由總管窗口 (S000) 核准，劉總手機 LINE 立刻秒跳『🛡️【主管核准撤銷・總裁防弊通報】』雙重稽核！' : '劉總親自核准並永久寫入表 2 防弊軌跡！'}`,
+          redline: "📌 來源實碼：Dept04（L849 是否撤銷遮罩=TRUE ＋ L881 窗口核准通報劉總）＋ Dept01E（L1001 自動純隨機補齊 30 水位推播）！",
+          simLabel: drop29 ? "🌊 切換演示「破頂 31➔30（絕不補公海）」" : "🌊 切換演示「30➔29（秒跳自動補位通知）」",
+          onSim: () => {
+            auditState.origWaterDropTo29 = !auditState.origWaterDropTo29;
+            renderAll();
+            flashPanels(["staff"]);
+            showToast(auditState.origWaterDropTo29
+              ? "🎲 原業務水位 30➔29 (<30)！系統立刻秒跳【自動純隨機補齊 30 水位】新單推播！"
+              : "🛡️ 原業務原本破頂 31➔30 (>=30)！依 B9 規則絕不補公海！", "ok");
+          },
+          panels: {
+            staff: {
+              hasLinePush: drop29,
+              todo: `原業務 (${sc.staffCode}) 0.1 秒隱藏＋電話變 ${maskedPhone}！${drop29 ? '水位降至 29 秒收純隨機補位新單！' : '破頂退回 30 絕不補公海！'}`,
+              lineHtml: renderLinePhone(drop29 ? "live" : "quiet", drop29 ? "🎲 降至29秒補公海" : "🛡️ 退回30不補公海",
+                `<div class="case-vanish-box" style="margin-bottom:6px;">💨 <strong>0.1 秒出水庫隱藏＋防飛單遮罩：</strong><br>${sc.clientName} 電話已鎖死為 <span class="masked-phone">${maskedPhone}</span>，原業務無法再聯繫私接！</div>` +
+                (drop29
+                  ? lineTextMsg(
+`🎲【自動純隨機補齊 30 水位・新單派發通知】
+━━━━━━━━━━━━━━
+🎯 系統已隨機自動補派 1 筆新名單至您的水位（目前：30 / 30 員）：
+• TL-20261213-112 吳先生（公海純隨機補位）
+━━━━━━━━━━━━━━
+⚡ 請開啟行動工作台於規定時限內聯繫客戶！`, "11:10")
+                  : lineQuietMsg("🌊 <strong>B9 雙軌滿水位規則驗證：</strong>本次撤銷使水位從破頂 <strong>31 ➔ 30（>= 30 基礎上限）</strong>，因此系統<strong>絕不補公海</strong>、不發補位推播；待下次結案降至 29 時才自動純隨機補 1 位！")) +
+                `<div class="mock-actions" style="margin-top:6px;">
+                  <button class="mock-btn btn-blue" onclick="triggerPrimarySim()">${drop29 ? '🌊 改測破頂 31➔30 不補位' : '🎲 改測 30➔29 秒補新單'}</button>
+                </div>`, "11:10"),
+              backendHtml: `
+                ${renderWaterMeter(30, 30, drop29 ? "29➔自動補回30" : "31➔退回30不補")}
+                <div class="alert-box alert-danger">🔒 電話遮罩：<span class="masked-phone">${maskedPhone}</span>（已移出活躍熱庫）</div>
+              `
+            },
+            mgr: {
+              hasLinePush: false,
+              todo: "封閉水庫模式下，撤銷補位結果不洗版原單位主管，避免名單外流。",
+              lineHtml: renderLinePhone("quiet", "🔕 封閉防弊免洗版",
+                lineQuietMsg("🛡️ 實碼 Dept01E L1011：封閉模式下，自動補水位紀錄不推播給原單位主管，徹底保護公海與客戶個資不外流。"), "11:10"),
+              backendHtml: `<div class="alert-box alert-info">封閉模式保護：原主管不可見撤銷客戶門號。</div>`
+            },
+            newStaff: {
+              hasLinePush: false,
+              todo: "本次裁決為「核准撤銷」，無轉派接手人。",
+              lineHtml: renderLinePhone("quiet", "🔕 無接手人（撤銷封存）",
+                lineQuietMsg("📁 本案已核准撤銷並寫入表 2 防弊封存，無跨員接手通知。<br><br>👉 想看「新業務秒收接單 LINE 推播」？請點右上角或返回第 2 幕切到【🔄 核准轉派】！"), "11:10"),
+              backendHtml: `<div class="alert-box alert-info">案件已撤銷封存，無轉派對象。</div>`
+            },
+            boss: {
+              hasLinePush: isWindowApprover,
+              todo: isWindowApprover ? "由窗口 (S000) 核准撤銷時，劉總手機 LINE 秒跳「🛡️ 總裁防弊通報」雙重保險！" : "劉總親自核准撤銷，自動封存表 2 稽核軌跡（可切窗口 S000 看防弊通報）。",
+              lineHtml: renderLinePhone(isWindowApprover ? "alert" : "quiet", isWindowApprover ? "🛡️ 總裁防弊通報" : "✅ 劉總親核留痕表 2",
+                (isWindowApprover
+                  ? lineTextMsg(
+`🛡️【主管核准撤銷・總裁防弊通報】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+👨‍💼 原經辦人：${sc.staffCode}
+✅ 核准主管：總管窗口 (S000)
+📝 主管批示：確認銀行拒件，核准撤銷並遮罩歸檔
+🔒 系統已自動啟動 09XX-***-XXX 防飛單遮罩並釋出水位。`, "11:10")
+                  : lineQuietMsg("👑 本次由劉總 (S001) 親自核准撤銷，不重複推播給自己！點擊下方按鈕可立即切換演示「若由總管窗口 (S000) 核准撤銷，劉總手機會秒跳什麼防弊通報」：")) +
+                `<div class="mock-actions" style="margin-top:6px;">
+                  <button class="mock-btn btn-gold" onclick="toggleAuditApprover()">🔁 ${isWindowApprover ? '切回劉總 (S001) 親核' : '模擬窗口 (S000) 核准 ➔ 看總裁通報'}</button>
+                </div>`, "11:10"),
+              backendHtml: `<div class="alert-box alert-ok">✅ 表 2 已寫入「主管核准撤銷防弊遮罩」，永久不可竄改。</div>`
+            }
+          }
+        };
+      }
+
+      if (dec === "TRANSFER" || dec === "FORCE_TRANSFER") {
+        const isForce = dec === "FORCE_TRANSFER";
+        return {
+          title: `🚨 第 3 幕｜【${isForce ? '劉總強制破頂轉派' : '主管核准轉派'}】完成 ➔ 原業務 0.1 秒遮罩隱藏 ＋ 接手新業務秒收 LINE 通知！`,
+          smartRoles: ["staff", "mgr", "newStaff", "boss"],
+          actors: ["newStaff", "staff"],
+          bgHint: "",
+          script: `核准轉派瞬間達成「零空窗、零撞單」神級交接：① 原業務 (${sc.staffCode}) 手機 0.1 秒隱藏並原端遮罩，釋出水位${drop29 ? '後因 30➔29 秒收純隨機補位新單' : '（破頂 31➔30 不補公海）'}；② 接手新業務 (${newStaffCode}) 手機 LINE 同秒跳出『🔄【主管核准轉派・接手新單通知】』，完整載明客戶姓名、電話與申辦類別，立刻無縫跟進！`,
+          redline: `📌 來源實碼：Dept04（L947 表 2 寫入「主管核准轉派防弊隔離」＋ L978 推播新接手業務）${isForce ? '＋ L925 劉總強制破頂轉派（30➔31）！' : '！'}`,
+          simLabel: drop29 ? "🌊 切換原業務水位：破頂 31➔30 不補公海" : "🌊 切換原業務水位：30➔29 秒補新單",
+          onSim: () => {
+            auditState.origWaterDropTo29 = !auditState.origWaterDropTo29;
+            renderAll();
+            flashPanels(["staff", "newStaff"]);
+            showToast(auditState.origWaterDropTo29
+              ? "🎲 原業務釋出水位 30➔29 秒補新單，新業務同時秒收轉派接手通知！"
+              : "🛡️ 原業務原本破頂 31➔30 不補公海，新業務同時秒收轉派接手通知！", "ok");
+          },
+          panels: {
+            staff: {
+              hasLinePush: drop29,
+              todo: `原業務 (${sc.staffCode}) 0.1 秒移除案件並遮罩電話！${drop29 ? '降至 29 秒補公海新單！' : '破頂退回 30 不補公海！'}`,
+              lineHtml: renderLinePhone(drop29 ? "live" : "quiet", drop29 ? "🎲 釋出補位新單" : "💨 0.1秒移出遮罩",
+                `<div class="case-vanish-box" style="margin-bottom:6px;">💨 <strong>已移交給 ${newStaffName} (${newStaffCode})：</strong><br>原業務端 0.1 秒隱藏且遮罩電話 <span class="masked-phone">${maskedPhone}</span>，徹底防撞單！</div>` +
+                (drop29
+                  ? lineTextMsg(
+`🎲【自動純隨機補齊 30 水位・新單派發通知】
+━━━━━━━━━━━━━━
+🎯 系統已隨機自動補派 1 筆新名單至您的水位（目前：30 / 30 員）：
+• TL-20261213-115 蔡小姐（公海純隨機補位）
+━━━━━━━━━━━━━━
+⚡ 請開啟行動工作台於規定時限內聯繫客戶！`, "11:10")
+                  : lineQuietMsg("🌊 原業務水位由破頂 <strong>31 ➔ 30（>= 30）</strong>，依規則不補公海。")), "11:10"),
+              backendHtml: `${renderWaterMeter(30, 30, drop29 ? "29➔補回30" : "31➔退回30不補")}`
+            },
+            mgr: {
+              hasLinePush: false,
+              todo: "封閉防弊模式下免洗版原組主管，所有轉派軌跡完整留存表 2。",
+              lineHtml: renderLinePhone("quiet", "🔕 封閉模式免洗版",
+                lineQuietMsg("🛡️ 轉派隔離由總部白名單執行，客戶電話僅對新接手業務開放，不外流給無關人員。"), "11:10"),
+              backendHtml: `<div class="alert-box alert-info">表 2 紀錄：經辦人員由 ${sc.staffCode} 移交給 ${newStaffCode}。</div>`
+            },
+            newStaff: {
+              hasLinePush: true,
+              todo: `接手新業務 (${newStaffName} ${newStaffCode}) 手機 LINE 秒跳接手新單推播${isForce ? '（👑 劉總強制破頂轉派 31/30）' : '（水位 28➔29/30）'}！`,
+              lineHtml: renderLinePhone("live", isForce ? "👑 破頂轉派接手" : "🔔 接手新單秒跳推播",
+                lineTextMsg(
+`🔄【主管核准轉派・接手新單通知】
+━━━━━━━━━━━━━━
+📋 案件編號：${sc.caseId}
+👤 客戶姓名：${sc.clientName}
+📱 聯絡電話：${sc.phone}
+💼 申辦類別：${sc.product}
+━━━━━━━━━━━━━━
+✅ 主管 ${approverNameOnly} 已將此案轉派給您接手${isForce ? '（👑 劉總強制破頂轉派：目前水位 31/30）' : ''}，請立即至工作台聯繫跟進！`, "11:10"), "11:10"),
+              backendHtml: `
+                ${renderWaterMeter(isForce ? 31 : 29, 30, isForce ? "👑 破頂轉派 +1" : "正常接手")}
+                <div class="alert-box alert-ok">⚡ 0.1 秒即時同步出現在 ${newStaffName} 的工作台熱庫中，並承接完整 case_logs 軌跡！</div>
+              `
+            },
+            boss: {
+              hasLinePush: false,
+              todo: "白名單核准完成！表 1、表 2、表 3 與 Firebase 熱庫全自動同步完畢。",
+              lineHtml: renderLinePhone("quiet", "✅ 轉派防弊隔離完成",
+                lineQuietMsg(`👑 <strong>${approverLabel} 核准轉派完成：</strong><br>• 原業務 ${sc.staffCode} ➔ 0.1 秒隱藏並遮罩<br>• 新業務 ${newStaffCode} ➔ 秒收 LINE 接手通知<br>• 表 2 封存：<code>主管核准轉派防弊隔離</code>${isForce ? '<br>• 標記：<code>👑 劉總強制破頂轉派</code>' : ''}`) +
+                `<div class="mock-actions" style="margin-top:6px;">
+                  <button class="mock-btn btn-gold" onclick="setAuditDecision('${isForce ? 'TRANSFER' : 'FORCE_TRANSFER'}', false)">🔁 ${isForce ? '改看一般轉派 (29/30)' : '改看強制破頂轉派 (31/30)'}</button>
+                </div>`, "11:10"),
+              backendHtml: `<div class="alert-box alert-ok">✅ 已寫入表 2 移交紀錄：${sc.staffCode} ➔ ${newStaffCode}。</div>`
+            }
+          }
+        };
+      }
+
+      // REJECT
+      return {
+        title: "🚨 第 3 幕｜【駁回申請】完成 ➔ 案件留守原水位、不遮罩、批示寫入摘要持續跟進",
+        smartRoles: ["staff", "mgr", "newStaff", "boss"],
+        actors: ["boss"],
+        bgHint: "",
+        script: "若白名單檢視原因後認為案件仍有機會成交（例如尚可改推二胎或融資專案），按下『↩️ 駁回申請』：原業務案件維持在原水庫中、不遮罩電話、也不釋放水位，同時把總裁的駁回批示寫入最後回報摘要，引導業務換個方案繼續跟進！",
+        redline: "📌 來源實碼：Dept04_apiApproveCancelOrTransfer（L840 駁回撤銷／轉派申請，寫入主管批示並維持原業務持續追蹤）！",
+        simLabel: "🔄 切回第 2 幕改演練「核准撤銷／轉派」",
+        onSim: () => {
+          auditStep = 2;
+          renderAll();
+          flashPanels(["boss"]);
+          showToast("已回到第 2 幕審批控制台，可切換其他裁決演練！", "info");
+        },
+        panels: {
+          staff: {
+            hasLinePush: false,
+            todo: "申請遭駁回：案件維持在原水庫、電話不遮罩、水位不釋放，依總裁批示持續跟進！",
+            lineHtml: renderLinePhone("quiet", "↩️ 駁回維持原案追蹤",
+              lineQuietMsg(`💼 <strong>工作台最後回報摘要已更新：</strong><br>「主管 ${approverNameOnly} 駁回撤銷/轉派申請，請持續追蹤（批示：客戶有汽車可改評估汽車融資方案，請再聯繫報價！）」<br><br>✅ 案件維持在您的 30 水位內，不遮罩也不補公海。`), "11:10"),
+            backendHtml: `<div class="alert-box alert-warn">↩️ 已駁回申請，案件維持「持續追蹤」，原電話完整保留。</div>`
+          },
+          mgr: {
+            hasLinePush: false,
+            todo: "無需額外通知，維持原組織歸屬追蹤。",
+            lineHtml: renderLinePhone("quiet", "🔕 免洗版靜音", lineQuietMsg("🛡️ 案件未異動歸屬，不打擾原組主管 LINE。"), "11:10"),
+            backendHtml: `<div class="alert-box alert-info">案件維持由 ${sc.staffName} (${sc.staffCode}) 持續跟進。</div>`
+          },
+          newStaff: {
+            hasLinePush: false,
+            todo: "申請遭駁回，不觸發跨員移交，建議接手業務零通知。",
+            lineHtml: renderLinePhone("quiet", "🔕 無異動免通知", lineQuietMsg("🔒 轉派申請未獲核准，新業務零干擾、零個資曝光。"), "11:10"),
+            backendHtml: `<div class="alert-box alert-info">未發生轉派移交。</div>`
+          },
+          boss: {
+            hasLinePush: false,
+            todo: "白名單駁回完成！留存表 2 駁回軌跡，防止業務輕易挑單或隨意棄單。",
+            lineHtml: renderLinePhone("quiet", "✅ 駁回留痕（防挑單）",
+              lineQuietMsg("👑 <strong>防挑單機制生效：</strong>透過總部集中把關撤銷與轉派，能有效防止業務挑好做的單、把好客戶隨便撤銷洗公海！"), "11:10"),
+            backendHtml: `<div class="alert-box alert-ok">✅ 已駁回申請，案件維持原業務持續跟進。</div>`
+          }
+        }
+      };
+    }
+
     // =========================================================================
     // INTERACTIVE HANDLERS
     // =========================================================================
@@ -2145,12 +2629,77 @@
         : "🎉 已切回演示【劉總終審核准並結案通知】LINE 推播！", "ok");
     }
 
+
+    function toggleAuditMode() {
+      auditMode = !auditMode;
+      const btn = document.getElementById("btnAuditMode");
+      btn.classList.toggle("is-in-audit", auditMode);
+      btn.textContent = auditMode ? "◀ 返回 10 節點主線" : "🚨 撤銷／轉派審批";
+      if (auditMode) {
+        auditStep = 1;
+        auditState.blockedPreview = false;
+        showToast("🚨 已進入【撤銷／轉派防弊審批】3 幕專區（按 C 鍵或右上按鈕隨時返回 10 節點）", "ok");
+      } else {
+        showToast("◀ 已返回 10 節點完整接單主線！", "info");
+      }
+      renderAll();
+    }
+
+    function goToAuditStep(act) {
+      auditStep = Math.max(1, Math.min(3, act));
+      auditState.blockedPreview = false;
+      renderAll();
+    }
+
+    function setAuditReqType(t) {
+      auditState.reqType = t;
+      auditState.decision = t;
+      auditState.blockedPreview = false;
+      renderAll();
+      flashPanels(["staff", "boss"]);
+      showToast(t === "TRANSFER"
+        ? "🔄 已切換為【案件轉派申請】！白名單 LINE 推播即時更新"
+        : "🚫 已切換為【案件撤銷申請】！白名單 LINE 推播即時更新", "ok");
+    }
+
+    function setAuditDecision(dec, showBlocked) {
+      auditState.decision = dec;
+      auditState.blockedPreview = !!showBlocked;
+      if (dec === "CANCEL") auditState.reqType = "CANCEL";
+      if (dec === "TRANSFER" || dec === "FORCE_TRANSFER") auditState.reqType = "TRANSFER";
+      renderAll();
+      flashPanels(["boss", "newStaff"]);
+      if (showBlocked) {
+        showToast("🚫 已觸發 30/30 滿載防呆攔截！可改點「🔥 劉總破頂轉派」演示破頂放行", "danger");
+      } else {
+        const lbl = { CANCEL: "✅ 核准撤銷", TRANSFER: "🔄 核准轉派", FORCE_TRANSFER: "🔥 劉總強制破頂轉派", REJECT: "↩️ 駁回申請" }[dec];
+        showToast(`已選擇裁決【${lbl}】！請點「下一步」或右下按鈕看第 3 幕 LINE 結果`, "ok");
+      }
+    }
+
+    function toggleAuditApprover() {
+      auditState.approver = auditState.approver === "S001" ? "S000" : "S001";
+      renderAll();
+      flashPanels(["boss"]);
+      showToast(auditState.approver === "S000"
+        ? "🛡️ 審批人已切換為【總管窗口 S000】！核准撤銷時劉總手機將秒跳防弊通報"
+        : "👑 審批人已切換為【劉總 S001】！", "ok");
+    }
+
     function triggerPrimarySim() {
-      const bp = getStepBlueprint(currentStep, currentScenario);
+      const bp = auditMode
+        ? getAuditBlueprint(auditStep, currentScenario)
+        : getStepBlueprint(currentStep, currentScenario);
       if (bp && bp.onSim) bp.onSim();
     }
 
     function resetStepSim() {
+      if (auditMode) {
+        auditState = { reqType: "TRANSFER", approver: "S001", decision: "TRANSFER", blockedPreview: false, origWaterDropTo29: true };
+        renderAll();
+        showToast("↺ 已重置撤銷／轉派審批模擬狀態", "info");
+        return;
+      }
       resetSimState();
       renderAll();
       showToast("↺ 已重置本步驟演示狀態", "info");
@@ -2186,8 +2735,14 @@
       resetSimState();
       renderAll();
     }
-    function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
-    function nextStep() { if (currentStep < 10) goToStep(currentStep + 1); }
+    function prevStep() {
+      if (auditMode) { if (auditStep > 1) goToAuditStep(auditStep - 1); return; }
+      if (currentStep > 1) goToStep(currentStep - 1);
+    }
+    function nextStep() {
+      if (auditMode) { if (auditStep < 3) goToAuditStep(auditStep + 1); return; }
+      if (currentStep < 10) goToStep(currentStep + 1);
+    }
 
     function toggleLayoutMode() {
       forceAllColumns = !forceAllColumns;
@@ -2214,24 +2769,42 @@
     // =========================================================================
     function renderAll() {
       const sc = SCENARIOS[currentScenario];
-      const bp = getStepBlueprint(currentStep, currentScenario);
+      const bp = auditMode
+        ? getAuditBlueprint(auditStep, currentScenario)
+        : getStepBlueprint(currentStep, currentScenario);
 
-      // 1. Stepper
-      document.getElementById("stepperList").innerHTML = NODES.map(n => {
-        let cls = "step-pill" + (n.id < currentStep ? " passed" : (n.id === currentStep ? " active" : ""));
-        return `<button class="${cls}" onclick="goToStep(${n.id})"><span class="s-num">${n.id < currentStep ? '✓' : n.id}</span><span>${n.name}</span></button>`;
-      }).join("");
-      document.getElementById("btnPrev").disabled = currentStep <= 1;
-      document.getElementById("btnNext").disabled = currentStep >= 10;
+      // 1. Stepper (10-Node vs 3-Act Audit Mode)
+      const stepperWrap = document.querySelector(".stepper-wrap");
+      stepperWrap.classList.toggle("audit-bar", auditMode);
+      if (auditMode) {
+        document.getElementById("stepperList").innerHTML = AUDIT_ACTS.map(a => {
+          let cls = "step-pill audit-pill" + (a.id < auditStep ? " passed" : (a.id === auditStep ? " active" : ""));
+          return `<button class="${cls}" onclick="goToAuditStep(${a.id})"><span class="s-num">${a.id < auditStep ? '✓' : a.id}</span><span>第 ${a.id} 幕：${a.name}（${a.short}）</span></button>`;
+        }).join("");
+        document.getElementById("btnPrev").disabled = auditStep <= 1;
+        document.getElementById("btnNext").disabled = auditStep >= 3;
+      } else {
+        document.getElementById("stepperList").innerHTML = NODES.map(n => {
+          let cls = "step-pill" + (n.id < currentStep ? " passed" : (n.id === currentStep ? " active" : ""));
+          return `<button class="${cls}" onclick="goToStep(${n.id})"><span class="s-num">${n.id < currentStep ? '✓' : n.id}</span><span>${n.name}</span></button>`;
+        }).join("");
+        document.getElementById("btnPrev").disabled = currentStep <= 1;
+        document.getElementById("btnNext").disabled = currentStep >= 10;
+      }
 
       // 2. Visible roles
-      const rolesToRender = forceAllColumns
-        ? (currentStep >= 8 ? ["client", "staff", "mgr", "acct", "boss"] : ["client", "staff", "mgr", "boss"])
-        : bp.smartRoles;
+      const rolesToRender = auditMode
+        ? bp.smartRoles
+        : (forceAllColumns
+            ? (currentStep >= 8 ? ["client", "staff", "mgr", "acct", "boss"] : ["client", "staff", "mgr", "boss"])
+            : bp.smartRoles);
 
       // 3. Context ribbon
       const layoutTag = document.getElementById("layoutTag");
-      if (rolesToRender.length === 3) {
+      if (auditMode) {
+        layoutTag.textContent = "🚨 審批專區一分四";
+        layoutTag.className = "layout-tag split4";
+      } else if (rolesToRender.length === 3) {
         layoutTag.textContent = "📐 一分三聚光";
         layoutTag.className = "layout-tag";
       } else if (rolesToRender.length === 4) {
@@ -2246,11 +2819,19 @@
       const viewBadge = currentView === "line" ? "💬 LINE 管家模式" : (currentView === "dual" ? "🔀 LINE＋後台對照" : "🖥️ 系統後台模式");
       const chips = [
         `<span class="meta-chip">${viewBadge}</span>`,
-        `<span class="meta-chip">${sc.badge}</span>`,
         `<span class="meta-chip">${sc.caseId}｜${sc.clientName}</span>`
       ];
-      if (!forceAllColumns && bp.bgHint) {
-        chips.push(`<span class="bg-sync-chip" onclick="toggleLayoutMode()" title="點擊展開全部層級">${bp.bgHint}</span>`);
+      if (auditMode) {
+        chips.push(
+          `<button class="audit-chip-btn ${auditState.reqType === 'CANCEL' ? 'active' : ''}" onclick="setAuditReqType('CANCEL')">🚫 撤銷支線</button>`,
+          `<button class="audit-chip-btn ${auditState.reqType === 'TRANSFER' ? 'active-teal' : ''}" onclick="setAuditReqType('TRANSFER')">🔄 轉派支線</button>`,
+          `<button class="audit-chip-btn" onclick="toggleAuditApprover()">審批人：${auditState.approver === 'S001' ? '👑 劉總 S001' : '🛡️ 窗口 S000'}</button>`
+        );
+      } else {
+        chips.splice(1, 0, `<span class="meta-chip">${sc.badge}</span>`);
+        if (!forceAllColumns && bp.bgHint) {
+          chips.push(`<span class="bg-sync-chip" onclick="toggleLayoutMode()" title="點擊展開全部層級">${bp.bgHint}</span>`);
+        }
       }
       document.getElementById("caseMetaChips").innerHTML = chips.join("");
 
@@ -2328,6 +2909,7 @@
       else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFullscreen(); }
       else if (e.key.toLowerCase() === "s") { e.preventDefault(); setScenario(currentScenario === "A" ? "B" : "A"); }
       else if (e.key.toLowerCase() === "m") { e.preventDefault(); toggleLayoutMode(); }
+      else if (e.key.toLowerCase() === "c") { e.preventDefault(); toggleAuditMode(); }
     });
 
     resetSimState();
