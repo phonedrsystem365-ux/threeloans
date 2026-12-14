@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.1 數位化客戶資料表與業績報件單</title>
+  <title>三貸同堂｜V9.2.2 數位化客戶資料表與業績報件單</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -452,12 +452,10 @@
           <span id="cfNoBadge" class="badge badge-blue">新表單</span>
         </div>
         <input type="hidden" id="cfFormNo">
-        <div class="sub-block-title">一、基本與職收資料（18 項完整欄位）</div>
-        <div class="grid-3">
-          <div class="form-group"><label>填表日期</label><input type="date" id="cfDate"></div>
-          <div class="form-group"><label>開發銀行</label><input type="text" id="cfDevBank" placeholder="例：中信/玉山"></div>
-          <div class="form-group"><label>戶號</label><input type="text" id="cfAccountNo" placeholder="選填"></div>
-        </div>
+        <div class="sub-block-title">一、基本與職收資料</div>
+        <input type="hidden" id="cfDevBank">
+        <input type="hidden" id="cfAccountNo">
+        <div class="form-group"><label>填表日期</label><input type="date" id="cfDate"></div>
         <div class="grid-3">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="cfName" placeholder="真實姓名"></div>
           <div class="form-group"><label>身分證 ID *</label><input type="text" id="cfIdCard" maxlength="10" placeholder="A123456789" style="text-transform:uppercase;"></div>
@@ -473,7 +471,7 @@
           </div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label>LINE ID</label><input type="text" id="cfLineId" placeholder="客戶LINE帳號"></div>
+          <div class="form-group"><label>LINE ID *</label><input type="text" id="cfLineId" placeholder="客戶LINE帳號（必填）"></div>
           <div class="form-group"><label>婚姻狀況</label>
             <select id="cfMarital"><option value="未婚">未婚</option><option value="已婚">已婚</option><option value="離婚">離婚</option><option value="喪偶">喪偶</option></select>
           </div>
@@ -490,7 +488,14 @@
         <div class="form-group"><label>通訊或公司地址</label><input type="text" id="cfCompAddr" placeholder="公司或指定收件地址"></div>
         <div class="grid-2">
           <div class="form-group"><label>行業別與職稱</label><input type="text" id="cfJobTitle" placeholder="例：科技業／工程師"></div>
-          <div class="form-group"><label>現職年資</label><input type="text" id="cfTenure" placeholder="例：2年6個月"></div>
+          <div class="form-group">
+            <label>現職年資（年／月）</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <select id="cfTenureYears" onchange="syncTenureHidden()"></select>
+              <select id="cfTenureMonths" onchange="syncTenureHidden()"></select>
+            </div>
+            <input type="hidden" id="cfTenure">
+          </div>
         </div>
         <div class="grid-2">
           <div class="form-group"><label>月收入－轉帳 (元)</label><input type="number" id="cfIncTransfer" placeholder="如 48000"></div>
@@ -499,12 +504,12 @@
         <div class="grid-2">
           <div class="form-group"><label>年扣繳憑單金額 (元)</label><input type="number" id="cfWithholding" placeholder="如 600000"></div>
           <div class="form-group"><label>勞保有無</label>
-            <select id="cfLabor"><option value="有公司勞保">有公司勞保</option><option value="工會勞保">工會勞保</option><option value="無勞保">無勞保</option></select>
+            <select id="cfLabor"><option value="有公司勞保">有公司勞保</option><option value="工會勞保">工會勞保</option><option value="農保">農保</option><option value="漁保">漁保</option><option value="公保">公保</option><option value="職軍">職軍</option><option value="無勞保">無勞保</option></select>
           </div>
         </div>
         <div class="grid-2">
           <div class="form-group"><label>申辦業務類別</label><select id="cfLoanType"></select></div>
-          <div class="form-group"><label>方便保密聯絡時間</label><input type="text" id="cfContactTime" placeholder="例：下午 2 點後"></div>
+          <div class="form-group"><label>方便聯絡時間</label><input type="text" id="cfContactTime" placeholder="例：下午 2 點後"></div>
         </div>
         <!-- 動態表 1：信用卡明細 (4 筆) -->
         <div class="sub-block-title">二、動態負債表 1：信用卡明細（4 筆銀行額度與月付金）</div>
@@ -559,10 +564,29 @@
         <input type="hidden" id="dfExistingReceiptUrl">
         <div id="dfRejectAlertBox" class="reject-alert hidden"></div>
         <div class="sub-block-title">一、核准、對保與撥款資訊</div>
-        <div class="grid-3">
-          <div class="form-group"><label>所屬單位名稱</label><input type="text" id="dfUnitName" placeholder="業務一處"></div>
-          <div class="form-group"><label>報件週次</label><input type="text" id="dfWeek" placeholder="2026-W48"></div>
+        <div class="grid-2">
+          <div class="form-group"><label>單位名稱</label>
+            <select id="dfUnitName">
+              <option value="業務部">業務部</option>
+              <option value="總部">總部</option>
+            </select>
+          </div>
           <div class="form-group"><label>核准額度 (萬) *</label><input type="number" id="dfApprovedWan" step="0.1" placeholder="如 80" oninput="onApprovedWanChange()"></div>
+        </div>
+        <div class="form-group">
+          <label>報件週期（年／月／第幾週）</label>
+          <div class="grid-3">
+            <select id="dfWeekYear" onchange="syncDealWeekHidden()"></select>
+            <select id="dfWeekMonth" onchange="syncDealWeekHidden()"></select>
+            <select id="dfWeekNum" onchange="syncDealWeekHidden()">
+              <option value="第一週">第一週</option>
+              <option value="第二週">第二週</option>
+              <option value="第三週">第三週</option>
+              <option value="第四週">第四週</option>
+              <option value="第五週">第五週</option>
+            </select>
+          </div>
+          <input type="hidden" id="dfWeek">
         </div>
         <div class="grid-2">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="dfClientName"></div>
@@ -735,7 +759,167 @@
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
     var FORMS_SWR_PREFIX = 'THREELOANS_FORMS_SWR_V803_';
     var FORMS_SWR_TTL_MS = 24 * 60 * 60 * 1000;
-    var DEFAULT_LOAN_CATEGORIES = ['汽機車貸款', '個人信用貸款', '房屋一二胎', '企業週轉金', '債務整合', '其他專案'];
+    var DEFAULT_LOAN_CATEGORIES = ['房屋貸款', '汽車貸款', '信用貸款', '機車貸款', '企業貸款', '債務整合', '民間二胎', '民間信貸', '商品貸款', '手機貸款'];
+    var LEGACY_9_LOAN_KEY = '信貸|房貸|車貸|汽機車貸款|手機貸款|商品貸款|債務整合|債務協商|債務更生';
+    function resolveEffectiveLoanCategories(serverCats) {
+      if (Array.isArray(serverCats) && serverCats.length > 0) {
+        var clean = serverCats.map(function(x) { return String(x || '').trim(); }).filter(Boolean);
+        if (clean.length > 0 && clean.join('|') !== LEGACY_9_LOAN_KEY) return clean;
+      }
+      return DEFAULT_LOAN_CATEGORIES.slice();
+    }
+    function initV922FormSelectors() {
+      var ySel = document.getElementById('cfTenureYears');
+      var mSel = document.getElementById('cfTenureMonths');
+      if (ySel && ySel.options.length === 0) {
+        var yHtml = '<option value="">-- 選擇年 --</option>';
+        for (var y = 0; y <= 30; y++) yHtml += '<option value="' + y + '">' + y + ' 年</option>';
+        yHtml += '<option value="30+">30 年以上</option>';
+        ySel.innerHTML = yHtml;
+      }
+      if (mSel && mSel.options.length === 0) {
+        var mHtml = '<option value="">-- 選擇月 --</option>';
+        for (var m = 0; m <= 11; m++) mHtml += '<option value="' + m + '">' + m + ' 個月</option>';
+        mSel.innerHTML = mHtml;
+      }
+      var wySel = document.getElementById('dfWeekYear');
+      var wmSel = document.getElementById('dfWeekMonth');
+      var curY = new Date().getFullYear();
+      if (wySel && wySel.options.length === 0) {
+        var wyHtml = '';
+        for (var yr = curY - 1; yr <= curY + 2; yr++) wyHtml += '<option value="' + yr + '">' + yr + ' 年</option>';
+        wySel.innerHTML = wyHtml;
+      }
+      if (wmSel && wmSel.options.length === 0) {
+        var wmHtml = '';
+        for (var mo = 1; mo <= 12; mo++) wmHtml += '<option value="' + mo + '">' + mo + ' 月</option>';
+        wmSel.innerHTML = wmHtml;
+      }
+      setDealWeekFromText(getCurrentReportWeekStr());
+    }
+    function syncTenureHidden() {
+      var yVal = (document.getElementById('cfTenureYears') || {}).value || '';
+      var mVal = (document.getElementById('cfTenureMonths') || {}).value || '';
+      var hiddenEl = document.getElementById('cfTenure');
+      if (!hiddenEl) return;
+      if (!yVal && !mVal) { hiddenEl.value = ''; return; }
+      if (yVal === '30+') { hiddenEl.value = '30年以上'; return; }
+      var yNum = Math.max(0, parseInt(yVal || '0', 10) || 0);
+      var mNum = Math.max(0, parseInt(mVal || '0', 10) || 0);
+      if (yNum === 0 && mNum === 0) hiddenEl.value = '未滿1個月';
+      else hiddenEl.value = (yNum > 0 ? (yNum + '年') : '') + (mNum > 0 ? (mNum + '個月') : '');
+    }
+    function setTenureFromText(rawText) {
+      var ySel = document.getElementById('cfTenureYears');
+      var mSel = document.getElementById('cfTenureMonths');
+      var hiddenEl = document.getElementById('cfTenure');
+      var s = String(rawText || '').trim();
+      if (!ySel || !mSel || !hiddenEl) return;
+      if (!s) {
+        ySel.value = ''; mSel.value = ''; hiddenEl.value = '';
+        return;
+      }
+      if (s.indexOf('30年以上') !== -1) {
+        ySel.value = '30+'; mSel.value = '0'; hiddenEl.value = '30年以上';
+        return;
+      }
+      if (s.indexOf('未滿1個月') !== -1) {
+        ySel.value = '0'; mSel.value = '0'; hiddenEl.value = '未滿1個月';
+        return;
+      }
+      var ym = s.match(/(\d+(?:\.\d+)?)\s*年/);
+      var mm = s.match(/(\d+)\s*個?月/);
+      if (ym || mm) {
+        var yFloat = ym ? parseFloat(ym[1]) : 0;
+        var yInt = Math.floor(yFloat);
+        var mInt = mm ? parseInt(mm[1], 10) : Math.round((yFloat - yInt) * 12);
+        if (mInt >= 12) { yInt += Math.floor(mInt / 12); mInt = mInt % 12; }
+        ySel.value = (yInt > 30) ? '30+' : String(Math.max(0, yInt));
+        mSel.value = String(Math.max(0, Math.min(11, mInt)));
+        syncTenureHidden();
+      } else {
+        ySel.value = ''; mSel.value = ''; hiddenEl.value = s;
+      }
+    }
+    function getCurrentReportWeekStr(dateStrOpt) {
+      var d = dateStrOpt ? new Date(String(dateStrOpt).replace(/-/g, '/')) : new Date();
+      if (isNaN(d.getTime())) d = new Date();
+      var zh = ['', '一', '二', '三', '四', '五'];
+      var wk = Math.min(5, Math.max(1, Math.ceil(d.getDate() / 7)));
+      return d.getFullYear() + '/' + (d.getMonth() + 1) + '月/第' + zh[wk] + '週';
+    }
+    function syncDealWeekHidden() {
+      var y = (document.getElementById('dfWeekYear') || {}).value || String(new Date().getFullYear());
+      var m = (document.getElementById('dfWeekMonth') || {}).value || String(new Date().getMonth() + 1);
+      var w = (document.getElementById('dfWeekNum') || {}).value || '第一週';
+      var el = document.getElementById('dfWeek');
+      if (el) el.value = y + '/' + m + '月/' + w;
+    }
+    function setDealWeekFromText(rawText) {
+      var wySel = document.getElementById('dfWeekYear');
+      var wmSel = document.getElementById('dfWeekMonth');
+      var wnSel = document.getElementById('dfWeekNum');
+      var hiddenEl = document.getElementById('dfWeek');
+      if (!wySel || !wmSel || !wnSel || !hiddenEl) return;
+      var s = String(rawText || '').trim();
+      var zhMap = { '1': '第一週', '2': '第二週', '3': '第三週', '4': '第四週', '5': '第五週', '一': '第一週', '二': '第二週', '三': '第三週', '四': '第四週', '五': '第五週' };
+      var m = s.match(/^(\d{4})[\/\-](\d{1,2})月?[\/\-]第?([1-5一二三四五])週?$/);
+      if (m) {
+        var yr = m[1], mo = String(parseInt(m[2], 10)), wkLabel = zhMap[m[3]] || '第一週';
+        if (!wySel.querySelector('option[value="' + yr + '"]')) {
+          var opt = document.createElement('option'); opt.value = yr; opt.textContent = yr + ' 年'; wySel.appendChild(opt);
+        }
+        wySel.value = yr; wmSel.value = mo; wnSel.value = wkLabel;
+        syncDealWeekHidden();
+        return;
+      }
+      var isoM = s.match(/^(\d{4})-W(\d{1,2})$/i);
+      if (isoM) {
+        var yr2 = parseInt(isoM[1], 10), wNum = parseInt(isoM[2], 10);
+        var approxDate = new Date(yr2, 0, 1 + (wNum - 1) * 7);
+        setDealWeekFromText(getCurrentReportWeekStr(approxDate));
+        return;
+      }
+      var fb = getCurrentReportWeekStr();
+      var m2 = fb.match(/^(\d{4})\/(\d{1,2})月\/(第[一二三四五]週)$/);
+      if (m2) {
+        wySel.value = m2[1]; wmSel.value = m2[2]; wnSel.value = m2[3];
+      }
+      syncDealWeekHidden();
+    }
+    function setDealUnitNameValue(rawUnit, staffUnit) {
+      var sel = document.getElementById('dfUnitName');
+      if (!sel) return;
+      var u = String(rawUnit || '').trim();
+      if (u === '業務部' || u === '總部') { sel.value = u; return; }
+      var ref = u || String(staffUnit || '').trim();
+      if (ref && (ref.indexOf('總') !== -1 || /(行政|會計|法務|人事|企劃)/.test(ref))) sel.value = '總部';
+      else sel.value = '業務部';
+    }
+    function ensureSelectHasOption(selectId, val) {
+      var sel = document.getElementById(selectId);
+      if (!sel || !val) return;
+      var s = String(val).trim();
+      if (!s) return;
+      for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value === s) { sel.value = s; return; }
+      }
+      var opt = document.createElement('option');
+      opt.value = s; opt.textContent = s;
+      sel.appendChild(opt);
+      sel.value = s;
+    }
+    function getDefaultClientBindCode(res) {
+      var dataObj = res || STATE.data;
+      if (dataObj && Array.isArray(dataObj.staffList)) {
+        for (var i = 0; i < dataObj.staffList.length; i++) {
+          if (String(dataObj.staffList[i].name || '').trim() === '劉學龍') {
+            return String(dataObj.staffList[i].code || 'S001').toUpperCase();
+          }
+        }
+      }
+      return (dataObj && dataObj.config && (dataObj.config.defaultBindStaffCode || dataObj.config.defaultBossCode)) || 'S001';
+    }
     function parseUrlParams() {
       var obj = {};
       try {
@@ -921,6 +1105,7 @@
     window.addEventListener('DOMContentLoaded', function() {
       buildDynamicDebtTables();
       buildBSectionGrid();
+      initV922FormSelectors();
       bindFormDirtyTrackers();
       if (STATE.tabParam === 'deal') switchTab('deal');
       else if (STATE.tabParam === 'list') switchTab('list');
@@ -1243,7 +1428,7 @@
     }
     function hasUserTypedClientForm() {
       if (STATE.userDirtyClient) return true;
-      var checkIds = ['cfName', 'cfIdCard', 'cfPhone', 'cfDevBank', 'cfLineId', 'cfHomeAddr', 'cfCompName', 'cfAssessNote'];
+      var checkIds = ['cfName', 'cfIdCard', 'cfPhone', 'cfLineId', 'cfHomeAddr', 'cfCompName', 'cfAssessNote'];
       for (var i = 0; i < checkIds.length; i++) {
         var el = document.getElementById(checkIds[i]);
         if (el && String(el.value || '').trim() !== '') return true;
@@ -1522,7 +1707,7 @@
       var ltSel = document.getElementById('cfLoanType');
       var prevLoanVal = preserveSelection ? ltSel.value : '';
       ltSel.innerHTML = '';
-      (res.config.loanCategories || DEFAULT_LOAN_CATEGORIES).forEach(function(cat) {
+      resolveEffectiveLoanCategories(res.config.loanCategories).forEach(function(cat) {
         var opt = document.createElement('option');
         opt.value = cat; opt.textContent = cat;
         ltSel.appendChild(opt);
@@ -1561,14 +1746,17 @@
         el.value = val;
       }
       var keep = Boolean(preserveTyping);
+      var liuCode = getDefaultClientBindCode(res);
       setVal('cfDate', res.config.todayStr || getLocalTodayStr(), keep);
-      setVal('dfUnitName', res.staff.unitName || '', keep);
-      setVal('dfWeek', res.config.defaultWeek || '', keep);
+      if (!keep || !document.getElementById('dfUnitName').value) setDealUnitNameValue('', res.staff.unitName || '');
+      if (!keep || !document.getElementById('dfWeek').value) setDealWeekFromText(res.config.defaultWeek || getCurrentReportWeekStr());
       setVal('dfSubmitDate', res.config.todayStr || getLocalTodayStr(), keep);
-      setVal('cfBindDeptMgr', res.staff.deptMgrCode || '', keep);
-      setVal('cfBindUnitMgr', res.staff.unitMgrCode || '', keep);
-      setVal('cfBindHandler', res.staff.code || '', keep);
-      setVal('cfBindIntake', res.staff.code || '', keep);
+      // V9.2.2：客戶資料表五欄人員綁定預設為劉學龍（仍可手動修改）
+      setVal('cfBindDeptMgr', liuCode, keep);
+      setVal('cfBindUnitMgr', liuCode, keep);
+      setVal('cfBindHandler', liuCode, keep);
+      setVal('cfBindIntake', liuCode, keep);
+      setVal('cfBindRef', liuCode, keep);
       if (!keep) setVal('dfBindRef', '', false);
       setVal('dfBindIntake', res.staff.code || '', keep);
       setVal('dfBindHandler', res.staff.code || '', keep);
@@ -1591,11 +1779,12 @@
         document.getElementById('cfPhone').value = c.phone;
         document.getElementById('cfIdCard').value = c.idCard || '';
         document.getElementById('cfContactTime').value = c.contactTime || '';
-        document.getElementById('cfBindDeptMgr').value = c.deptMgrCode || STATE.data.staff.deptMgrCode;
-        document.getElementById('cfBindUnitMgr').value = c.unitMgrCode || STATE.data.staff.unitMgrCode;
-        document.getElementById('cfBindHandler').value = c.handlerCode || STATE.data.staff.code;
-        document.getElementById('cfBindIntake').value = c.intakeCode || c.handlerCode || STATE.data.staff.code;
-        cfRefSel.value = c.referralCode || '';
+        var liuCode = getDefaultClientBindCode(STATE.data);
+        document.getElementById('cfBindDeptMgr').value = liuCode;
+        document.getElementById('cfBindUnitMgr').value = liuCode;
+        document.getElementById('cfBindHandler').value = liuCode;
+        document.getElementById('cfBindIntake').value = liuCode;
+        cfRefSel.value = c.referralCode || liuCode;
         document.getElementById('dfClientName').value = c.clientName;
         document.getElementById('dfPhone').value = c.phone;
         document.getElementById('dfProduct').value = c.loanType || '';
@@ -1683,6 +1872,15 @@
       if (!f) {
         document.getElementById('cfFormNo').value = '';
         document.getElementById('cfNoBadge').textContent = '尚未建立';
+        setTenureFromText('');
+        var liuDef = getDefaultClientBindCode(STATE.data);
+        document.getElementById('cfBindDeptMgr').value = liuDef;
+        document.getElementById('cfBindUnitMgr').value = liuDef;
+        document.getElementById('cfBindHandler').value = liuDef;
+        document.getElementById('cfBindIntake').value = liuDef;
+        if (!document.getElementById('cfBindRef').disabled && !document.getElementById('cfBindRef').value) {
+          document.getElementById('cfBindRef').value = liuDef;
+        }
         return;
       }
       document.getElementById('cfFormNo').value = f['客戶資料表單號'] || '';
@@ -1705,12 +1903,12 @@
       document.getElementById('cfCompName').value = f['公司名稱'] || '';
       document.getElementById('cfCompTel').value = f['公司電話'] || '';
       document.getElementById('cfJobTitle').value = f['行業別與職稱'] || '';
-      document.getElementById('cfTenure').value = f['工作年資'] || '';
+      setTenureFromText(f['工作年資'] || '');
       document.getElementById('cfIncCash').value = f['月收入_現金'] || '';
       document.getElementById('cfIncTransfer').value = f['月收入_轉帳'] || '';
       document.getElementById('cfWithholding').value = f['扣繳憑單金額'] || '';
-      document.getElementById('cfLabor').value = f['勞保有無'] || '有公司勞保';
-      if (f['申辦業務類別']) document.getElementById('cfLoanType').value = f['申辦業務類別'];
+      ensureSelectHasOption('cfLabor', f['勞保有無'] || '有公司勞保');
+      if (f['申辦業務類別']) ensureSelectHasOption('cfLoanType', f['申辦業務類別']);
       document.getElementById('cfContactTime').value = f['方便聯絡時間'] || '';
       document.getElementById('cfAssessNote').value = f['客戶建議狀況與初審評估'] || '';
       if (f['綁定_部門主管']) document.getElementById('cfBindDeptMgr').value = String(f['綁定_部門主管']).toUpperCase();
@@ -1771,6 +1969,8 @@
       if (!d) {
         document.getElementById('dfDealNo').value = '';
         document.getElementById('dfNoBadge').textContent = '新報件';
+        setDealUnitNameValue('', (STATE.data && STATE.data.staff && STATE.data.staff.unitName) || '');
+        setDealWeekFromText((STATE.data && STATE.data.config && STATE.data.config.defaultWeek) || getCurrentReportWeekStr());
         populateBSectionItems([]);
         if (document.getElementById('dfAbSplitMemo')) document.getElementById('dfAbSplitMemo').value = '';
         document.getElementById('dfDisbursedAmt').value = '';
@@ -1802,8 +2002,8 @@
       var dealNo = d['報件單號'] || '';
       document.getElementById('dfDealNo').value = dealNo;
       document.getElementById('dfNoBadge').textContent = dealNo;
-      document.getElementById('dfUnitName').value = d['單位名稱'] || '';
-      document.getElementById('dfWeek').value = d['報件週次'] || '';
+      setDealUnitNameValue(d['單位名稱'] || '', (STATE.data && STATE.data.staff && STATE.data.staff.unitName) || '');
+      setDealWeekFromText(d['報件週次'] || getCurrentReportWeekStr());
       document.getElementById('dfClientName').value = d['客戶姓名'] || '';
       document.getElementById('dfPhone').value = d['手機號碼'] || '';
       document.getElementById('dfProduct').value = d['產品專案名稱'] || '';
@@ -2109,7 +2309,13 @@
     function submitClientForm() {
       var name = document.getElementById('cfName').value.trim();
       var ph = document.getElementById('cfPhone').value.replace(/\D/g, '');
+      var lineIdText = document.getElementById('cfLineId').value.trim();
       if (!name || !/^09\d{8}$/.test(ph)) return showToast('請填寫正確的客戶姓名與 10 碼手機號碼');
+      if (!lineIdText) {
+        focusFieldById('cfLineId');
+        return showToast('請填寫客戶 LINE ID（此為必填欄位）');
+      }
+      syncTenureHidden();
       if (!acquireActionLock('submitClientForm', 'btnSubmitClient')) return;
       var ccItems = [];
       for (var i = 1; i <= 4; i++) {
@@ -2196,6 +2402,8 @@
           companyPhone: document.getElementById('cfCompTel').value,
           jobTitle: document.getElementById('cfJobTitle').value,
           tenure: document.getElementById('cfTenure').value,
+          tenureYears: document.getElementById('cfTenureYears').value,
+          tenureMonths: document.getElementById('cfTenureMonths').value,
           incomeCash: document.getElementById('cfIncCash').value,
           incomeTransfer: document.getElementById('cfIncTransfer').value,
           withholdingTax: document.getElementById('cfWithholding').value,
@@ -2293,7 +2501,7 @@
           caseId: document.getElementById('globalCaseSelect').value,
           dealNo: document.getElementById('dfDealNo').value,
           unitName: document.getElementById('dfUnitName').value,
-          reportWeek: document.getElementById('dfWeek').value,
+          reportWeek: (syncDealWeekHidden(), document.getElementById('dfWeek').value),
           clientName: name,
           phone: document.getElementById('dfPhone').value,
           productName: prod,
@@ -2381,12 +2589,12 @@
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '｜前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + '｜後佣 ' + bTot.toLocaleString() + '</b>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '｜前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + '｜後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
               (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
               (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
               '<div class="rec-btn-row">' +
-                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">✏️ 載入編輯</button>' : '') +
+                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">💰 報件</button>' : '') +
                 (hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureReceipt(\'' + esc(dealNo) + '\')">📸 調閱存封</button>' : '') +
                 (caseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureContractByCase(\'' + esc(caseId) + '\')">📄 調閱簽約</button>' : '') +
               '</div>' +
@@ -2401,7 +2609,8 @@
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(f['客戶姓名']) + ' (' + esc(f['手機號碼']) + ')</b><span class="badge badge-blue">' + esc(f['客戶資料表單號']) + '</span></div>' +
               '<div style="font-size:13px;color:#5C4735;margin-top:4px;">類別：' + esc(f['申辦業務類別']) + '｜經辦：' + esc(f['綁定_經辦人員'] || '-') + '｜引流：' + esc(f['綁定_引流人員'] || '-') + '</div>' +
               '<div class="rec-btn-row">' +
-                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'client\')">✏️ 載入編輯</button>' : '') +
+                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'client\')">✏️ 編輯客戶表</button>' : '') +
+                (caseId ? '<button type="button" class="btn btn-gold btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">💰 報件</button>' : '') +
                 (caseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureContractByCase(\'' + esc(caseId) + '\')">📄 調閱簽約</button>' : '') +
               '</div>' +
             '</div>';
