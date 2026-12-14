@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2 極速行動工作台與雙軌水位系統</title>
+  <title>三貸同堂｜V9.2.2 極速行動工作台與雙軌水位系統</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -543,7 +543,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label>貸款類別（9 大標準類別・可複選・選填）</label>
+          <label>申請業務類別（10 大標準類別・可複選・選填）</label>
           <div id="newLoanCatGrid" class="loan-cat-grid"></div>
           <div class="field-hint" id="hintNewLoanCat">可複選申辦類別，若有特殊需求請填寫下方選填補充欄位</div>
         </div>
@@ -675,7 +675,7 @@
         <div class="form-group"><label>客戶來源</label><select id="editSource"></select></div>
       </div>
       <div class="form-group">
-        <label>貸款類別（9 大標準類別・可複選）</label>
+        <label>申請業務類別（10 大標準類別・可複選）</label>
         <div id="editLoanCatGrid" class="loan-cat-grid"></div>
       </div>
       <div class="form-group"><label>貸款選填補充</label><input type="text" id="editLoanExtra" placeholder="補充說明產品細節或特殊條件..."></div>
@@ -742,7 +742,8 @@
     var TEN_NODES = ['接單', '經辦', '收件', '送件', '照會', '核准', '對保', '撥款', '完成', '結案'];
     var TEN_STATUSES = ['持續追蹤', '補件', '已結案', '撤銷', '黑名單封鎖', '無效門號(空號/停話)'];
     var DEFAULT_SOURCES = ['官網初評', 'LINE管家', '官方LINE分享引流', '轉介紹', '公海名單', '自行新增', '廣告', '舊客', '陌生開發', '親友介紹', '白單'];
-    var DEFAULT_LOAN_CATEGORIES = ['信貸', '房貸', '車貸', '汽機車貸款', '手機貸款', '商品貸款', '債務整合', '債務協商', '債務更生'];
+    var DEFAULT_LOAN_CATEGORIES = ['房屋貸款', '汽車貸款', '信用貸款', '機車貸款', '企業貸款', '債務整合', '民間二胎', '民間信貸', '商品貸款', '手機貸款'];
+    var LEGACY_9_LOAN_KEY_STAFF = '信貸|房貸|車貸|汽機車貸款|手機貸款|商品貸款|債務整合|債務協商|債務更生';
     var DEFAULT_FORM_HINTS = {
       clientName: '請填寫客戶真實姓名或稱謂（必填）；除姓名與電話外，其餘皆可選填或稍後補齊',
       phone: '請輸入 10 碼手機號碼，系統將自動清除空白與橫線並查重（必填）',
@@ -2426,7 +2427,8 @@
     // ==================== V9.0 B6 先查電話防重 ➔ B3 最低必填 ➔ A3 0.1秒落庫 ➔ B7 直編完整詳情 ====================
     function v9GetLoanCategoriesList() {
       if (V9_FB.sysConfig && Array.isArray(V9_FB.sysConfig.loanCategories) && V9_FB.sysConfig.loanCategories.length) {
-        return V9_FB.sysConfig.loanCategories;
+        var clean = V9_FB.sysConfig.loanCategories.map(function(x) { return String(x || '').trim(); }).filter(Boolean);
+        if (clean.length > 0 && clean.join('|') !== LEGACY_9_LOAN_KEY_STAFF) return clean;
       }
       return DEFAULT_LOAN_CATEGORIES;
     }
