@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.1 劉總決策戰情室・服務費智慧稽核與強制破頂特派</title>
+  <title>三貸同堂｜V9.2.2 劉總決策戰情室・表單優化與強制破頂特派</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -366,7 +366,7 @@
           <div class="grid-2" style="margin-bottom:9px;">
             <div class="fin-box"><div class="fin-lbl">核准放款總額度</div><div class="fin-val" style="color:#9A5B1F;" id="kAppWan">0 萬</div></div>
             <div class="fin-box"><div class="fin-lbl">實際淨佣收（扣介紹費）</div><div class="fin-val" style="color:#145C41;" id="kNetComm">$0</div></div>
-            <div class="fin-box"><div class="fin-lbl">六節點＋級距總獎金</div><div class="fin-val" style="color:#1D5B8C;" id="kPayout">$0</div></div>
+            <div class="fin-box"><div class="fin-lbl">六節點分潤總獎金</div><div class="fin-val" style="color:#1D5B8C;" id="kPayout">$0</div></div>
             <div class="fin-box"><div class="fin-lbl">🏦 公司淨留存毛利</div><div class="fin-val" style="color:#7C4D16;" id="kRetained">$0</div></div>
           </div>
           <div style="font-size:12.5px;color:#5C4735;font-weight:700;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px dashed rgba(166,127,83,0.4);">
@@ -483,7 +483,7 @@
         <div id="commRedlineList"></div>
       </div>
       <div class="card">
-        <div class="section-title"><span>🏆 員工身兼多職疊加獎金總榜</span><button id="btnRecalcComm" class="btn btn-navy btn-sm boss-only" onclick="recalcAllCommissions()">⚡ 一鍵套用新級距重算</button></div>
+        <div class="section-title"><span>🏆 員工身兼多職疊加獎金總榜</span><button id="btnRecalcComm" class="btn btn-navy btn-sm boss-only" onclick="recalcAllCommissions()">⚡ 一鍵依最新比例重算</button></div>
         <div id="commBonusRank"></div>
       </div>
       <div class="card" id="commRecentCard">
@@ -513,7 +513,7 @@
             <div class="form-group"><label>預設服務費率 (%)</label><input type="number" id="lgDefFee" class="legal-perm" value="10" step="0.5"></div>
             <div class="form-group"><label>預設委託有效天數</label><input type="number" id="lgDefDays" class="legal-perm" value="90"></div>
           </div>
-          <div class="form-group"><label>預設專案與核准額度摘要</label><input type="text" id="lgDefTarget" class="legal-perm" value="信用／房車貸專案規劃（核准對保前 0 元收費）"></div>
+          <div class="form-group"><label>預設專案（申請業務類別選單）</label><select id="lgDefTarget" class="legal-perm"></select></div>
           <div class="form-group"><label>預設特別約定事項</label><input type="text" id="lgDefSpecial" class="legal-perm" value="全程保密、初評絕不拉取銀行聯徵，核准對保前不收取任何前期費用。"></div>
           <div class="form-group"><label>契約條款全文（含 4 參佔位符）*</label><textarea id="lgContent" class="legal-perm" rows="6"></textarea></div>
           <div class="grid-2">
@@ -542,7 +542,7 @@
             <label class="chk-pill"><input type="checkbox" id="bnDispatch" class="boss-only"> 公海派單/領單</label>
           </div>
         </div>
-        <div class="param-block"><div class="param-hdr">1️⃣ 業績達標加碼級距（JSON 門檻設定）</div><textarea id="pTierJson" class="boss-only" rows="3"></textarea></div>
+        <div class="param-block hidden"><div class="param-hdr">1️⃣ 業績達標加碼級距（V9.2.2 已取消停用）</div><textarea id="pTierJson" class="boss-only" rows="2">[]</textarea></div>
         <div class="param-block">
           <div class="param-hdr">2️⃣ 六大節點分潤拆算比例（%｜引流／接流／經辦／單位主管／部門主管／總經理）</div>
           <div class="grid-3">
@@ -628,8 +628,11 @@
             <input type="text" id="v9ClientSources" class="boss-only" value="官網初評,LINE管家,轉介紹,公海名單,自行新增" placeholder="官網初評,LINE管家,轉介紹,公海名單,自行新增">
           </div>
           <div class="form-group">
-            <label>💼 動態 9 大貸款類別清單（以逗號分隔，可隨時擴充新產品免改程式）</label>
-            <textarea id="v9LoanCategories" class="boss-only" rows="2" placeholder="信貸,房貸,車貸,汽機車貸款,手機貸款,商品貸款,債務整合,債務協商,債務更生">信貸,房貸,車貸,汽機車貸款,手機貸款,商品貸款,債務整合,債務協商,債務更生</textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+              <label style="margin:0;">💼 動態 10 大申請業務類別清單（以逗號分隔，可隨時擴充免改程式）</label>
+              <button type="button" class="btn btn-outline btn-sm boss-only" style="padding:3px 9px;font-size:12px;" onclick="applyPreset10LoanCategories()">⚡ 帶入標準 10 大類別</button>
+            </div>
+            <textarea id="v9LoanCategories" class="boss-only" rows="2" placeholder="房屋貸款,汽車貸款,信用貸款,機車貸款,企業貸款,債務整合,民間二胎,民間信貸,商品貸款,手機貸款">房屋貸款,汽車貸款,信用貸款,機車貸款,企業貸款,債務整合,民間二胎,民間信貸,商品貸款,手機貸款</textarea>
           </div>
           <div style="font-size:13px;font-weight:900;color:#7C4D16;margin:8px 0 6px;">📝 前端表單常駐「填寫說明」文案管理（直接修改即時更新）</div>
           <div class="grid-2">
@@ -932,6 +935,46 @@
     var ALL_STATUSES = ['持續追蹤', '補件', '已結案', '撤銷', '黑名單封鎖', '無效門號(空號/停話)'];
     var DEFAULT_ORG_TREE = { '總部': ['總管理處'], '行政部': ['會計', '法務', '總務', '行政', '人事', '企劃'], '業務部': ['業務一組', '業務二組'] };
     var DEFAULT_DUTY_OPTS = ['經辦', '接流', '單位主管', '部門主管', '人事', '會計', '法務', '企劃', '總務', '行政', '劉總'];
+    var DEFAULT_LOAN_CATEGORIES_V922 = ['房屋貸款', '汽車貸款', '信用貸款', '機車貸款', '企業貸款', '債務整合', '民間二胎', '民間信貸', '商品貸款', '手機貸款'];
+    var LEGACY_9_LOAN_KEY_BOSS = '信貸|房貸|車貸|汽機車貸款|手機貸款|商品貸款|債務整合|債務協商|債務更生';
+    function getBossLoanCategoriesList() {
+      var liveCats = (V9_BOSS_FB.liveConfig && Array.isArray(V9_BOSS_FB.liveConfig.loanCategories)) ? V9_BOSS_FB.liveConfig.loanCategories : null;
+      var serverCats = (BOSS.data && BOSS.data.phase2 && Array.isArray(BOSS.data.phase2.loanCategories)) ? BOSS.data.phase2.loanCategories : null;
+      var cand = (liveCats && liveCats.length) ? liveCats : serverCats;
+      if (cand && cand.length) {
+        var clean = cand.map(function(x) { return String(x || '').trim(); }).filter(Boolean);
+        if (clean.length > 0 && clean.join('|') !== LEGACY_9_LOAN_KEY_BOSS) return clean;
+      }
+      return DEFAULT_LOAN_CATEGORIES_V922.slice();
+    }
+    function populateLegalTargetSelect(selectedVal) {
+      var sel = document.getElementById('lgDefTarget');
+      if (!sel) return;
+      var cur = (selectedVal !== undefined) ? String(selectedVal || '').trim() : String(sel.value || '').trim();
+      var cats = getBossLoanCategoriesList();
+      sel.innerHTML = '';
+      cats.forEach(function(cat) {
+        var o = document.createElement('option');
+        o.value = cat; o.textContent = cat;
+        sel.appendChild(o);
+      });
+      if (cur) {
+        var exists = cats.indexOf(cur) !== -1;
+        if (!exists) {
+          var extra = document.createElement('option');
+          extra.value = cur; extra.textContent = cur + '（原設定）';
+          sel.appendChild(extra);
+        }
+        sel.value = cur;
+      } else if (cats.length > 0) {
+        sel.value = cats[0];
+      }
+    }
+    function applyPreset10LoanCategories() {
+      var el = document.getElementById('v9LoanCategories');
+      if (el) el.value = DEFAULT_LOAN_CATEGORIES_V922.join(',');
+      showToast('✅ 已帶入標準 10 大申請業務類別，請點下方「⚡ 立即發佈」同步全體前端！');
+    }
 
     var BOSS = {
       lineUid: RAW_PARAMS.uid || SAVED_SESSION.lineUid || '',
@@ -960,6 +1003,7 @@
     window.addEventListener('DOMContentLoaded', function() {
       v9BossInitFirebase();
       initNotifyCheckboxes();
+      populateLegalTargetSelect('信用貸款');
       document.querySelectorAll('.period-pill[data-period]').forEach(function(btn) { btn.classList.toggle('active', btn.getAttribute('data-period') === BOSS.period); });
       var initTab = String(RAW_PARAMS.tab || '').toLowerCase();
       if (['war', 'comm', 'params', 'hr', 'ops'].indexOf(initTab) !== -1) switchTab(initTab);
@@ -1187,7 +1231,7 @@
       document.getElementById('legalEditorHdr').textContent = '✨ 新增法務多版本合約範本（含 4 參調參插槽）';
       document.getElementById('lgCategory').value = '代辦前約'; document.getElementById('lgVersion').value = ''; document.getElementById('lgChangeNote').value = '';
       document.getElementById('lgTitle').value = ''; document.getElementById('lgDefFee').value = '10'; document.getElementById('lgDefDays').value = '90';
-      document.getElementById('lgDefTarget').value = '信用／房車貸專案規劃（核准對保前 0 元收費）';
+      populateLegalTargetSelect('信用貸款');
       document.getElementById('lgDefSpecial').value = '全程保密、初評絕不拉取銀行聯徵，核准對保前不收取任何前期費用。';
       document.getElementById('lgContent').value = ''; scrollToElementById('legalEditorHdr');
     }
@@ -1202,7 +1246,7 @@
       document.getElementById('lgVersion').value = (tpl.status === '現行生效') ? '' : (tpl.version || '');
       document.getElementById('lgChangeNote').value = (tpl.status === '現行生效') ? ('自 ' + tpl.version + ' 修訂改版') : (tpl.changeNote || '');
       document.getElementById('lgTitle').value = tpl.title || ''; document.getElementById('lgDefFee').value = fp.feeRatePct || '10';
-      document.getElementById('lgDefDays').value = fp.validDays || '90'; document.getElementById('lgDefTarget').value = fp.targetSummary || '';
+      document.getElementById('lgDefDays').value = fp.validDays || '90'; populateLegalTargetSelect(fp.targetSummary || '');
       document.getElementById('lgDefSpecial').value = fp.specialTerms || ''; document.getElementById('lgContent').value = tpl.content || '';
       scrollToElementById('legalEditorHdr');
     }
@@ -1635,12 +1679,13 @@
         var deptMgrTxt = cm['部門主管_得獎人與金額'] || cm['專案_得獎人與金額'] || '無';
         var bossTxt = cm['總經理_得獎人與金額'] || cm['劉總_保留與金額'] || '無';
         return '<div style="border:1.5px solid #E6D9C8;background:#FFFDF9;border-radius:12px;padding:11px;margin-bottom:9px;font-size:13px;"><div style="display:flex;justify-content:space-between;"><b style="color:#3E3024;">' + esc(cm['客戶姓名']) + '｜母數 ' + fmtMoney(cm['實際總佣收母數']) + '</b><span class="badge ' + (isPaid ? 'badge-ok' : 'badge-gold') + '">' + esc(cm['核銷發放狀態']) + '</span></div>' +
-          '<div style="color:#5C4735;margin-top:5px;line-height:1.68;">📣 引流：' + esc(cm['引流_得獎人與金額']) + '<br>📞 接流：' + esc(cm['接流_得獎人與金額']) + '<br>💼 經辦：' + esc(cm['經辦_得獎人與金額']) + '<br>🎖️ 單位主管：' + esc(unitMgrTxt) + '<br>🏢 部門主管：' + esc(deptMgrTxt) + '<br>👑 總經理：' + esc(bossTxt) + '｜級距加碼：' + esc(cm['動態級距加碼比例']) + '</div>' +
+          '<div style="color:#5C4735;margin-top:5px;line-height:1.68;">📣 引流：' + esc(cm['引流_得獎人與金額']) + '<br>📞 接流：' + esc(cm['接流_得獎人與金額']) + '<br>💼 經辦：' + esc(cm['經辦_得獎人與金額']) + '<br>🎖️ 單位主管：' + esc(unitMgrTxt) + '<br>🏢 部門主管：' + esc(deptMgrTxt) + '<br>👑 總經理：' + esc(bossTxt) + (Number(cm['動態級距加碼獎金'] || 0) > 0 ? ('｜級距加碼：' + esc(cm['動態級距加碼比例'])) : '') + '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + (!isPaid && u.isBoss ? '<button class="btn btn-success btn-sm" onclick="markCommPaid(\'' + esc(cm['算獎單號']) + '\')">✅ 標記已核發並推播通知</button>' : '') + (cmCaseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(cmCaseId) + '\',\'\')">📄 調閱簽約</button>' : '') + (cmDealNo ? '<button type="button" class="btn btn-outline btn-sm" onclick="openBossSecureReceipt(\'' + esc(cmDealNo) + '\')">📸 調閱存封</button>' : '') + '</div></div>';
       }).join('');
 
       renderPhase3AuditPanels(res);
       renderLegalTemplates(res);
+      populateLegalTargetSelect();
       var bn = p.bossNotifyConfig || {};
       document.getElementById('bnEnabled').checked = (bn.enabled !== false); document.getElementById('bnAllNodes').checked = Boolean(bn.notifyAllNodes);
       document.getElementById('bnCancelReq').checked = (bn.notifyCancelRequest !== false); document.getElementById('bnTransferReq').checked = (bn.notifyTransferRequest !== false);
@@ -1767,7 +1812,7 @@
           clearAllBossSwrCache();
           reloadWarRoom(function() {
             showNextStepModal({
-              title: '⚡ 全部完款分潤已重算完成', desc: (r.message || '已依最新六節點比例與級距重新結算所有完款案件。'),
+              title: '⚡ 全部完款分潤已重算完成', desc: (r.message || '已依最新六節點比例重新結算所有完款案件。'),
               actions: [
                 { label: '📑 核對明細並標記獎金核發', btnClass: 'btn-gold', onClick: function() { switchTab('comm'); scrollToElementById('commRecentCard'); } },
                 { label: '💰 回戰情室看公司毛利總覽', btnClass: 'btn-navy', onClick: function() { switchTab('war'); switchWarSub('finance'); } }
@@ -1823,7 +1868,7 @@
           reloadWarRoom(function() {
             showNextStepModal({
               title: '⚙️ 八大參數與 RBAC 權限已生效', desc: (r.message || '雲端參數與組織權限矩陣已即時同步！'),
-              extraTone: 'gold', extraHtml: '💡 若您剛剛有調整<b>「六節點分潤比例」</b>或<b>「業績加碼級距」</b>，建議前往「分潤算獎」執行一鍵重算套用最新規則。',
+              extraTone: 'gold', extraHtml: '💡 若您剛剛有調整<b>「六節點分潤比例」</b>，建議前往「分潤算獎」執行一鍵重算套用最新規則。',
               actions: [
                 { label: '⚡ 前往「分潤算獎」一鍵套用重算', btnClass: 'btn-gold', onClick: function() { switchTab('comm'); } },
                 { label: '📊 返回戰情室檢視最新指標', btnClass: 'btn-navy', onClick: function() { switchTab('war'); } }
@@ -2345,7 +2390,7 @@
       var ovChk = document.getElementById('v9SelfOverflowEnabled');
       if (ovChk && cfg.selfReferralOverflowEnabled !== undefined) ovChk.checked = Boolean(cfg.selfReferralOverflowEnabled);
       if (Array.isArray(cfg.clientSources) && cfg.clientSources.length) setV('v9ClientSources', cfg.clientSources.join(','));
-      if (Array.isArray(cfg.loanCategories) && cfg.loanCategories.length) setV('v9LoanCategories', cfg.loanCategories.join(','));
+      if (Array.isArray(cfg.loanCategories) && cfg.loanCategories.length) { var lcClean = cfg.loanCategories.map(function(x){return String(x||'').trim();}).filter(Boolean); setV('v9LoanCategories', (lcClean.join('|') === LEGACY_9_LOAN_KEY_BOSS ? DEFAULT_LOAN_CATEGORIES_V922 : lcClean).join(',')); }
       var h = cfg.formHints || {};
       if (h.clientName) setV('v9HintName', h.clientName);
       if (h.phone) setV('v9HintPhone', h.phone);
@@ -2354,7 +2399,8 @@
       if (h.collectorStaffCode) setV('v9HintCollector', h.collectorStaffCode);
       if (h.handlingSummary) setV('v9HintSummary', h.handlingSummary);
       var badge = document.getElementById('v9BossLiveBadge');
-      if (badge) badge.textContent = '⚡ 熱庫已連線（基礎 ' + (cfg.baseWaterCap || 30) + ' 位｜' + ((cfg.loanCategories && cfg.loanCategories.length) || 9) + ' 大類別）';
+      if (badge) badge.textContent = '⚡ 熱庫已連線（基礎 ' + (cfg.baseWaterCap || 30) + ' 位｜' + getBossLoanCategoriesList().length + ' 大類別）';
+      populateLegalTargetSelect();
     }
     function v9BossConnectRealtime() {
       if (!V9_BOSS_FB.ready || !V9_BOSS_FB.auth || !V9_BOSS_FB.db || !BOSS.staffCode) return;
