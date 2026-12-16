@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.2 數位化客戶資料表與業績報件單</title>
+  <title>三貸同堂｜V9.2.3 數位化客戶資料表與業績報件單</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -351,6 +351,13 @@
       display: inline-block; background: #E7F7EF; color: #145C41; border: 1px solid #96D8BC;
       border-radius: 99px; padding: 1px 8px; font-size: 11px; font-weight: 800;
     }
+    .tl-mask { position: fixed; inset: 0; background: rgba(62,48,36,0.58); z-index: 95; display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(2px); }
+    .tl-mask.show { display: flex; }
+    .tl-sheet { background: #FFFFFF; width: 100%; max-width: 680px; border-radius: 20px 20px 0 0; padding: 18px 16px 24px; max-height: 88vh; overflow-y: auto; border-top: 4px solid var(--milk-tea); }
+    .tl-wrap { position: relative; padding-left: 18px; margin: 10px 0 14px; border-left: 2.5px solid var(--milk-tea); }
+    .tl-item { position: relative; background: #FCF9F4; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 9px; font-size: 13px; }
+    .tl-item::before { content: ""; position: absolute; left: -24px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--milk-tea-deep); border: 2px solid #FFFFFF; }
+    .ext-ref-box { background: #F5F3FF; border: 1.5px solid #C4B5FD; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -419,6 +426,15 @@
         <a id="vaultDownloadLink" class="btn btn-success" href="#" download="三貸同堂_私密歸檔">⬇️ 儲存下載檔案</a>
         <a id="vaultOpenNewLink" class="btn btn-gold" href="#" target="_blank" rel="noopener">🔗 全螢幕檢視</a>
       </div>
+    </div>
+  </div>
+  <!-- V9.2.3 成交軌跡時間軸彈窗（表 2 唯讀稽核） -->
+  <div id="formsTimelineMask" class="tl-mask" onclick="if(event.target===this) closeFormsTimeline();">
+    <div class="tl-sheet">
+      <div class="section-title"><span>🕒 案件成交軌跡時間軸（表 2 封存唯讀）</span><button type="button" class="guide-close" onclick="closeFormsTimeline()" aria-label="關閉">✕</button></div>
+      <div id="formsTlBanner" style="background:#FAF7F2;border:1px solid #E6D9C8;padding:9px 11px;border-radius:10px;font-size:13px;margin-bottom:10px;color:#3E3024;"></div>
+      <div id="formsTlBody"></div>
+      <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="closeFormsTimeline()">關閉時間軸</button>
     </div>
   </div>
   <!-- 內部驗證牆 -->
@@ -545,7 +561,7 @@
           <div class="form-group"><label>接流人員</label><select id="cfBindIntake"></select></div>
         </div>
         <div class="form-group">
-          <label>📣 引流人員（官方 LINE 分享引流人自動帶入鎖定）</label>
+          <label>📣 引流人員（有官方 LINE 分享歸戶時自動鎖定；無引流可選「無／未指定」）</label>
           <select id="cfBindRef"></select>
         </div>
         <button id="btnSubmitClient" class="btn btn-gold" onclick="submitClientForm()">💾 儲存《數位化客戶資料表》並同步主水庫</button>
@@ -614,10 +630,10 @@
           <div class="form-group"><label>一撥日期</label><input type="date" id="dfDisb1"></div>
           <div class="form-group"><label>二撥日期</label><input type="date" id="dfDisb2"></div>
         </div>
-        <div class="sub-block-title">二、V9.2.1 財務 A／B 區拆帳（A 區算業績獎金 vs. B 區代收不計業績）</div>
+        <div class="sub-block-title">二、V9.2.3 財務 A／B 區拆帳（A 區僅計服務費＋前佣｜後佣與 B 區代收不計業績）</div>
         <div class="ab-zone ab-zone-a">
           <div class="ab-zone-hdr" style="color:#8A5316;">
-            <span>🅰️ A 區：算業績與六節點獎金（服務費＋前佣＋後佣－介紹人回佣）</span>
+            <span>🅰️ A 區：算業績與六節點獎金（服務費＋前佣｜汽機車後佣不計業績）</span>
             <span class="badge badge-ok" id="lblASectionBadge">A 區母數 $0</span>
           </div>
           <div class="deal-mode-bar">
@@ -659,8 +675,8 @@
           <div id="vehicleCommBlock" class="veh-comm-panel hidden">
             <div style="font-size:13px;font-weight:900;color:#5C4735;margin-bottom:8px;">🚗 汽機車融資佣金（前佣／後佣）</div>
             <div class="grid-2">
-              <div class="form-group" style="margin-bottom:0;"><label>前佣金額 (元)</label><input type="number" id="dfFrontComm" value="0" min="0" oninput="recalcDealSummary()"></div>
-              <div class="form-group" style="margin-bottom:0;"><label>後佣金額 (元)</label><input type="number" id="dfBackComm" value="0" min="0" oninput="recalcDealSummary()"></div>
+              <div class="form-group" style="margin-bottom:0;"><label>前佣金額 (元・計入業績)</label><input type="number" id="dfFrontComm" value="0" min="0" oninput="recalcDealSummary()"></div>
+              <div class="form-group" style="margin-bottom:0;"><label>後佣金額 (元・財務備查不計業績)</label><input type="number" id="dfBackComm" value="0" min="0" oninput="recalcDealSummary()"></div>
             </div>
           </div>
           <button type="button" id="btnToggleSecondaryA" class="secondary-toggle-btn" onclick="toggleSecondaryABlock()">▸ 展開汽機車「前佣／後佣」欄位（複合案件選填）</button>
@@ -683,11 +699,36 @@
           <div class="form-group"><label>✅ 完款日期（填入後推進「完成」並送交會計初審 ➔ 劉總終審）</label><input type="date" id="dfPaidOffDate"></div>
           <div class="form-group"><label>匯入公司款項明細（末五碼／日期金額）</label><input type="text" id="dfRemitDetail" placeholder="例：12/01 匯入公司戶 $120,000（末五碼 88213）"></div>
         </div>
-        <div class="sub-block-title">三、介紹人回佣細項與私密存封拍照歸檔</div>
-        <div class="grid-3">
-          <div class="form-group"><label>介紹人姓名</label><input type="text" id="dfIntroName" placeholder="無則留空"></div>
-          <div class="form-group"><label>介紹人銀行帳號</label><input type="text" id="dfIntroBank" placeholder="銀行代碼＋帳號"></div>
-          <div class="form-group"><label>介紹人回佣金額 (元)</label><input type="number" id="dfIntroFee" value="0" oninput="recalcDealSummary()"></div>
+        <div class="sub-block-title">三、外部轉介紹獎金（公司吸收 20%～30%・不扣員工業績）與私密存封拍照</div>
+        <div class="ext-ref-box">
+          <div style="font-size:12.5px;color:#5B21B6;font-weight:800;margin-bottom:8px;">💸 外部轉介獎金以「服務費＋前佣」為計算母數（後佣不計），全額由公司吸收並彙整至會計待發清冊核銷。</div>
+          <div class="grid-2">
+            <div class="form-group"><label>外部轉介者姓名</label><input type="text" id="dfIntroName" placeholder="無轉介則留空"></div>
+            <div class="form-group"><label>轉介來源管道</label>
+              <select id="dfExtRefSource">
+                <option value="">-- 無／未指定 --</option>
+                <option value="BNI夥伴轉介">BNI夥伴轉介</option>
+                <option value="親友／客戶介紹">親友／客戶介紹</option>
+                <option value="同業／代書轉介">同業／代書轉介</option>
+                <option value="異業合作夥伴">異業合作夥伴</option>
+                <option value="其他外部管道">其他外部管道</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label>轉介獎金比例 (%)</label>
+              <select id="dfExtRefPct" onchange="onExtRefPctChange()">
+                <option value="0">0%（無轉介獎金）</option>
+                <option value="20">20%（公司吸收）</option>
+                <option value="25">25%（公司吸收）</option>
+                <option value="30">30%（公司吸收）</option>
+                <option value="custom">自訂金額</option>
+              </select>
+            </div>
+            <div class="form-group"><label>外部轉介獎金 (元)</label><input type="number" id="dfIntroFee" value="0" min="0" oninput="onExtRefAmtManual()"></div>
+            <div class="form-group"><label>轉介者銀行帳號</label><input type="text" id="dfIntroBank" placeholder="銀行代碼＋帳號"></div>
+          </div>
+          <div id="dfExtRefHint" style="font-size:12px;color:#5B21B6;font-weight:700;">💡 選擇 20%～30% 即自動依（服務費＋前佣）試算公司應發轉介獎金。</div>
         </div>
         <div class="upload-box">
           <div style="font-size:14.5px;font-weight:900;color:#3E3024;margin-bottom:7px;">📸 介紹人存封／匯款憑證手機拍照上傳（零接觸私密歸檔）</div>
@@ -708,7 +749,7 @@
         </div>
         <div class="comm-summary-box">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（服務費＋前佣＋後佣－介紹人回佣）</span>
+            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（服務費＋前佣｜後佣不計・轉介獎金由公司吸收）</span>
             <span style="font-size:12.5px;color:#1E5F74;font-weight:800;" id="dfBSectionSummaryTxt">🅱️ B 區代收(不計業績)：NT$ 0</span>
           </div>
           <div class="comm-big" id="dfNetCommDisplay">NT$ 0</div>
@@ -1751,12 +1792,12 @@
       if (!keep || !document.getElementById('dfUnitName').value) setDealUnitNameValue('', res.staff.unitName || '');
       if (!keep || !document.getElementById('dfWeek').value) setDealWeekFromText(res.config.defaultWeek || getCurrentReportWeekStr());
       setVal('dfSubmitDate', res.config.todayStr || getLocalTodayStr(), keep);
-      // V9.2.2：客戶資料表五欄人員綁定預設為劉學龍（仍可手動修改）
+      // V9.2.3 修正：客戶資料表四欄主管／承辦維持預設劉學龍，唯「引流人員」預設無／未指定，避免無引流誤跳劉總
       setVal('cfBindDeptMgr', liuCode, keep);
       setVal('cfBindUnitMgr', liuCode, keep);
       setVal('cfBindHandler', liuCode, keep);
       setVal('cfBindIntake', liuCode, keep);
-      setVal('cfBindRef', liuCode, keep);
+      if (!keep) setVal('cfBindRef', '', false);
       if (!keep) setVal('dfBindRef', '', false);
       setVal('dfBindIntake', res.staff.code || '', keep);
       setVal('dfBindHandler', res.staff.code || '', keep);
@@ -1784,7 +1825,8 @@
         document.getElementById('cfBindUnitMgr').value = liuCode;
         document.getElementById('cfBindHandler').value = liuCode;
         document.getElementById('cfBindIntake').value = liuCode;
-        cfRefSel.value = c.referralCode || liuCode;
+        // V9.2.3 修正：無引流人時忠實顯示「-- 無／未指派 --」，不自動跳成劉總
+        cfRefSel.value = c.referralCode || '';
         document.getElementById('dfClientName').value = c.clientName;
         document.getElementById('dfPhone').value = c.phone;
         document.getElementById('dfProduct').value = c.loanType || '';
@@ -1878,9 +1920,7 @@
         document.getElementById('cfBindUnitMgr').value = liuDef;
         document.getElementById('cfBindHandler').value = liuDef;
         document.getElementById('cfBindIntake').value = liuDef;
-        if (!document.getElementById('cfBindRef').disabled && !document.getElementById('cfBindRef').value) {
-          document.getElementById('cfBindRef').value = liuDef;
-        }
+        // V9.2.3 修正：新客戶表若無引流人維持空白「-- 無／未指派 --」，不覆寫成劉總
         return;
       }
       document.getElementById('cfFormNo').value = f['客戶資料表單號'] || '';
@@ -1915,8 +1955,8 @@
       if (f['綁定_單位主管']) document.getElementById('cfBindUnitMgr').value = String(f['綁定_單位主管']).toUpperCase();
       if (f['綁定_經辦人員']) document.getElementById('cfBindHandler').value = String(f['綁定_經辦人員']).toUpperCase();
       if (f['綁定_接流人員']) document.getElementById('cfBindIntake').value = String(f['綁定_接流人員']).toUpperCase();
-      if (f['綁定_引流人員'] && !document.getElementById('cfBindRef').disabled) {
-        document.getElementById('cfBindRef').value = String(f['綁定_引流人員']).toUpperCase();
+      if (!document.getElementById('cfBindRef').disabled) {
+        document.getElementById('cfBindRef').value = f['綁定_引流人員'] ? String(f['綁定_引流人員']).toUpperCase() : '';
       }
       try {
         var cc = JSON.parse(f['信用卡明細_JSON'] || '{}');
@@ -1977,6 +2017,11 @@
         document.getElementById('dfServiceFeeAmt').value = 0;
         document.getElementById('dfFrontComm').value = 0;
         document.getElementById('dfBackComm').value = 0;
+        if (document.getElementById('dfIntroName')) document.getElementById('dfIntroName').value = '';
+        if (document.getElementById('dfIntroBank')) document.getElementById('dfIntroBank').value = '';
+        if (document.getElementById('dfIntroFee')) document.getElementById('dfIntroFee').value = 0;
+        if (document.getElementById('dfExtRefSource')) document.getElementById('dfExtRefSource').value = '';
+        if (document.getElementById('dfExtRefPct')) document.getElementById('dfExtRefPct').value = '0';
         STATE.serviceFeeManualEdited = false;
         STATE.secondaryAExpanded = false;
         if (STATE.contractFeeRatePct) {
@@ -2040,17 +2085,28 @@
       document.getElementById('dfTotalCollected').value = d['代收總額'] || 0;
       document.getElementById('dfRemitDetail').value = d['匯入公司款項明細'] || '';
       document.getElementById('dfPaidOffDate').value = String(d['完款日期'] || '').substring(0, 10);
-      document.getElementById('dfIntroName').value = d['介紹人姓名'] || '';
+      document.getElementById('dfIntroName').value = d['外部轉介者姓名'] || d['介紹人姓名'] || '';
       document.getElementById('dfIntroBank').value = d['介紹人銀行帳號'] || '';
-      document.getElementById('dfIntroFee').value = d['介紹人回佣金額'] || 0;
+      var extSrcEl = document.getElementById('dfExtRefSource');
+      if (extSrcEl) ensureSelectHasOption('dfExtRefSource', d['外部轉介來源管道'] || '');
+      if (extSrcEl && !d['外部轉介來源管道']) extSrcEl.value = '';
+      var savedExtAmt = Number(d['外部轉介獎金金額'] !== undefined && d['外部轉介獎金金額'] !== '' ? d['外部轉介獎金金額'] : (d['介紹人回佣金額'] || 0));
+      var savedExtPct = Number(d['外部轉介獎金比例'] || 0);
+      var extPctEl = document.getElementById('dfExtRefPct');
+      if (extPctEl) {
+        if (savedExtPct === 20 || savedExtPct === 25 || savedExtPct === 30) extPctEl.value = String(savedExtPct);
+        else if (savedExtAmt > 0) extPctEl.value = 'custom';
+        else extPctEl.value = '0';
+      }
+      document.getElementById('dfIntroFee').value = savedExtAmt;
       document.getElementById('dfExistingReceiptUrl').value = d['存封拍照雲端連結'] || '';
       // V8.0 六節點角色回填（向下相容舊欄「綁定_專案人員」）
       if (d['綁定_部門主管']) document.getElementById('dfBindDeptMgr').value = String(d['綁定_部門主管']).toUpperCase();
       if (d['綁定_單位主管']) document.getElementById('dfBindUnitMgr').value = String(d['綁定_單位主管']).toUpperCase();
       if (d['綁定_經辦人員']) document.getElementById('dfBindHandler').value = String(d['綁定_經辦人員']).toUpperCase();
       if (d['綁定_接流人員']) document.getElementById('dfBindIntake').value = String(d['綁定_接流人員']).toUpperCase();
-      if (d['綁定_引流人員'] && !document.getElementById('dfBindRef').disabled) {
-        document.getElementById('dfBindRef').value = String(d['綁定_引流人員']).toUpperCase();
+      if (!document.getElementById('dfBindRef').disabled) {
+        document.getElementById('dfBindRef').value = d['綁定_引流人員'] ? String(d['綁定_引流人員']).toUpperCase() : '';
       }
       var savedBoss = String(d['綁定_總經理'] || d['綁定_專案人員'] || getDefaultBossCode(STATE.data)).trim().toUpperCase();
       document.getElementById('dfBindBoss').value = savedBoss;
@@ -2222,7 +2278,21 @@
       var intro = Math.max(0, Math.round(Number(document.getElementById('dfIntroFee').value || 0) || 0));
       var pct = Number(document.getElementById('dfServicePct').value || 0);
       var redline = Number((STATE.data && STATE.data.config && STATE.data.config.redlinePct) || 10);
-      var net = Math.max(0, Math.round(srvFee + front + back - intro));
+      // V9.2.3 業主規則：汽機車後佣不計業績，僅計「服務費＋前佣」；外部轉介獎金由公司吸收不扣 A 區業績
+      var net = Math.max(0, Math.round(srvFee + front));
+      var extPctSel = document.getElementById('dfExtRefPct');
+      var extPctMode = extPctSel ? extPctSel.value : '0';
+      if (extPctMode === '20' || extPctMode === '25' || extPctMode === '30') {
+        intro = Math.round(net * (Number(extPctMode) / 100));
+        var introInp = document.getElementById('dfIntroFee');
+        if (introInp) introInp.value = intro;
+      }
+      var extHintEl = document.getElementById('dfExtRefHint');
+      if (extHintEl) {
+        extHintEl.textContent = intro > 0
+          ? ('💸 公司吸收轉介獎金：NT$ ' + intro.toLocaleString() + (extPctMode !== 'custom' && extPctMode !== '0' ? ('（母數 $' + net.toLocaleString() + ' × ' + extPctMode + '%）') : '（手動輸入）') + '｜完款後自動列入會計待發清冊')
+          : '💡 選擇 20%～30% 即自動依（服務費＋前佣）試算公司應發轉介獎金。';
+      }
       // 服務費自動試算公式提示與差異紅旗稽核
       var autoInfo = computeAutoServiceFeeInfo();
       var syncBtn = document.getElementById('btnSyncDisbFromApproved');
@@ -2277,7 +2347,7 @@
       document.getElementById('dfNetCommDisplay').textContent = 'NT$ ' + net.toLocaleString();
       var bkEl = document.getElementById('dfABreakdownTxt');
       if (bkEl) {
-        bkEl.textContent = '服務費 $' + srvFee.toLocaleString() + ' ＋ 前佣 $' + front.toLocaleString() + ' ＋ 後佣 $' + back.toLocaleString() + ' － 介紹 $' + intro.toLocaleString();
+        bkEl.textContent = '服務費 $' + srvFee.toLocaleString() + ' ＋ 前佣 $' + front.toLocaleString() + (back > 0 ? ('（後佣 $' + back.toLocaleString() + ' 不計業績）') : '') + (intro > 0 ? ('｜💸公司吸收轉介獎金 $' + intro.toLocaleString()) : '');
       }
       var alertBox = document.getElementById('redlineAlertBox');
       alertBox.style.display = (pct > 0 && pct < redline) ? 'block' : 'none';
@@ -2429,11 +2499,11 @@
       var frontVal = Math.max(0, Math.round(Number(document.getElementById('dfFrontComm').value || 0) || 0));
       var backVal = Math.max(0, Math.round(Number(document.getElementById('dfBackComm').value || 0) || 0));
       var introVal = Math.max(0, Math.round(Number(document.getElementById('dfIntroFee').value || 0) || 0));
-      var netPreview = Math.max(0, Math.round(srvFeeVal + frontVal + backVal - introVal));
+      var netPreview = Math.max(0, Math.round(srvFeeVal + frontVal));
       var paidOffDate = document.getElementById('dfPaidOffDate').value.trim();
-      // V9.2.1 完款 $0 防呆攔截：避免未填服務費或前後佣就直接送審
+      // V9.2.3 完款 $0 防呆攔截：汽機車後佣不計業績，僅服務費＋前佣為業績母數
       if (paidOffDate && netPreview <= 0) {
-        showToast('⚠️ 防呆攔截：已填完款日期但 A 區業績為 $0！請補填「服務費金額」或「前／後佣」後再送出。');
+        showToast('⚠️ 防呆攔截：已填完款日期但 A 區業績為 $0（後佣不計業績）！請補填「服務費金額」或「前佣金額」後再送出。');
         focusFieldById(STATE.dealFeeMode === 'VEHICLE' ? 'dfFrontComm' : 'dfServiceFeeAmt');
         return;
       }
@@ -2467,7 +2537,8 @@
                 title: '🧾 完款報件已送交會計初審',
                 desc: savedMsg,
                 extraTone: isBelowRedline ? 'danger' : 'ok',
-                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b>（服務費 $' + Number(res.serviceFeeAmount || 0).toLocaleString() + '｜前佣 $' + Number(res.frontComm || 0).toLocaleString() + '｜後佣 $' + Number(res.backComm || 0).toLocaleString() + '）<br>' +
+                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b>（服務費 $' + Number(res.serviceFeeAmount || 0).toLocaleString() + '＋前佣 $' + Number(res.frontComm || 0).toLocaleString() + (Number(res.backComm || 0) > 0 ? ('；後佣 $' + Number(res.backComm || 0).toLocaleString() + '不計業績') : '') + '）<br>' +
+                           (Number(res.extRefBonus || 0) > 0 ? ('💸 外部轉介獎金（公司吸收）：<b>NT$ ' + Number(res.extRefBonus || 0).toLocaleString() + '</b>（對象：' + esc(res.extRefName || '-') + '）<br>') : '') +
                            (res.serviceFeeDiffFlag && res.serviceFeeDiffFlag.indexOf('手動調整') !== -1 ? ('⚠️ 服務費差異備註：<b>' + esc(res.serviceFeeDiffFlag) + '</b><br>') : '') +
                            '🅱️ B 區代收(不計業績)：<b>NT$ ' + Number(res.bSectionTotal || 0).toLocaleString() + '</b><br>' +
                            '📌 審核流程：<b>經辦送件（節點 9 完成）➔ 會計初審 ➔ 劉總終審算獎並結案釋出水位</b>。' +
@@ -2528,6 +2599,10 @@
           introducerName: document.getElementById('dfIntroName').value,
           introducerBank: document.getElementById('dfIntroBank').value,
           introducerFee: document.getElementById('dfIntroFee').value,
+          extRefName: document.getElementById('dfIntroName').value,
+          extRefSource: document.getElementById('dfExtRefSource') ? document.getElementById('dfExtRefSource').value : '',
+          extRefPct: (function(){ var v = document.getElementById('dfExtRefPct') ? document.getElementById('dfExtRefPct').value : '0'; return (v === 'custom') ? 0 : Number(v || 0); })(),
+          extRefBonus: document.getElementById('dfIntroFee').value,
           existingReceiptUrl: document.getElementById('dfExistingReceiptUrl').value,
           receiptImageBase64: STATE.compressedReceiptBase64,
           bindReferral: document.getElementById('dfBindRef').value,
@@ -2589,12 +2664,14 @@
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '｜前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + '｜後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (Number(d['後佣金額'] || 0) > 0 ? ('；後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+              (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('<br><span style="color:#5B21B6;font-weight:800;">💸 外部轉介獎金：$' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString() + '（' + esc(d['外部轉介者姓名'] || d['介紹人姓名'] || '-') + '｜' + esc(d['轉介獎金發放狀態'] || '待發放') + '）</span>') : '') +
               (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
               (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
               '<div class="rec-btn-row">' +
                 (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">💰 報件</button>' : '') +
+                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="openFormsTimeline(\'' + esc(caseId) + '\',\'' + esc(d['客戶姓名'] || '') + '\')">🕒 成交軌跡</button>' : '') +
                 (hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureReceipt(\'' + esc(dealNo) + '\')">📸 調閱存封</button>' : '') +
                 (caseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureContractByCase(\'' + esc(caseId) + '\')">📄 調閱簽約</button>' : '') +
               '</div>' +
@@ -2611,6 +2688,7 @@
               '<div class="rec-btn-row">' +
                 (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'client\')">✏️ 編輯客戶表</button>' : '') +
                 (caseId ? '<button type="button" class="btn btn-gold btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">💰 報件</button>' : '') +
+                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="openFormsTimeline(\'' + esc(caseId) + '\',\'' + esc(f['客戶姓名'] || '') + '\')">🕒 成交軌跡</button>' : '') +
                 (caseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureContractByCase(\'' + esc(caseId) + '\')">📄 調閱簽約</button>' : '') +
               '</div>' +
             '</div>';
@@ -2758,6 +2836,63 @@
       });
     }
 
+
+    function onExtRefPctChange() {
+      var sel = document.getElementById('dfExtRefPct');
+      if (sel && sel.value === '0') {
+        var inp = document.getElementById('dfIntroFee');
+        if (inp) inp.value = 0;
+      }
+      recalcDealSummary();
+    }
+    function onExtRefAmtManual() {
+      var sel = document.getElementById('dfExtRefPct');
+      var amt = Math.max(0, Math.round(Number((document.getElementById('dfIntroFee') || {}).value || 0) || 0));
+      if (sel && amt > 0 && sel.value !== 'custom') sel.value = 'custom';
+      else if (sel && amt === 0) sel.value = '0';
+      recalcDealSummary();
+    }
+    function closeFormsTimeline() {
+      var m = document.getElementById('formsTimelineMask');
+      if (m) m.classList.remove('show');
+    }
+    function openFormsTimeline(caseId, clientName) {
+      if (!caseId) return showToast('缺少案件編號');
+      var ban = document.getElementById('formsTlBanner');
+      var body = document.getElementById('formsTlBody');
+      if (ban) ban.innerHTML = '📋 客戶：<b>' + esc(clientName || '-') + '</b>｜案號：<b>' + esc(caseId) + '</b>';
+      if (body) body.innerHTML = '<div style="text-align:center;padding:22px;color:#7A6A5B;font-weight:700;">⏳ 正在讀取表 2 成交與作業軌跡...</div>';
+      var m = document.getElementById('formsTimelineMask');
+      if (m) m.classList.add('show');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.success) {
+            if (body) body.innerHTML = '<div style="text-align:center;padding:18px;color:#9B1C1C;font-weight:700;">⚠️ ' + esc((res && res.message) || '查無軌跡資料或權限不足') + '</div>';
+            return;
+          }
+          var items = res.timeline || res.logs || res.records || res.items || [];
+          if (!items.length) {
+            if (body) body.innerHTML = '<div style="text-align:center;padding:20px;color:#7A6A5B;">此案件目前尚無歷史異動封存紀錄。</div>';
+            return;
+          }
+          var html = '<div style="font-size:12px;color:#7A6A5B;margin-bottom:8px;font-weight:700;">共 ' + items.length + ' 筆不可竄改封存軌跡（最新優先）：</div><div class="tl-wrap">';
+          html += items.map(function(it) {
+            var tVal = it.time || it.timestamp || it.createdAt || it['異動時間'] || it['封存時間'] || '-';
+            var fVal = it.field || it.fieldName || it.title || it['變更欄位名稱'] || '紀錄更新';
+            var oVal = it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || '');
+            var nVal = it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || '');
+            var det = it.detail || it.summary || it.text || '';
+            var op = it.operator || it.operatorName || it['操作人代碼或UID'] || '';
+            var diffHtml = det ? esc(det) : ('舊值：<b>' + esc(oVal || '(空)') + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + esc(nVal || '(空)') + '</b>');
+            return '<div class="tl-item"><div style="font-size:11.5px;color:#7A6A5B;font-weight:800;">🕒 ' + esc(tVal) + '</div><div style="font-weight:900;color:#3E3024;margin:2px 0;">📌 ' + esc(fVal) + '</div><div style="color:#5C4735;word-break:break-word;">' + diffHtml + '</div>' + (op ? ('<div style="font-size:11px;color:#8A7A6B;margin-top:3px;">操作：' + esc(op) + '</div>') : '') + '</div>';
+          }).join('') + '</div>';
+          if (body) body.innerHTML = html;
+        })
+        .withFailureHandler(function(err) {
+          if (body) body.innerHTML = '<div style="text-align:center;padding:18px;color:#9B1C1C;">連線失敗：' + esc(err.message) + '</div>';
+        })
+        .Phase1_apiGetCaseTimeline({ lineUid: STATE.lineUid, phone: STATE.phone, staffCode: STATE.staffCode, operatorCode: STATE.staffCode, caseId: caseId });
+    }
   </script>
 </body>
 </html>
