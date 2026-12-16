@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.3 劉總決策戰情室・外部轉介核銷與全庫總查</title>
+  <title>三貸同堂｜V9.2.4 劉總決策戰情室・雙審一鍵全覽核帳抽屜</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -184,6 +184,39 @@
       .hdr-row { flex-wrap: wrap; }
       .hdr-actions { width: 100%; justify-content: flex-end; margin-top: 2px; }
     }
+    /* ==================== V9.2.4 雙審一鍵全覽核帳抽屜樣式 ==================== */
+    .btn-audit-inspect { background: linear-gradient(135deg, #3E3024 0%, #7C4D16 100%); color: #FFF8EE; box-shadow: 0 3px 10px rgba(62,48,36,0.22); }
+    #modalAuditReject { z-index: 92; }
+    #modalAuditBundle { z-index: 88; align-items: flex-end; }
+    .ab-sheet { background: #FAF7F2; width: 100%; max-width: 780px; height: 93vh; max-height: 93vh; border-radius: 20px 20px 0 0; border-top: 4px solid var(--caramel); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -10px 34px rgba(62,48,36,0.28); }
+    .ab-hdr { background: linear-gradient(135deg, #3E3024 0%, #5C4735 100%); color: #FFF8EE; padding: 12px 15px 10px; flex-shrink: 0; }
+    .ab-hdr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .ab-hdr-title { font-size: 16px; font-weight: 900; line-height: 1.3; }
+    .ab-hdr-sub { font-size: 12px; color: #EADBC8; margin-top: 2px; }
+    .ab-nav-pills { display: flex; gap: 5px; overflow-x: auto; padding-top: 8px; }
+    .ab-nav-pill { border: 1px solid rgba(255,248,238,0.32); background: rgba(255,255,255,0.12); color: #FFF8EE; padding: 4px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .ab-nav-pill:hover { background: rgba(255,255,255,0.24); }
+    .ab-scroll { flex: 1; overflow-y: auto; padding: 13px 14px 22px; -webkit-overflow-scrolling: touch; }
+    .ab-sec { background: #FFFFFF; border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 13px; margin-bottom: 11px; box-shadow: 0 2px 8px rgba(62,48,36,0.04); }
+    .ab-sec-title { font-size: 14.5px; font-weight: 900; color: var(--espresso); margin: 0 0 9px; padding-left: 9px; border-left: 4px solid var(--caramel); display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ab-kpi-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; }
+    @media (min-width: 560px) { .ab-kpi-row { grid-template-columns: repeat(4, 1fr); } }
+    .ab-kpi { background: #FCF9F4; border: 1.5px solid #E6D9C8; border-radius: 11px; padding: 8px 7px; text-align: center; }
+    .ab-kpi.ok { background: #EDF9F3; border-color: #8FD4B6; }
+    .ab-kpi.purple { background: #F5F3FF; border-color: #C4B5FD; }
+    .ab-kpi.blue { background: #F4F8FB; border-color: #A8CBE0; }
+    .ab-kpi-lbl { font-size: 11px; color: #7A6A5B; font-weight: 800; }
+    .ab-kpi-val { font-size: 16px; font-weight: 900; color: #3E3024; margin-top: 2px; }
+    .ab-kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12.5px; }
+    @media (max-width: 440px) { .ab-kv-grid { grid-template-columns: 1fr; } }
+    .ab-kv { background: #FCF9F4; border: 1px solid #EFE5D8; border-radius: 8px; padding: 6px 9px; line-height: 1.45; }
+    .ab-kv.full { grid-column: 1 / -1; }
+    .ab-k { display: block; font-size: 11px; color: #8A7A6B; font-weight: 800; }
+    .ab-v { color: #3E3024; font-weight: 700; word-break: break-word; }
+    .ab-sub-list { margin-top: 7px; background: #FAF7F2; border: 1px dashed #D8C3A8; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; color: #5C4735; line-height: 1.6; }
+    .ab-ftr { flex-shrink: 0; background: #FFFFFF; border-top: 2px solid var(--milk-tea); padding: 10px 13px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: space-between; box-shadow: 0 -4px 14px rgba(62,48,36,0.08); }
+    .ab-ftr-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; }
+    .ab-ftr-actions .btn { flex: 1; min-width: 120px; padding: 10px 12px; font-size: 13.5px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -364,6 +397,36 @@
       </div>
       <input type="text" id="bossQaSearch" placeholder="🔍 輸入關鍵字：後佣、轉介獎金、無引流、ERP、離職、破頂..." oninput="renderBossQaList()" style="margin-bottom:10px;">
       <div id="bossQaList" style="max-height:58vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+  <!-- V9.2.4 雙審一鍵全覽核帳抽屜（表5報件＋表6簽約存封＋表4客戶徵信＋表1水庫＋六節點試算＋表2軌跡・原地直接通過／退件） -->
+  <div id="modalAuditBundle" class="modal-bg" onclick="if(event.target===this) closeAuditBundleModal();">
+    <div class="ab-sheet">
+      <div class="ab-hdr">
+        <div class="ab-hdr-top">
+          <div style="min-width:0;flex:1;">
+            <div class="ab-hdr-title" id="abHdrTitle">🔎 一鍵全覽核帳抽屜</div>
+            <div class="ab-hdr-sub" id="abHdrSub">載入全案五表資料中...</div>
+          </div>
+          <button type="button" class="guide-close" style="background:rgba(255,255,255,0.18);color:#FFF8EE;flex-shrink:0;" onclick="closeAuditBundleModal()" aria-label="關閉">✕</button>
+        </div>
+        <div class="ab-nav-pills">
+          <button type="button" class="ab-nav-pill" onclick="scrollAuditSection('abSecDeal')">💰 報件拆帳</button>
+          <button type="button" class="ab-nav-pill" onclick="scrollAuditSection('abSecVault')">📄 合約憑證</button>
+          <button type="button" class="ab-nav-pill" onclick="scrollAuditSection('abSecClient')">📋 客戶資料表</button>
+          <button type="button" class="ab-nav-pill" onclick="scrollAuditSection('abSecPool')">🌊 水庫進度</button>
+          <button type="button" class="ab-nav-pill" onclick="scrollAuditSection('abSecComm')">🏅 分潤試算</button>
+          <button type="button" class="ab-nav-pill" onclick="scrollAuditSection('abSecTimeline')">🕒 表2軌跡</button>
+        </div>
+      </div>
+      <div id="abBody" class="ab-scroll">
+        <div style="text-align:center;padding:32px 16px;color:#7C5225;font-weight:800;">⏳ 正在一次彙整該客戶完整 5 大表資料...</div>
+      </div>
+      <div id="abFooter" class="ab-ftr">
+        <div class="ab-ftr-actions">
+          <button type="button" class="btn btn-outline" onclick="closeAuditBundleModal()">關閉視窗</button>
+        </div>
+      </div>
     </div>
   </div>
   <div id="loginWall" class="container hidden">
@@ -2183,6 +2246,7 @@
                 '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算業績母數：<b style="color:#145C41;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>＋前佣 ' + fmtMoney(frAmt) + (bkAmt > 0 ? ('；<span style="color:#8A7A6B;">後佣 ' + fmtMoney(bkAmt) + ' 不計業績</span>') : '') + '）<br>📐 計費參考：' + disbTxt + '<br>🅱️ B 區代收(不計業績)：<b style="color:#1E5F74;">' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）' + (d.remittanceDetail ? ('<br>🏦 匯入明細：' + esc(d.remittanceDetail)) : '') + (d.abSplitMemo ? ('<br>📝 拆帳備註：' + esc(d.abSplitMemo)) : '') + '</div>' +
                 extRefBanner + diffBanner + zeroWarn +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
+                  '<button type="button" class="btn btn-audit-inspect btn-sm" onclick="openAuditBundleModal(\'' + esc(d.dealNo) + '\',\'ACCOUNTING\')">🔎 一鍵核對全案資料</button>' +
                   (canAcct ? '<button type="button" class="btn btn-success btn-sm" onclick="execAccountingAudit(\'' + esc(d.dealNo) + '\',\'APPROVE\')">✅ 會計初審通過（送劉總終審）</button>' : '') +
                   (canAcct ? '<button type="button" class="btn btn-danger btn-sm" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'ACCOUNTING\',\'' + esc(d.clientName) + '\')">↩️ 填因退件修正</button>' : '') +
                   (d.hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(d.dealNo) + '\')">📸 調閱存封</button>' : '') +
@@ -2211,6 +2275,7 @@
                 '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算獎母數：<b style="color:#9A5B1F;font-size:14.5px;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>＋前佣 ' + fmtMoney(frAmt) + (bkAmt > 0 ? ('；<span style="color:#8A7A6B;">後佣 ' + fmtMoney(bkAmt) + ' 不計業績</span>') : '') + '）<br>📐 計費參考：' + disbTxt + '｜🅱️ B 區代收(不計業績)：<b>' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）<br>👨‍💼 經辦：' + esc(d.handlerName) + '｜完款日：' + esc(d.paidOffDate || '-') + '</div>' +
                 extRefBannerB + diffBanner + zeroWarn +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
+                  '<button type="button" class="btn btn-audit-inspect btn-sm" onclick="openAuditBundleModal(\'' + esc(d.dealNo) + '\',\'BOSS\')">🔎 一鍵核對全案資料</button>' +
                   (isBoss ? '<button type="button" class="btn btn-gold btn-sm" onclick="execBossFinalApprove(\'' + esc(d.dealNo) + '\',\'APPROVE\')">🎉 劉總最終核准算獎結案</button>' : '') +
                   (isBoss ? '<button type="button" class="btn btn-danger btn-sm" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'BOSS\',\'' + esc(d.clientName) + '\')">↩️ 終審退件</button>' : '') +
                   (d.hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(d.dealNo) + '\')">📸 存封</button>' : '') +
@@ -2225,7 +2290,7 @@
           rejCard.classList.remove('hidden');
           if (rejBadge) rejBadge.textContent = rejList.length + ' 筆';
           rejBox.innerHTML = rejList.map(function(d) {
-            return '<div class="list-row"><div><b style="color:#9B1C1C;">' + esc(d.clientName) + ' (' + esc(d.dealNo) + ')</b><br><span style="font-size:12.5px;color:#8E2424;">退件原因：' + esc(d.accountingRejectReason || d.bossFinalNote || '-') + '</span></div><span class="badge badge-red">待修正重送</span></div>';
+            return '<div class="list-row"><div style="flex:1;"><b style="color:#9B1C1C;">' + esc(d.clientName) + ' (' + esc(d.dealNo) + ')</b><br><span style="font-size:12.5px;color:#8E2424;">退件原因：' + esc(d.accountingRejectReason || d.bossFinalNote || '-') + '</span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;"><span class="badge badge-red">待修正重送</span><button type="button" class="btn btn-audit-inspect btn-sm" style="padding:4px 8px;font-size:12px;" onclick="openAuditBundleModal(\'' + esc(d.dealNo) + '\',\'VIEW\')">🔎 全覽</button></div></div>';
           }).join('');
         } else {
           rejCard.classList.add('hidden');
@@ -2240,6 +2305,7 @@
         .withSuccessHandler(function(r) {
           releaseActionLock('accAudit_' + dealNo); setLoading(false);
           if (!r || !r.success) return showToast((r && r.message) || '會計初審失敗');
+          closeAuditBundleModal();
           clearAllBossSwrCache(); showToast(r.message || '✅ 會計初審通過！');
           reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
@@ -2254,6 +2320,7 @@
         .withSuccessHandler(function(r) {
           releaseActionLock('bossFinal_' + dealNo); setLoading(false);
           if (!r || !r.success) return showToast((r && r.message) || '終審核准失敗');
+          closeAuditBundleModal();
           clearAllBossSwrCache();
           var rf = r.refillResult || {};
           reloadWarRoom(function() {
@@ -2290,6 +2357,7 @@
         .withSuccessHandler(function(r) {
           releaseActionLock('auditRej_' + dealNo, 'btnSubmitAuditReject'); setLoading(false); closeModal('modalAuditReject');
           if (!r || !r.success) return showToast((r && r.message) || '退件處理失敗');
+          closeAuditBundleModal();
           clearAllBossSwrCache(); showToast(r.message || '↩️ 已退件並通知修正');
           reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
@@ -2813,6 +2881,7 @@
                   '🏦 轉介者帳號：<b>' + esc(it.extRefBank || '尚未填寫帳號') + '</b>｜經辦：' + esc(it.handlerName) +
                 '</div>' +
                 '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+                  '<button type="button" class="btn btn-audit-inspect btn-sm" onclick="openAuditBundleModal(\'' + esc(it.dealNo) + '\',\'VIEW\')">🔎 核對全案</button>' +
                   (canMark ? '<button type="button" class="btn btn-success btn-sm" onclick="toggleExternalRefPaid(\'' + esc(it.dealNo) + '\', true, \'' + esc(it.extRefName) + '\', ' + Number(it.extRefBonus || 0) + ')">☑️ 匯款完成・打勾已發放</button>' : '') +
                   (it.hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(it.dealNo) + '\')">📸 調閱存封</button>' : '') +
                 '</div></div>';
@@ -2920,6 +2989,7 @@
         .Dept06_apiGetStaffPerfDetail({ operatorCode: BOSS.staffCode, targetStaffCode: staffCode, period: BOSS.period });
     }
     var BOSS_QA_ITEMS = [
+      { q: '會計初審或劉總終審時，怎麼一次看完該客戶所有資料不用兩邊跑？', a: 'V9.2.4 起，於「分潤算獎」任一張待審卡片點擊【🔎 一鍵核對全案資料】，原地即展開一頁式核帳抽屜，整合《表 5》報件拆帳、《表 6》私密簽約與存封預覽、《表 4》完整客戶資料表、《表 1》水庫進度、六節點預估分潤與《表 2》軌跡；核對完畢直接於視窗最下方點【✅ 通過】或【↩️ 退件】即可完成！' },
       { q: '汽機車貸款的「後佣」會不會算進業績或轉介獎金？', a: '不會。依 V9.2.3 業主規則，只有「公司實收服務費」與「前佣」計入 A 區業績母數及外部轉介獎金（20%～30%）試算；後佣僅留存於《表 5》財務備查。' },
       { q: '外部轉介獎金（20%～30%）會扣員工的業績嗎？會計如何核銷？', a: '不扣員工 A 區業績，全額由公司吸收並自「公司淨留存毛利」獨立列帳。完款案件會自動集中於「分潤算獎 ➔ 💸 外部轉介獎金待發清冊」，會計匯款後點「☑️ 匯款完成・打勾已發放」即可留痕防重發。' },
       { q: '客戶資料表或報件單沒有引流人時怎麼選？', a: '直接選「-- 無／未指派 --」即可正常存檔，不會再自動跳回劉學龍（S001）；算獎時該筆「引流」節點獎金自動計為 $0。' },
@@ -2943,6 +3013,358 @@
         : list.map(function(it) {
             return '<div class="audit-card"><div style="font-weight:900;color:#3E3024;margin-bottom:4px;">❓ ' + esc(it.q) + '</div><div style="font-size:13px;color:#5C4735;line-height:1.6;">💡 ' + esc(it.a) + '</div></div>';
           }).join('');
+    }
+
+    // ==================== V9.2.4 雙審一鍵全覽核帳抽屜引擎（0 跳頁・核完直接按通過／退件） ====================
+    var AUDIT_BUNDLE_STATE = { dealNo: '', stage: 'VIEW', data: null };
+    function closeAuditBundleModal() {
+      var el = document.getElementById('modalAuditBundle');
+      if (el) el.classList.remove('open');
+    }
+    function scrollAuditSection(secId) {
+      var target = document.getElementById(secId);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function abKv(label, val, isFull) {
+      var txt = (val === undefined || val === null || String(val).trim() === '') ? '—' : String(val);
+      return '<div class="ab-kv' + (isFull ? ' full' : '') + '"><span class="ab-k">' + esc(label) + '</span><span class="ab-v">' + esc(txt) + '</span></div>';
+    }
+    function abKvHtml(label, rawHtml, isFull) {
+      return '<div class="ab-kv' + (isFull ? ' full' : '') + '"><span class="ab-k">' + esc(label) + '</span><span class="ab-v">' + rawHtml + '</span></div>';
+    }
+    function fmtJsonItemsList(arr, kind) {
+      if (!Array.isArray(arr) || arr.length === 0) return '無紀錄';
+      return arr.map(function(it, idx) {
+        if (!it || typeof it !== 'object') return (idx + 1) + '. ' + esc(String(it || ''));
+        if (kind === 'cc') {
+          var bank = it.bank || it.name || it.issuer || '信用卡';
+          var lim = it.limit || it.creditLimit || '';
+          var bal = it.balance || it.used || it.revolving || '';
+          var pay = it.monthlyPay || it.pay || '';
+          return (idx + 1) + '. <b>' + esc(bank) + '</b>' +
+            (lim ? ('｜額度 ' + esc(lim)) : '') +
+            (bal ? ('｜餘額/循環 ' + esc(bal)) : '') +
+            (pay ? ('｜月付 ' + esc(pay)) : '');
+        }
+        if (kind === 'car') {
+          var brand = it.brand || it.model || it.type || '車輛';
+          var yr = it.year || '';
+          var plate = it.plate || it.plateNo || '';
+          var loan = it.loan || it.loanBal || it.bank || '';
+          return (idx + 1) + '. <b>' + esc(brand) + '</b>' +
+            (yr ? ('（' + esc(yr) + '年）') : '') +
+            (plate ? ('｜車號 ' + esc(plate)) : '') +
+            (loan ? ('｜貸款 ' + esc(loan)) : '');
+        }
+        var lBank = it.bank || it.lender || it.type || it.name || '貸款項目';
+        var lBal = it.balance || it.amount || it.remain || '';
+        var lPay = it.monthlyPay || it.pay || '';
+        var lNote = it.note || it.status || '';
+        return (idx + 1) + '. <b>' + esc(lBank) + '</b>' +
+          (lBal ? ('｜餘額/額度 ' + esc(lBal)) : '') +
+          (lPay ? ('｜月付 ' + esc(lPay)) : '') +
+          (lNote ? ('｜' + esc(lNote)) : '');
+      }).join('<br>');
+    }
+    function openAuditBundleModal(dealNo, stage) {
+      if (!dealNo) return showToast('缺少報件單號');
+      AUDIT_BUNDLE_STATE = { dealNo: dealNo, stage: stage || 'VIEW', data: null };
+      document.getElementById('abHdrTitle').textContent = '🔎 一鍵核對全案資料｜' + dealNo;
+      document.getElementById('abHdrSub').textContent = '⏳ 正在聚合表 5 報件、表 6 簽約存封、表 4 客戶表、表 1 水庫、六節點分潤與表 2 軌跡...';
+      document.getElementById('abBody').innerHTML =
+        '<div class="skeleton-card"><div class="skeleton-line med"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>' +
+        '<div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line med"></div></div>';
+      document.getElementById('abFooter').innerHTML =
+        '<div class="ab-ftr-actions"><button type="button" class="btn btn-outline" onclick="closeAuditBundleModal()">關閉視窗</button></div>';
+      openModal('modalAuditBundle');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.success) {
+            document.getElementById('abHdrSub').textContent = '⚠️ 載入失敗';
+            document.getElementById('abBody').innerHTML =
+              '<div class="ab-sec" style="border-color:#F3A6A6;background:#FFF5F5;color:#9B1C1C;text-align:center;padding:22px;font-weight:800;">⚠️ ' +
+              esc((res && res.message) || '查無此報件單資料或權限不足') + '</div>';
+            return;
+          }
+          AUDIT_BUNDLE_STATE.data = res;
+          renderAuditBundleContent(res, AUDIT_BUNDLE_STATE.stage);
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('abHdrSub').textContent = '⚠️ 連線異常';
+          document.getElementById('abBody').innerHTML =
+            '<div class="ab-sec" style="border-color:#F3A6A6;background:#FFF5F5;color:#9B1C1C;text-align:center;padding:22px;font-weight:800;">連線異常：' +
+            esc(err.message) + '<br><span style="font-size:12px;font-weight:600;">請確認 GAS 已更新並重新部署 V9.2.4 新版本。</span></div>';
+        })
+        .Phase3_apiGetDealAuditBundle({
+          operatorCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          dealNo: dealNo,
+          forceRefresh: true
+        });
+    }
+
+    function renderAuditBundleContent(res, stage) {
+      var d = res.deal || {};
+      var cf = res.clientForm || null;
+      var pc = res.poolCase || null;
+      var esigns = res.esignList || [];
+      var timeline = res.timeline || [];
+      var est = res.estCommission || {};
+      var settled = res.settledCommission || null;
+      var perms = res.permissions || {};
+
+      var stageBadge = (d.accountingStatus === '待會計初審')
+        ? '🧾 第一關：待會計初審'
+        : ((d.accountingStatus === '會計初審通過' && d.bossFinalStatus.indexOf('已核准') === -1 && d.bossFinalStatus.indexOf('退件') === -1 && d.commissionStatus.indexOf('已拋轉算獎') === -1)
+            ? '👑 第二關：待劉總終審'
+            : (d.bossFinalStatus || d.accountingStatus || '檢視模式'));
+
+      document.getElementById('abHdrTitle').textContent =
+        '🔎 ' + (d.clientName || '客戶') + '｜' + (d.productName || '專案報件');
+      document.getElementById('abHdrSub').textContent =
+        '單號 ' + (d.dealNo || '-') + '｜案號 ' + (d.caseId || '未綁定') + '｜' + stageBadge;
+
+      var htmlParts = [];
+
+      // ==================== 區塊 1：表 5 報件金額與拆帳總覽 ====================
+      var alertsHtml = '';
+      if (Number(d.aSectionBase || 0) <= 0) {
+        alertsHtml += '<div style="margin-bottom:7px;padding:8px 10px;border-radius:9px;background:#FFF5F5;border:1.5px solid #C53030;color:#9B1C1C;font-size:12.5px;font-weight:800;">🚨 A 區業績計算母數為 $0（汽機車後佣不計業績，僅計「服務費＋前佣」），請退件修正！</div>';
+      }
+      if (d.isBelowRedline) {
+        alertsHtml += '<div style="margin-bottom:7px;padding:8px 10px;border-radius:9px;background:#FFF5F5;border:1px solid #F3A6A6;color:#9B1C1C;font-size:12.5px;font-weight:800;">⚠️ 服務費率低於公司紅線（' + esc(d.serviceFeePct) + '%）｜特批狀態：' + esc(d.redlineStatus) + '</div>';
+      }
+      if (d.isServiceFeeAdjusted || String(d.serviceFeeDiffFlag || '').indexOf('手動調整') !== -1) {
+        alertsHtml += '<div style="margin-bottom:7px;padding:8px 10px;border-radius:9px;background:#FFF8EB;border:1px solid #D97706;color:#9A3412;font-size:12.5px;font-weight:800;">⚠️ 服務費手動調價提醒：' + esc(d.serviceFeeDiffFlag) + '（系統公式試算 ' + fmtMoney(d.autoCalcServiceFee) + ' vs 實收 ' + fmtMoney(d.serviceFeeAmount) + '）</div>';
+      }
+      if (d.accountingRejectReason || (d.bossFinalStatus && d.bossFinalStatus.indexOf('退件') !== -1)) {
+        alertsHtml += '<div style="margin-bottom:7px;padding:8px 10px;border-radius:9px;background:#FFF5F5;border:1px solid #F3A6A6;color:#9B1C1C;font-size:12.5px;font-weight:800;">↩️ 先前退件紀錄：' + esc(d.accountingRejectReason || d.bossFinalNote || '-') + '</div>';
+      }
+
+      var bItemsListHtml = (d.bSectionItems && d.bSectionItems.length)
+        ? d.bSectionItems.map(function(it) {
+            return '• <b>' + esc(it.item) + '</b>：' + fmtMoney(it.amount) + (it.note ? ('（' + esc(it.note) + '）') : '');
+          }).join('<br>')
+        : '無 B 區代收細目';
+
+      var extRefHtml = Number(d.extRefBonus || 0) > 0
+        ? ('<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1.5px solid #C4B5FD;font-size:12.5px;color:#4C1D95;line-height:1.65;">' +
+           '<b>💸 外部轉介獎金專區（公司吸收・不扣員工業績）</b><br>' +
+           '對象：<b>' + esc(d.extRefName || '未填') + '</b>｜來源管道：<b>' + esc(d.extRefSource || '未填') + '</b><br>' +
+           '比例與金額：<b>' + esc(d.extRefPct || 0) + '% ＝ ' + fmtMoney(d.extRefBonus) + '</b>｜發放狀態：<b>' + esc(d.extRefStatus || '待發放') + '</b>' +
+           (d.extRefAuditor ? ('（核銷：' + esc(d.extRefAuditor) + ' ' + esc(d.extRefPaidAt) + '）') : '') + '<br>' +
+           '🏦 轉介銀行帳號：<b>' + esc(d.extRefBank || '尚未填寫帳號') + '</b>' +
+           '</div>')
+        : '';
+
+      var rRoles = d.roles || {};
+      htmlParts.push(
+        '<div id="abSecDeal" class="ab-sec">' +
+          '<div class="ab-sec-title"><span>💰 1. 報件金額、A/B 區拆帳與綁定角色（《表 5》）</span><span class="badge badge-gold">' + esc(d.unitName || '總部') + '・' + esc(d.reportWeek || '-') + '</span></div>' +
+          alertsHtml +
+          '<div class="ab-kpi-row">' +
+            '<div class="ab-kpi ok"><div class="ab-kpi-lbl">🅰️ A 區業績母數</div><div class="ab-kpi-val" style="color:#145C41;">' + fmtMoney(d.aSectionBase) + '</div></div>' +
+            '<div class="ab-kpi blue"><div class="ab-kpi-lbl">🅱️ B 區代收(不計績)</div><div class="ab-kpi-val" style="color:#1E5F74;">' + fmtMoney(d.bSectionTotal) + '</div></div>' +
+            '<div class="ab-kpi purple"><div class="ab-kpi-lbl">💸 外部轉介(公司吸收)</div><div class="ab-kpi-val" style="color:#5B21B6;">' + fmtMoney(d.extRefBonus) + '</div></div>' +
+            '<div class="ab-kpi"><div class="ab-kpi-lbl">🚗 後佣(備查不計績)</div><div class="ab-kpi-val" style="color:#7A6A5B;">' + fmtMoney(d.backComm) + '</div></div>' +
+          '</div>' +
+          '<div class="ab-kv-grid">' +
+            abKv('客戶姓名／手機', (d.clientName || '-') + '（' + (d.phone || '無電話') + '）') +
+            abKv('產品專案／送件窗口', (d.productName || '-') + '／' + (d.submitWindow || '-')) +
+            abKv('核准額度／實際撥款', (d.approvedWan ? (d.approvedWan + ' 萬') : '-') + '／' + (Number(d.disbursedAmount || 0) > 0 ? fmtMoney(d.disbursedAmount) : '未填撥款額')) +
+            abKv('服務費率／實收服務費', (d.serviceFeePct || 0) + '%／' + fmtMoney(d.serviceFeeAmount) + '（公式 ' + fmtMoney(d.autoCalcServiceFee) + '）') +
+            abKv('前佣／後佣（不計績）', '前佣 ' + fmtMoney(d.frontComm) + '｜後佣 ' + fmtMoney(d.backComm)) +
+            abKv('完款日期／收費方式', (d.paidOffDate || '未完款') + '／' + (d.chargeMethod || '-')) +
+            abKv('送件日／對保日與方式', (d.submitDate || '-') + '／' + (d.signDate || '-') + (d.signMethod ? (' (' + d.signMethod + ')') : '')) +
+            abKv('一撥日／二撥日', (d.firstDisbDate || '-') + '／' + (d.secondDisbDate || '-')) +
+            abKv('代收總額／代墊加收', fmtMoney(d.totalCollected) + '／' + (d.advanceFee || '無')) +
+            abKv('再追蹤年月／建檔時間', (d.retrackYm || '未設定') + '／' + (String(d.createdAt || '').substring(0, 16) || '-')) +
+            abKv('匯入公司款項明細', d.remittanceDetail || '未填寫', true) +
+            abKv('A/B 區拆帳備註', d.abSplitMemo || '無', true) +
+            abKvHtml('六節點綁定人員（表 5）',
+              '📣 引流：<b>' + esc(rRoles.referral) + '</b>｜📞 接流：<b>' + esc(rRoles.intake) + '</b>｜💼 經辦：<b>' + esc(rRoles.handler) + '</b><br>' +
+              '🎖️ 單位主管：<b>' + esc(rRoles.unitMgr) + '</b>｜🏢 部門主管：<b>' + esc(rRoles.deptMgr) + '</b>｜👑 總經理：<b>' + esc(rRoles.boss) + '</b>｜📝 登錄：<b>' + esc(rRoles.operator) + '</b>', true) +
+            abKv('雙審現況紀錄',
+              '會計初審：' + (d.accountingStatus || '-') + (d.accountingAuditor ? ('（' + d.accountingAuditor + ' ' + String(d.accountingAuditedAt || '').substring(5, 16) + '）') : '') +
+              '｜劉總終審：' + (d.bossFinalStatus || '-') + (d.bossFinalAuditor ? ('（' + d.bossFinalAuditor + ' ' + String(d.bossFinalAuditedAt || '').substring(5, 16) + '）') : ''), true) +
+          '</div>' +
+          '<div class="ab-sub-list"><b>🧾 B 區代收逐項明細：</b><br>' + bItemsListHtml + '</div>' +
+          extRefHtml +
+        '</div>'
+      );
+
+      // ==================== 區塊 2：表 6 私密合約與存封憑證原地預覽 ====================
+      var vaultHtml = '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px;">';
+      if (d.hasReceipt) {
+        vaultHtml += '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(d.dealNo) + '\')">📸 原地預覽私密存封／匯款憑證</button>';
+      } else {
+        vaultHtml += '<span class="badge badge-gray" style="padding:6px 10px;">📸 本報件單尚未上傳存封憑證照片</span>';
+      }
+      if (d.caseId) {
+        vaultHtml += '<button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=deal&caseId=' + encodeURIComponent(d.caseId) + '\')">✏️ 另開數位表單檢視／編修</button>';
+      }
+      vaultHtml += '</div>';
+
+      if (esigns.length === 0) {
+        vaultHtml += '<div style="font-size:12.5px;color:#7A6A5B;background:#FAF7F2;border:1px dashed #D8C3A8;border-radius:9px;padding:9px 11px;">📄 此案於《表 6》尚無已簽署之電子委託書／確認單紀錄。</div>';
+      } else {
+        vaultHtml += esigns.map(function(es) {
+          var fp = es.fourParams || null;
+          var fpLine = fp
+            ? ('<div style="margin-top:4px;font-size:12px;color:#145C41;background:#EDF9F3;padding:5px 8px;border-radius:7px;">⚖️ 簽約 4 參快照：費率 <b>' + esc(fp.feeRatePct || '-') + '%</b>｜專案/額度 <b>' + esc(fp.targetSummary || '-') + '</b>｜效期 <b>' + esc(fp.validDays || '-') + ' 天</b>' + (fp.specialTerms ? ('｜特約：' + esc(fp.specialTerms)) : '') + '</div>')
+            : '';
+          return '<div style="border:1px solid #E6D9C8;border-radius:10px;padding:9px 11px;margin-bottom:7px;background:#FFFDF9;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<div style="flex:1;min-width:0;"><b style="color:#3E3024;">📄 ' + esc(es.contractName) + '</b> <span class="badge badge-gold">' + esc(es.version) + '</span> <span class="badge badge-ok">' + esc(es.status) + '</span><br>' +
+              '<span style="font-size:11.5px;color:#7A6A5B;">簽單號：' + esc(es.esignId) + '｜簽署時間：' + esc(es.signedAt || '-') + '</span>' +
+              (es.summary ? ('<br><span style="font-size:12px;color:#5C4735;">摘要：' + esc(es.summary) + '</span>') : '') + '</div>' +
+              '<button type="button" class="btn btn-vault btn-sm" ' + (es.hasPdf ? '' : 'disabled') + ' onclick="openBossSecurePdf(\'' + esc(es.caseId || d.caseId) + '\',\'' + esc(es.esignId) + '\')">📄 原地看 PDF</button>' +
+            '</div>' + fpLine + '</div>';
+        }).join('');
+      }
+      htmlParts.push(
+        '<div id="abSecVault" class="ab-sec">' +
+          '<div class="ab-sec-title"><span>📄 2. 私密合約與存封憑證（原地安全串流・留痕表 2）</span><span class="badge badge-blue">簽約 ' + esigns.length + ' 份</span></div>' +
+          vaultHtml +
+        '</div>'
+      );
+
+      // ==================== 區塊 3：表 4 數位化客戶資料表（完整徵信） ====================
+      if (!cf) {
+        htmlParts.push(
+          '<div id="abSecClient" class="ab-sec" style="border-color:#E3B26B;background:#FFFDF7;">' +
+            '<div class="ab-sec-title"><span>📋 3. 客戶完整進件資料（《表 4》）</span><span class="badge badge-gold">查無表 4 紀錄</span></div>' +
+            '<div style="font-size:13px;color:#7C4D16;line-height:1.6;">⚠️ 此案件於《表 4 數位化客戶資料表》尚未建立徵信資料，核對時請確認經辦是否需補齊客戶基本資料。</div>' +
+          '</div>'
+        );
+      } else {
+        var incTxt = '現金 ' + fmtMoney(cf.monthlyCash) + ' ＋ 轉帳 ' + fmtMoney(cf.monthlyTransfer) + ' ＝ 合計 ' + fmtMoney(cf.monthlyTotal);
+        htmlParts.push(
+          '<div id="abSecClient" class="ab-sec">' +
+            '<div class="ab-sec-title"><span>📋 3. 客戶完整進件資料（《表 4》）</span><span class="badge badge-ok">' + esc(cf.formNo || '已建檔') + '</span></div>' +
+            '<div class="ab-kv-grid">' +
+              abKv('客戶姓名／性別／出生年次', (cf.clientName || '-') + '／' + (cf.gender || '-') + '／' + (cf.birthYear || '-')) +
+              abKv('身分證ID／學歷', (cf.idCard || '-') + '／' + (cf.education || '-')) +
+              abKv('手機號碼／LINE ID', (cf.phone || '-') + '／' + (cf.lineId || '未填')) +
+              abKv('婚姻狀況／子女數', (cf.maritalStatus || '-') + '／' + (cf.childrenCount || '0')) +
+              abKv('申辦業務類別／方便聯絡時間', (cf.loanType || '-') + '／' + (cf.contactTime || '-')) +
+              abKv('勞保身分／扣繳憑單', (cf.laborInsurance || '-') + '／' + (cf.withholdingTax || '-')) +
+              abKv('公司名稱／行業職稱', (cf.companyName || '-') + '／' + (cf.industryTitle || '-')) +
+              abKv('現職年資／試算負債比', (cf.workTenure || '-') + '／' + (cf.debtRatio || '未試算')) +
+              abKv('月收入明細', incTxt, true) +
+              abKv('住家地址／住家電話', (cf.homeAddress || '-') + (cf.homePhone ? ('（' + cf.homePhone + '）') : ''), true) +
+              abKv('公司或通訊地址／公司電話', (cf.companyAddress || '-') + (cf.companyPhone ? ('（' + cf.companyPhone + '）') : ''), true) +
+              abKv('客戶建議狀況與初審評估', cf.assessmentMemo || '無', true) +
+              abKv('填表人／最後更新', (cf.filledBy || '-') + '／' + (cf.updatedAt || cf.fillDate || '-'), true) +
+            '</div>' +
+            '<div class="ab-sub-list">' +
+              '<b>💳 信用卡明細（' + (cf.creditCards || []).length + ' 筆）：</b><br>' + fmtJsonItemsList(cf.creditCards, 'cc') +
+              '<br><br><b>🚗 車籍資料（' + (cf.vehicles || []).length + ' 筆）：</b><br>' + fmtJsonItemsList(cf.vehicles, 'car') +
+              '<br><br><b>🏦 房／車／信貸既有負債（' + (cf.existingLoans || []).length + ' 筆）：</b><br>' + fmtJsonItemsList(cf.existingLoans, 'loan') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // ==================== 區塊 4：表 1 案件水庫進度與歸戶資訊 ====================
+      if (!pc) {
+        htmlParts.push(
+          '<div id="abSecPool" class="ab-sec">' +
+            '<div class="ab-sec-title"><span>🌊 4. 案件水庫進度與歸戶資訊（《表 1》）</span><span class="badge badge-gray">未對應表 1</span></div>' +
+            '<div style="font-size:12.5px;color:#7A6A5B;">找不到對應之水庫案號紀錄（' + esc(d.caseId || '無案號') + '）。</div>' +
+          '</div>'
+        );
+      } else {
+        htmlParts.push(
+          '<div id="abSecPool" class="ab-sec">' +
+            '<div class="ab-sec-title"><span>🌊 4. 案件水庫進度與歸戶資訊（《表 1》）</span><span class="badge ' + (pc.isBlacklisted ? 'badge-black' : 'badge-blue') + '">' + esc(pc.node + '・' + pc.status) + '</span></div>' +
+            (pc.isBlacklisted ? ('<div class="bl-alert-bar">🚫 注意：此客戶標記黑名單／異常（' + esc(pc.blacklistReason || pc.blacklistStatus) + '）</div>') : '') +
+            '<div class="ab-kv-grid">' +
+              abKv('案件編號／客戶編號', (pc.caseId || '-') + '／' + (pc.clientId || '-')) +
+              abKv('客戶來源／入庫類型', (pc.source || '-') + '／' + (pc.intakeChannel || '標準')) +
+              abKv('申辦類別／需求金額', (pc.loanType || '-') + (pc.loanNote ? (' (' + pc.loanNote + ')') : '') + '／' + (pc.demandWan ? (pc.demandWan + ' 萬') : '-')) +
+              abKv('正式簽約狀態／初評時間', (pc.formalSignStatus || '未觸發') + '／' + (String(pc.firstEvalAt || '').substring(0, 16) || '-')) +
+              abKv('經辦／收件業務', (pc.handler || '-') + '／' + (pc.collector || '-')) +
+              abKv('引流／接流人員', (pc.referral || '-') + '／' + (pc.intake || '-')) +
+              abKv('單位主管／部門主管', (pc.unitMgr || '-') + '／' + (pc.deptMgr || '-')) +
+              abKv('再聯絡日期／再追蹤年月', (pc.nextContactDate || '-') + '／' + (pc.retrackYm || '-')) +
+              abKv('初評備註', pc.initNote || '無', true) +
+              abKv('經辦過程摘要', pc.handlingSummary || '無', true) +
+              abKv('最後回報摘要（' + (String(pc.lastUpdateAt || '').substring(5, 16) || '-') + '）', pc.lastSummary || '無', true) +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // ==================== 區塊 5：六節點預估分潤與公司淨留存試算 ====================
+      var nodesHtml = (est.nodes || []).map(function(n) {
+        return '<div class="ab-kv"><span class="ab-k">' + esc(n.label) + '（' + esc(n.ratePct) + '%）</span><span class="ab-v">' +
+          esc(n.staffName) + (n.staffCode ? (' (' + esc(n.staffCode) + ')') : '') +
+          ' ➔ <b style="color:' + (n.amount > 0 ? '#9A5B1F' : '#8A7A6B') + ';">' + fmtMoney(n.amount) + '</b></span></div>';
+      }).join('');
+      var stackHtml = (est.stackedByStaff && est.stackedByStaff.length)
+        ? est.stackedByStaff.map(function(st) {
+            return '• <b>' + esc(st.staffName) + ' (' + esc(st.staffCode) + ')</b>：<b>' + fmtMoney(st.totalAmount) + '</b>（' + esc((st.roles || []).join('＋')) + '）';
+          }).join('<br>')
+        : '尚無可分潤節點（A 區母數為 $0 或未指派）';
+
+      htmlParts.push(
+        '<div id="abSecComm" class="ab-sec">' +
+          '<div class="ab-sec-title"><span>🏅 5. 六節點分潤試算預覽（依表 8 現行比例）</span>' +
+            (settled ? ('<span class="badge badge-ok">已結算 ' + esc(settled.commId) + '</span>') : '<span class="badge badge-gold">終審前即時預覽</span>') +
+          '</div>' +
+          '<div class="ab-kv-grid">' + nodesHtml + '</div>' +
+          '<div class="ab-sub-list">' +
+            '<b>👥 依人歸戶疊加預估：</b><br>' + stackHtml +
+            '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #D8C3A8;font-weight:900;color:#3E3024;">' +
+              'A 區業績 ' + fmtMoney(est.aSectionBase) + ' － 六節點總分潤 ' + fmtMoney(est.totalNodePayout) +
+              (Number(est.extRefBonus || 0) > 0 ? (' － 公司吸收外部轉介 ' + fmtMoney(est.extRefBonus)) : '') +
+              ' ＝ <span style="color:#145C41;">公司預估淨留存 ' + fmtMoney(est.estCompanyRetained) + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+
+      // ==================== 區塊 6：表 2 實名歷史封存軌跡 ====================
+      var tlHtml = timeline.length === 0
+        ? '<div style="font-size:12.5px;color:#7A6A5B;text-align:center;padding:8px;">此案目前尚無《表 2》歷史異動封存紀錄。</div>'
+        : ('<div class="timeline-wrap">' + timeline.map(function(it) {
+            return '<div class="timeline-item" style="padding:8px 10px;margin-bottom:7px;">' +
+              '<div class="timeline-time">🕒 ' + esc(it.time || '-') + '｜' + esc(it.operatorRole || '-') + (it.operatorId ? (' (' + esc(it.operatorId) + ')') : '') + '</div>' +
+              '<div class="timeline-field">📌 ' + esc(it.field || '異動紀錄') + '</div>' +
+              '<div class="timeline-diff">舊：<b>' + esc(it.oldVal || '(空)') + '</b> ➔ 新：<b style="color:#145C41;">' + esc(it.newVal || '(空)') + '</b></div>' +
+            '</div>';
+          }).join('') + '</div>');
+
+      htmlParts.push(
+        '<div id="abSecTimeline" class="ab-sec">' +
+          '<div class="ab-sec-title"><span>🕒 6. 實名歷史軌跡與稽核留痕（《表 2》最新 ' + timeline.length + ' 筆）</span><span class="badge badge-gray">只增不改</span></div>' +
+          tlHtml +
+        '</div>'
+      );
+
+      document.getElementById('abBody').innerHTML = htmlParts.join('');
+      document.getElementById('abBody').scrollTop = 0;
+
+      // ==================== 底部固定審核操作列（核對完原地直接點通過／退件） ====================
+      var isAccPending = (d.accountingStatus === '待會計初審');
+      var isBossPending = (d.accountingStatus === '會計初審通過' &&
+        String(d.bossFinalStatus || '').indexOf('已核准') === -1 &&
+        String(d.bossFinalStatus || '').indexOf('退件') === -1 &&
+        String(d.commissionStatus || '').indexOf('已拋轉算獎') === -1);
+
+      var ftrBtns = [];
+      if ((stage === 'ACCOUNTING' || isAccPending) && isAccPending && perms.canAuditAccounting) {
+        ftrBtns.push('<button type="button" class="btn btn-success" onclick="execAccountingAudit(\'' + esc(d.dealNo) + '\',\'APPROVE\')">✅ 資料無誤・會計初審通過</button>');
+        ftrBtns.push('<button type="button" class="btn btn-danger" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'ACCOUNTING\',\'' + esc(d.clientName) + '\')">↩️ 填因退件修正</button>');
+      } else if ((stage === 'BOSS' || isBossPending) && isBossPending && perms.isBoss) {
+        ftrBtns.push('<button type="button" class="btn btn-gold" onclick="execBossFinalApprove(\'' + esc(d.dealNo) + '\',\'APPROVE\')">👑 資料無誤・劉總終審核准算獎</button>');
+        ftrBtns.push('<button type="button" class="btn btn-danger" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'BOSS\',\'' + esc(d.clientName) + '\')">↩️ 終審退件</button>');
+      }
+      ftrBtns.push('<button type="button" class="btn btn-outline" style="flex:0 0 auto;min-width:84px;" onclick="closeAuditBundleModal()">關閉</button>');
+      document.getElementById('abFooter').innerHTML = '<div class="ab-ftr-actions">' + ftrBtns.join('') + '</div>';
     }
   </script>
 </body>
