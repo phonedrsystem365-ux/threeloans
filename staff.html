@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.2 極速行動工作台與雙軌水位系統</title>
+  <title>三貸同堂｜V9.2.3 極速行動工作台與雙軌水位系統</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -219,8 +219,8 @@
         </div>
       </div>
       <div class="hdr-right">
+        <button type="button" class="hdr-guide-btn" style="cursor:pointer;" onclick="openStaffQaModal()">❓ QA百科</button>
         <a class="hdr-guide-btn" href="./guide.html" target="_blank" rel="noopener">📖 導覽</a>
-        <a class="hdr-guide-btn" href="./demo.html" target="_blank" rel="noopener">🎬 演練</a>
         <a id="hdrLineShareBtn" class="hdr-share-btn hidden" href="#" target="_blank" rel="noopener">📤 分享管家</a>
         <span class="role-pill" id="hdrRoleBadge">未驗證</span>
       </div>
@@ -335,6 +335,11 @@
         </div>
       </div>
       <div id="myActiveList"></div>
+      <div class="section-title" style="margin-top:20px;border-left-color:#1E7E5A;">
+        <span>📂 我的已結案查詢（純唯讀・電話強制遮罩）</span>
+        <button type="button" id="btnLoadMyClosed" class="btn btn-outline btn-sm" onclick="openMyClosedModal()">🔍 展開完整查詢</button>
+      </div>
+      <div id="myClosedList"></div>
       <div class="section-title" style="margin-top:20px;border-left-color:#C53030;"><span>🛡️ 已撤銷／改派防飛單遮罩紀錄</span></div>
       <div id="myMaskedList"></div>
     </section>
@@ -726,6 +731,34 @@
     </div>
   </div>
 
+  <!-- 彈窗 10（V9.2.3）：我的已結案查詢（純唯讀＋電話強制遮罩 09XX-***-XXX） -->
+  <div id="modalMyClosed" class="modal-bg" onclick="if(event.target===this) closeModal('modalMyClosed');">
+    <div class="modal-sheet">
+      <div class="section-title" style="border-left-color:#1E7E5A;">
+        <span>📂 我的已結案查詢（純唯讀・電話強制遮罩）</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalMyClosed')" aria-label="關閉">✕</button>
+      </div>
+      <div class="boss-tip-box" style="margin-bottom:10px;">
+        🔒 依公司防飛單資安規範，已結案客戶僅供售後與核銷進度唯讀查詢，手機門號強制遮罩為 <code>09XX-***-XXX</code> 且不提供編輯按鈕。
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="text" id="closedSearchInput" placeholder="輸入客戶姓名、案號、類別或手機末四碼..." onkeydown="if(event.key==='Enter') runMyClosedQuery();">
+        <button type="button" id="btnRunMyClosedQuery" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="runMyClosedQuery()">🔍 查詢</button>
+      </div>
+      <div id="myClosedModalResult" style="max-height:54vh;overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
+    </div>
+  </div>
+  <!-- 彈窗 11（V9.2.3）：業務端 QA 百科 -->
+  <div id="modalStaffQa" class="modal-bg" onclick="if(event.target===this) closeModal('modalStaffQa');">
+    <div class="modal-sheet">
+      <div class="section-title">
+        <span>❓ 三貸同堂・業務端 QA 百科（關鍵字秒搜）</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalStaffQa')" aria-label="關閉">✕</button>
+      </div>
+      <input type="text" id="staffQaSearch" placeholder="🔍 輸入關鍵字：水位、破頂、結案、後佣、轉介、無引流、冷庫..." oninput="renderStaffQaList()" style="margin-bottom:10px;">
+      <div id="staffQaList" style="max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
+    </div>
+  </div>
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nav-my" onclick="switchTab('my')"><span class="ico">🌊</span><span>我的水位</span></button>
     <button class="nav-btn hidden" id="nav-pool" onclick="switchTab('pool')"><span class="ico">📥</span><span>公海派單</span></button>
@@ -1552,7 +1585,7 @@
       document.getElementById('lnkFormsDeal').href = buildDeptUrl('forms', { tab: 'deal' });
       updateBossRoomShortcut();
       pruneBatchSelections();
-      renderMyActiveCases(); renderMaskedCases(); renderPendingApprovals();
+      renderMyActiveCases(); renderMyClosedCases(); renderMaskedCases(); renderPendingApprovals();
       renderPublicPool(); renderShareCenter(); renderTeamWaterList();
     }
 
@@ -2103,7 +2136,10 @@
       openModal('modalReport');
     }
     function v9AfterNodeReportUi(caseId, finalNode, finalStatus, note, collectorCode, clientPhone, msg, rf) {
-      var rfExtra = (rf && rf.message) ? ('<br>🌊 <b>補水位引擎：</b>' + escHtml(rf.message)) : '';
+      var isClosingNotice = (finalStatus === '已結案' || finalStatus === '結案' || finalNode === '結案');
+      var rfExtra = (rf && rf.message)
+        ? ('<br>🌊 <b>已釋出 1 水位｜補位結果：</b>' + escHtml(rf.message))
+        : (isClosingNotice ? '<br>🌊 <b>已釋出 1 水位：</b>系統已依雙軌水位規則處理（未滿 30 位將自動純隨機補入新單；破頂消化退回 30 位則不補公海）。' : '');
       if (APP.data && Array.isArray(APP.data.myActiveCases)) {
         var shouldRemove = (finalStatus === '已結案' || finalStatus === '結案' || (finalStatus === '撤銷' && canApprovePool()) || finalStatus.indexOf('無效門號') !== -1 || finalStatus === '黑名單封鎖');
         if (shouldRemove) {
@@ -3101,6 +3137,86 @@
       }
     }
 
+
+    // ==================== V9.2.3：我的已結案查詢（純唯讀・電話遮罩）＆ 業務端 QA 百科 ====================
+    function renderMyClosedCases() {
+      var box = document.getElementById('myClosedList');
+      if (!box || !APP.data) return;
+      var list = APP.data.myClosedCases || [];
+      if (list.length === 0) {
+        box.innerHTML = '<div class="card" style="text-align:center;color:#7A6A5B;font-size:13.5px;">目前尚無近期已結案紀錄（可點右上角「🔍 展開完整查詢」即時搜尋）。</div>';
+        return;
+      }
+      box.innerHTML = list.slice(0, 6).map(function(c) {
+        var dealLine = c.isDealClosed
+          ? ('<br>💰 核准 ' + escHtml(c.dealApprovedWan || '-') + ' 萬｜A 區業績 <b>' + fmtMoney(c.dealCommission || 0) + '</b>｜完款：' + escHtml(c.dealCompletedDate || '-'))
+          : (c.dealAuditStatus ? ('<br>📑 報件核銷狀態：<b>' + escHtml(c.dealAuditStatus) + '</b>') : '');
+        return '<div class="case-card" style="background:#F7FBF9;border-color:#96D8BC;">' +
+          '<div class="case-top"><div><div class="case-name">' + escHtml(c.clientName) + ' <span class="phone-masked">🔒 ' + escHtml(c.phone) + '</span></div>' +
+          '<div style="font-size:12px;color:#5C4735;margin-top:2px;">' + escHtml(c.caseId) + '｜' + escHtml(c.loanType || '綜合評估') + '</div></div>' +
+          '<span class="badge badge-done">✅ 已結案（唯讀）</span></div>' +
+          '<div class="case-meta" style="font-size:13px;">📝 摘要：' + escHtml(c.handlingSummary || c.lastSummary || '已結案歸檔') + dealLine + '</div>' +
+          '<div style="margin-top:8px;"><button type="button" class="btn btn-timeline btn-sm" style="width:100%;" onclick="openCaseTimelineModal(\'' + escHtml(c.caseId) + '\')">🕒 檢視唯讀軌跡</button></div>' +
+        '</div>';
+      }).join('') + (list.length > 6 ? ('<button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-bottom:10px;" onclick="openMyClosedModal()">📂 檢視全部 ' + list.length + ' 筆已結案紀錄</button>') : '');
+    }
+    function openMyClosedModal() {
+      openModal('modalMyClosed');
+      runMyClosedQuery();
+    }
+    function runMyClosedQuery() {
+      var kw = (document.getElementById('closedSearchInput') ? document.getElementById('closedSearchInput').value : '').trim();
+      var box = document.getElementById('myClosedModalResult');
+      if (!box) return;
+      if (!acquireActionLock('myClosedQuery', 'btnRunMyClosedQuery')) return;
+      box.innerHTML = '<div style="text-align:center;padding:18px;color:#145C41;font-weight:700;">⏳ 正在查詢已結案紀錄（電話強制遮罩）...</div>';
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('myClosedQuery', 'btnRunMyClosedQuery');
+          if (!r || !r.success) { box.innerHTML = '<div class="phone-status-msg danger">' + escHtml((r && r.message) || '查詢失敗') + '</div>'; return; }
+          var list = r.records || [];
+          if (!list.length) { box.innerHTML = '<div style="text-align:center;color:#7A6A5B;padding:18px;">查無符合條件之已結案紀錄。</div>'; return; }
+          box.innerHTML = '<div style="font-size:12px;color:#5C4735;margin-bottom:8px;font-weight:800;">共查獲 ' + Number(r.total || list.length) + ' 筆（純唯讀・門號已遮罩）：</div>' +
+            list.map(function(c) {
+              return '<div class="cold-card" style="background:#F7FBF9;border-color:#96D8BC;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><b>' + escHtml(c.clientName) + '（🔒 ' + escHtml(c.phone) + '）</b><span class="badge badge-done">✅ 已結案</span></div>' +
+                '<div style="font-size:12px;color:#5C4735;margin-top:3px;">案號：' + escHtml(c.caseId) + '｜專案：' + escHtml(c.loanType || '-') + '｜經辦：' + escHtml(c.handlerLabel || '-') + '</div>' +
+                '<div style="font-size:12.5px;color:#3E3024;margin-top:4px;">📝 ' + escHtml(c.handlingSummary || c.lastSummary || '-') + '</div>' +
+                (c.dealAuditStatus || c.dealCommission > 0 ? ('<div style="font-size:12px;color:#145C41;font-weight:800;margin-top:4px;">💰 業績母數：' + fmtMoney(c.dealCommission || 0) + '｜狀態：' + escHtml(c.dealAuditStatus || c.dealCommStatus || '已結案') + '</div>') : '') +
+              '</div>';
+            }).join('');
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('myClosedQuery', 'btnRunMyClosedQuery');
+          box.innerHTML = '<div class="phone-status-msg danger">連線異常：' + escHtml(err.message) + '</div>';
+        })
+        .Dept04_apiListMyClosedCases({ lineUid: APP.lineUid, phone: APP.phone, staffCode: APP.staffCode, keyword: kw });
+    }
+    var STAFF_QA_ITEMS = [
+      { q: '為什麼我的水位會超過 30 位（破頂 +N），消化後卻沒馬上補公海？', a: '您自己分享連結引流或自行新增的客戶可以破頂 +1 直進水位（例如到 33 位）；當您消化退回 30 位時仍屬滿水位，不會補公海；只要一降到 29 位，系統就會自動純隨機補 1 位回 30 位！' },
+      { q: '結案後我的水位會怎麼變化？', a: '案件推進到節點 10「結案／已結案」或報件雙審結案後，會立即釋出 1 員水位並移出「我的水位」；若釋出後低於 30 位，系統會自動純隨機補派新單。' },
+      { q: '已結案的客戶要去哪裡查？為什麼電話有遮罩？', a: '在「我的水位」下方「📂 我的已結案查詢」即可隨時查專案、摘要與核銷狀態；為落實防飛單資安規範，已結案名單採純唯讀且門號強制遮罩為 09XX-***-XXX。' },
+      { q: '找不到 90 天前的早期舊客戶怎麼辦？', a: '系統每日凌晨會將結案滿 90 天的案件冷歸檔以維持 0.05 秒瞬開速度，點頂部「🧊 90天冷庫」輸入姓名或手機末四碼即可立即調閱。' },
+      { q: '報件單的汽機車「後佣」和「外部轉介獎金」怎麼算？', a: '依公司 V9.2.3 規則，汽機車後佣不計入業績，僅以「服務費＋前佣」計入 A 區業績；若為外部轉介案件，可在報件單填寫轉介者姓名、來源與 20%～30% 比例，獎金由公司吸收不扣您的業績。' },
+      { q: '填客戶資料表或報件單時沒有引流人怎麼辦？', a: '引流人員欄位直接選「-- 無／未指派 --」即可正常存檔，不會再被系統強制跳回劉總（S001）。' }
+    ];
+    function openStaffQaModal() {
+      var inp = document.getElementById('staffQaSearch');
+      if (inp) inp.value = '';
+      renderStaffQaList();
+      openModal('modalStaffQa');
+    }
+    function renderStaffQaList() {
+      var kw = ((document.getElementById('staffQaSearch') || {}).value || '').trim().toLowerCase();
+      var box = document.getElementById('staffQaList');
+      if (!box) return;
+      var list = STAFF_QA_ITEMS.filter(function(it) { return !kw || (it.q + it.a).toLowerCase().indexOf(kw) !== -1; });
+      box.innerHTML = list.length === 0
+        ? '<div style="text-align:center;color:#7A6A5B;padding:14px;">查無符合關鍵字之 QA 說明。</div>'
+        : list.map(function(it) {
+            return '<div class="cold-card" style="background:#FFFFFF;"><div style="font-weight:900;color:#3E3024;margin-bottom:4px;">❓ ' + escHtml(it.q) + '</div><div style="font-size:13px;color:#5C4735;line-height:1.6;">💡 ' + escHtml(it.a) + '</div></div>';
+          }).join('');
+    }
   </script>
 </body>
 </html>
