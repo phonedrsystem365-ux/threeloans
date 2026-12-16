@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.2 劉總決策戰情室・表單優化與強制破頂特派</title>
+  <title>三貸同堂｜V9.2.3 劉總決策戰情室・外部轉介核銷與全庫總查</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -198,8 +198,9 @@
         </div>
       </div>
       <div class="hdr-actions">
+        <button type="button" class="hdr-guide-btn" style="cursor:pointer;" onclick="openGlobalSearchModal()">🔍 全庫總查</button>
+        <button type="button" class="hdr-guide-btn" style="cursor:pointer;" onclick="openBossQaModal()">❓ QA百科</button>
         <a class="hdr-guide-btn" href="./guide.html" target="_blank" rel="noopener">📖 導覽</a>
-        <a class="hdr-guide-btn" href="./demo.html" target="_blank" rel="noopener">🎬 演練</a>
         <a id="hdrBossShareBtn" class="hdr-share-btn hidden" href="#" target="_blank" rel="noopener">📤 分享管家</a>
         <span id="hdrEnvBadge" class="env-badge">待驗證</span>
       </div>
@@ -326,6 +327,45 @@
       </div>
     </div>
   </div>
+  <!-- V9.2.3 全庫客戶總查（不限 200 筆＋二訪時機） -->
+  <div id="modalGlobalSearch" class="modal-bg" onclick="if(event.target===this) closeModal('modalGlobalSearch');">
+    <div class="modal-sheet">
+      <div class="section-title">
+        <span>🔍 全庫客戶總查（含十節點進度、報件與二訪倒數）</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalGlobalSearch')" aria-label="關閉">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="text" id="gsKeyword" placeholder="輸入姓名、手機（或末四碼）、案號或身分證號..." onkeydown="if(event.key==='Enter') runGlobalClientSearch();">
+        <button type="button" id="btnRunGlobalSearch" class="btn btn-gold btn-sm" style="white-space:nowrap;" onclick="runGlobalClientSearch()">🔍 全庫搜尋</button>
+      </div>
+      <div id="gsResultBox" style="max-height:60vh;overflow-y:auto;">
+        <div style="text-align:center;color:#7A6A5B;padding:18px;font-size:13px;">不限 200 筆直接掃描永久《表 1》全庫，一站查看客戶進度、報件、簽約與二訪到期倒數。</div>
+      </div>
+    </div>
+  </div>
+  <!-- V9.2.3 單一業務業績明細下鑽彈窗 -->
+  <div id="modalStaffPerfDetail" class="modal-bg" onclick="if(event.target===this) closeModal('modalStaffPerfDetail');">
+    <div class="modal-sheet">
+      <div class="section-title">
+        <span id="spdTitle">📑 單一業務業績明細</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalStaffPerfDetail')" aria-label="關閉">✕</button>
+      </div>
+      <div id="spdSummaryBanner" class="boss-tip-box"></div>
+      <div id="spdBody" style="max-height:58vh;overflow-y:auto;"></div>
+      <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="closeModal('modalStaffPerfDetail')">關閉明細</button>
+    </div>
+  </div>
+  <!-- V9.2.3 管理版 QA 百科彈窗 -->
+  <div id="modalBossQa" class="modal-bg" onclick="if(event.target===this) closeModal('modalBossQa');">
+    <div class="modal-sheet">
+      <div class="section-title">
+        <span>❓ 三貸同堂・管理版 QA 百科（關鍵字秒搜）</span>
+        <button type="button" class="guide-close" onclick="closeModal('modalBossQa')" aria-label="關閉">✕</button>
+      </div>
+      <input type="text" id="bossQaSearch" placeholder="🔍 輸入關鍵字：後佣、轉介獎金、無引流、ERP、離職、破頂..." oninput="renderBossQaList()" style="margin-bottom:10px;">
+      <div id="bossQaList" style="max-height:58vh;overflow-y:auto;"></div>
+    </div>
+  </div>
   <div id="loginWall" class="container hidden">
     <div class="card">
       <div class="section-title">🔐 劉總／管理職掌權限驗證</div>
@@ -365,7 +405,7 @@
           <div class="section-title"><span>💰 實績財務損益總覽</span><span class="badge badge-gold" id="finRetainRateBadge">公司毛利率 0%</span></div>
           <div class="grid-2" style="margin-bottom:9px;">
             <div class="fin-box"><div class="fin-lbl">核准放款總額度</div><div class="fin-val" style="color:#9A5B1F;" id="kAppWan">0 萬</div></div>
-            <div class="fin-box"><div class="fin-lbl">實際淨佣收（扣介紹費）</div><div class="fin-val" style="color:#145C41;" id="kNetComm">$0</div></div>
+            <div class="fin-box"><div class="fin-lbl">A 區業績總額（服務費＋前佣）</div><div class="fin-val" style="color:#145C41;" id="kNetComm">$0</div></div>
             <div class="fin-box"><div class="fin-lbl">六節點分潤總獎金</div><div class="fin-val" style="color:#1D5B8C;" id="kPayout">$0</div></div>
             <div class="fin-box"><div class="fin-lbl">🏦 公司淨留存毛利</div><div class="fin-val" style="color:#7C4D16;" id="kRetained">$0</div></div>
           </div>
@@ -381,8 +421,8 @@
             <div class="metric-card warn"><div class="m-lbl">平均實收服務費率</div><div class="m-val" style="color:#9A5B1F;" id="finAvgFeePct">0%</div><div class="m-sub" id="finRedlineSub">紅線特批 0 筆（佔 0%）</div></div>
           </div>
           <div class="metric-card" style="margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="m-lbl">🤝 外部介紹人回佣支出佔比</span><span class="badge badge-gold" id="finIntroRatio">佔毛佣 0%</span></div>
-            <div style="font-size:13.5px;color:#5C4735;margin-top:4px;" id="finIntroDetail">累計介紹費支出 $0（共 0 筆含介紹人）</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span class="m-lbl">💸 外部轉介獎金支出（公司吸收 20%～30%）</span><span class="badge badge-gold" id="finIntroRatio">佔業績 0%</span></div>
+            <div style="font-size:13.5px;color:#5C4735;margin-top:4px;" id="finIntroDetail">累計外部轉介獎金支出 $0（共 0 筆）</div>
           </div>
           <div id="finInTransitList"></div>
         </div>
@@ -473,6 +513,18 @@
           <span class="badge badge-gold" id="commBossFinalBadge">0 筆</span>
         </div>
         <div id="commBossFinalList"><div style="color:#7A6A5B;font-size:13px;text-align:center;">目前無待劉總最終核准之報件單。</div></div>
+      </div>
+      <div id="commExtRefCard" class="card" style="border:2px solid #7C3AED;background:#F5F3FF;">
+        <div class="section-title" style="border-left-color:#7C3AED;color:#5B21B6;">
+          <span>💸 外部轉介獎金待發清冊（公司吸收・會計匯款打勾核銷）</span>
+          <span class="badge badge-gold" id="commExtRefBadge">待發 0 筆｜$0</span>
+        </div>
+        <div style="font-size:12.5px;color:#5B21B6;margin:-4px 0 10px;">📌 集中列出所有應發給外部轉介者之獎金（母數＝服務費＋前佣，不含後佣），會計匯款後請直接打勾註記「已發放」，防止漏發或重複發放。</div>
+        <div id="commExtRefPendingList"><div style="color:#7A6A5B;font-size:13px;text-align:center;">目前無待發放之外部轉介獎金。</div></div>
+        <details id="commExtRefPaidWrap" style="margin-top:10px;" class="hidden">
+          <summary style="cursor:pointer;font-size:13px;font-weight:800;color:#145C41;">✅ 檢視已發放核銷紀錄（<span id="commExtRefPaidCnt">0</span> 筆｜合計 <span id="commExtRefPaidSum">$0</span>）</summary>
+          <div id="commExtRefPaidList" style="margin-top:8px;"></div>
+        </details>
       </div>
       <div id="commRejectedCard" class="card hidden" style="border:1.5px solid #F3A6A6;background:#FFF8F8;">
         <div class="section-title" style="border-left-color:#C53030;color:#9B1C1C;"><span>↩️ 已退件待經辦修正報件清冊</span><span class="badge badge-red" id="commRejectedBadge">0 筆</span></div>
@@ -656,7 +708,7 @@
           <span>➕ 組織級聯建檔／調整複選職掌與招募人</span>
           <button class="btn btn-outline btn-sm hr-perm" onclick="prepareNewStaffForm()">✨ 新增新人(自動產碼)</button>
         </div>
-        <p style="font-size:13px;color:#7A6A5B;margin:-4px 0 10px;">支援【劉總】與【人事】職掌維護（人事異動時系統自動 LINE 知會劉總）；招募人代碼將作為離職後原引流第一順位承接依據。</p>
+        <p style="font-size:13px;color:#7A6A5B;margin:-4px 0 10px;">支援【劉總】、【人事】與【會計】職掌維護（非劉總操作異動時系統自動 LINE 知會劉總）；招募人代碼將作為離職後原引流第一順位承接依據。</p>
         <div class="grid-3">
           <div class="form-group"><label>員工代碼（留空自動產碼）</label><input type="text" id="hrCode" class="hr-perm" placeholder="AUTO"></div>
           <div class="form-group"><label>真實姓名 *</label><input type="text" id="hrName" class="hr-perm" placeholder="郭雅琪"></div>
@@ -1568,7 +1620,7 @@
       document.getElementById('kPayout').textContent = fmtMoney(fin.totalPayout || k.totalPayout);
       document.getElementById('kRetained').textContent = fmtMoney(fin.companyRetained || k.companyRetained);
       document.getElementById('finRetainRateBadge').textContent = '公司毛利率 ' + (fin.retainedRatePct || 0) + '%';
-      document.getElementById('finGrossMeta').textContent = '毛佣總額：' + fmtMoney(fin.grossCommission) + '｜完款報件：' + (fin.completedDealCount || 0) + ' 筆｜B 區代收(不計業績)：' + fmtMoney(fin.totalBSectionCollected || 0);
+      document.getElementById('finGrossMeta').textContent = '業績母數(服務費+前佣)：' + fmtMoney(fin.grossCommission) + '｜完款：' + (fin.completedDealCount || 0) + ' 筆｜後佣(不計業績)：' + fmtMoney(fin.totalBackCommRef || 0) + '｜B區代收：' + fmtMoney(fin.totalBSectionCollected || 0);
       document.getElementById('finPaidMeta').textContent = '已核發：' + fmtMoney(fin.paidPayout) + '｜待核發：' + fmtMoney(fin.pendingPayout);
       document.getElementById('inTransitCntBadge').textContent = (fin.inTransitCount || 0) + ' 筆';
       document.getElementById('finInTransitComm').textContent = fmtMoney(fin.inTransitCommission);
@@ -1576,7 +1628,7 @@
       document.getElementById('finAvgFeePct').textContent = (fin.avgServiceFeePct || 0) + '%';
       document.getElementById('finRedlineSub').textContent = '低紅線特批 ' + (fin.redlineCount || 0) + ' 筆（佔 ' + (fin.redlineRatioPct || 0) + '%）｜待批 ' + (fin.pendingRedlineCount || 0);
       document.getElementById('finIntroRatio').textContent = '佔毛佣 ' + (fin.introducerFeeRatioPct || 0) + '%';
-      document.getElementById('finIntroDetail').textContent = '累計外部介紹費支出 ' + fmtMoney(fin.totalIntroducerFee) + '（共 ' + (fin.introducerDealCount || 0) + ' 筆案件有介紹人）';
+      document.getElementById('finIntroDetail').textContent = '累計外部轉介獎金（公司吸收） ' + fmtMoney(fin.totalIntroducerFee) + '（共 ' + (fin.introducerDealCount || 0) + ' 筆含外部轉介）';
       var itList = fin.inTransitList || [];
       document.getElementById('finInTransitList').innerHTML = itList.length === 0 ? '<div style="text-align:center;color:#7A6A5B;font-size:13.5px;">目前無已核准尚未完款之在途案件。</div>' : itList.map(function(it) {
         return '<div class="list-row"><div><b style="color:#3E3024;">' + esc(it.clientName) + '</b>｜' + esc(it.product) + '<br><span style="font-size:12.5px;color:#7A6A5B;">對保：' + esc(it.signDate) + '｜一撥：' + esc(it.firstDisbDate) + '｜經辦：' + esc(it.handler) + '</span></div><div style="text-align:right;"><span class="badge badge-ok">' + fmtMoney(it.estNetComm) + '</span><br><span style="font-size:11.5px;color:#7A6A5B;">核准 ' + esc(it.approvedWan) + '萬</span></div></div>';
@@ -1590,7 +1642,7 @@
 
       var sRanks = perf.staffRankings || [];
       document.getElementById('warStaffRankings').innerHTML = sRanks.length === 0 ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無個人戰力數據</div>' : sRanks.map(function(sr, idx) {
-        return '<div class="rank-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div><b style="color:#3E3024;">#' + (idx + 1) + ' ' + esc(sr.staffName) + ' (' + esc(sr.staffCode) + ')</b> <span style="font-size:12px;color:#7A6A5B;">' + esc(sr.unitName) + '・' + esc(sr.rank) + '</span></div><span class="badge badge-gold">總分潤 ' + fmtMoney(sr.totalBonus) + '</span></div>' +
+        return '<div class="rank-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><div><b style="color:#3E3024;">#' + (idx + 1) + ' ' + esc(sr.staffName) + ' (' + esc(sr.staffCode) + ')</b> <span style="font-size:12px;color:#7A6A5B;">' + esc(sr.unitName) + '・' + esc(sr.rank) + '</span></div><div style="display:flex;gap:5px;align-items:center;"><span class="badge badge-gold">總分潤 ' + fmtMoney(sr.totalBonus) + '</span><button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:12px;" onclick="openStaffPerfDetail(\'' + esc(sr.staffCode) + '\',\'' + esc(sr.staffName) + '\')">📑 業績明細</button></div></div>' +
           '<div class="rank-dual"><div class="rank-col"><div style="font-weight:900;color:#3E3024;">💼 經辦實績</div>結案 <b>' + sr.handledClosed + '</b> / ' + sr.handledLeads + '（' + sr.handledConvRate + '%）<br>佣收 <b style="color:#145C41;">' + fmtMoney(sr.handledCommission) + '</b><br><span style="color:#7A6A5B;">水位 ' + sr.activeWater + '/' + (sr.role === '劉總' ? '∞' : sr.waterLimit) + '｜週轉 ' + sr.waterTurnoverPct + '%</span></div>' +
           '<div class="rank-col ref"><div style="font-weight:900;color:#8A5316;">📣 分享引流實績</div>成交 <b>' + sr.referredClosed + '</b> / ' + sr.referredLeads + ' 人（' + sr.referredConvRate + '%）<br>貢獻 <b style="color:#9A5B1F;">' + fmtMoney(sr.referredCommission) + '</b><br><span style="color:#7A6A5B;">撤銷率 ' + sr.cancelRatePct + '%</span></div></div></div>';
       }).join('');
@@ -1669,7 +1721,7 @@
 
       var br = res.commissions.bonusRank || [];
       document.getElementById('commBonusRank').innerHTML = br.length === 0 ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無完款分潤紀錄</div>' : br.map(function(b) {
-        return '<div class="list-row"><div><b style="color:#3E3024;">' + esc(b.staffName) + ' (' + esc(b.staffCode) + ')</b><br><span style="font-size:12.5px;color:#7A6A5B;">參與 ' + b.dealCount + ' 筆完款單｜累計疊加 ' + b.nodeHits + ' 個節點</span></div><span class="badge badge-gold" style="font-size:14px;">' + fmtMoney(b.totalBonus) + '</span></div>';
+        return '<div class="list-row"><div><b style="color:#3E3024;">' + esc(b.staffName) + ' (' + esc(b.staffCode) + ')</b><br><span style="font-size:12.5px;color:#7A6A5B;">參與 ' + b.dealCount + ' 筆完款單｜累計疊加 ' + b.nodeHits + ' 個節點</span></div><div style="display:flex;gap:6px;align-items:center;"><span class="badge badge-gold" style="font-size:14px;">' + fmtMoney(b.totalBonus) + '</span><button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:12px;" onclick="openStaffPerfDetail(\'' + esc(b.staffCode) + '\',\'' + esc(b.staffName) + '\')">📑 明細</button></div></div>';
       }).join('');
 
       var cms = res.commissions.recentRecords || [];
@@ -1684,6 +1736,7 @@
       }).join('');
 
       renderPhase3AuditPanels(res);
+      renderExternalReferralPayouts(res);
       renderLegalTemplates(res);
       populateLegalTargetSelect();
       var bn = p.bossNotifyConfig || {};
@@ -2121,12 +2174,14 @@
               var disbTxt = Number(d.disbursedAmount || 0) > 0 ? ('撥款 ' + fmtMoney(d.disbursedAmount) + ' × ' + esc(d.serviceFeePct) + '%') : (d.approvedWan ? ('核准 ' + esc(d.approvedWan) + '萬 × ' + esc(d.serviceFeePct) + '%') : ('費率 ' + esc(d.serviceFeePct) + '%'));
               var diffBanner = (d.isServiceFeeAdjusted || String(d.serviceFeeDiffFlag || '').indexOf('手動調整') !== -1)
                 ? ('<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF8EB;border:1px solid #D97706;color:#9A3412;font-size:12px;font-weight:800;">⚠️ 服務費差異提醒：' + esc(d.serviceFeeDiffFlag) + '</div>') : '';
+              var extRefAmt = Number(d.extRefBonus || d.introducerFee || 0);
+              var extRefBanner = extRefAmt > 0 ? ('<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#F5F3FF;border:1px solid #C4B5FD;color:#5B21B6;font-size:12px;font-weight:800;">💸 外部轉介獎金（公司吸收 ' + esc(d.extRefPct || '') + '%）：' + fmtMoney(extRefAmt) + '｜對象：' + esc(d.extRefName || d.introducerName || '-') + (d.extRefSource ? ('｜來源：' + esc(d.extRefSource)) : '') + '</div>') : '';
               var zeroWarn = Number(d.aSectionBase || 0) <= 0
-                ? '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF5F5;border:1px solid #C53030;color:#9B1C1C;font-size:12px;font-weight:800;">🚨 A 區算業績母數為 $0（疑漏填銀行信貸「服務費」或汽機車「前／後佣」），請先退件修正！</div>' : '';
+                ? '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF5F5;border:1px solid #C53030;color:#9B1C1C;font-size:12px;font-weight:800;">🚨 A 區算業績母數為 $0（汽機車後佣不計業績，僅計服務費＋前佣），請先退件修正！</div>' : '';
               return '<div class="audit-card">' +
                 '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.productName) + '</b>' + (d.isBelowRedline ? ' <span class="badge badge-red">低紅線 ' + esc(d.serviceFeePct) + '%</span>' : '') + (d.isServiceFeeAdjusted ? ' <span class="badge badge-gold">⚠️ 手動調價</span>' : '') + '<br><span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d.dealNo) + '｜完款日：' + esc(d.paidOffDate || '-') + '｜經辦：' + esc(d.handlerName) + '</span></div><span class="badge badge-blue">待會計初審</span></div>' +
-                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算業績母數：<b style="color:#145C41;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>｜前佣 ' + fmtMoney(frAmt) + '｜後佣 ' + fmtMoney(bkAmt) + (inAmt > 0 ? ('－介紹 ' + fmtMoney(inAmt)) : '') + '）<br>📐 計費參考：' + disbTxt + '<br>🅱️ B 區代收(不計業績)：<b style="color:#1E5F74;">' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）' + (d.remittanceDetail ? ('<br>🏦 匯入明細：' + esc(d.remittanceDetail)) : '') + (d.abSplitMemo ? ('<br>📝 拆帳備註：' + esc(d.abSplitMemo)) : '') + '</div>' +
-                diffBanner + zeroWarn +
+                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算業績母數：<b style="color:#145C41;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>＋前佣 ' + fmtMoney(frAmt) + (bkAmt > 0 ? ('；<span style="color:#8A7A6B;">後佣 ' + fmtMoney(bkAmt) + ' 不計業績</span>') : '') + '）<br>📐 計費參考：' + disbTxt + '<br>🅱️ B 區代收(不計業績)：<b style="color:#1E5F74;">' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）' + (d.remittanceDetail ? ('<br>🏦 匯入明細：' + esc(d.remittanceDetail)) : '') + (d.abSplitMemo ? ('<br>📝 拆帳備註：' + esc(d.abSplitMemo)) : '') + '</div>' +
+                extRefBanner + diffBanner + zeroWarn +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
                   (canAcct ? '<button type="button" class="btn btn-success btn-sm" onclick="execAccountingAudit(\'' + esc(d.dealNo) + '\',\'APPROVE\')">✅ 會計初審通過（送劉總終審）</button>' : '') +
                   (canAcct ? '<button type="button" class="btn btn-danger btn-sm" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'ACCOUNTING\',\'' + esc(d.clientName) + '\')">↩️ 填因退件修正</button>' : '') +
@@ -2147,12 +2202,14 @@
               var disbTxt = Number(d.disbursedAmount || 0) > 0 ? ('撥款 ' + fmtMoney(d.disbursedAmount) + ' × ' + esc(d.serviceFeePct) + '%') : (d.approvedWan ? ('核准 ' + esc(d.approvedWan) + '萬 × ' + esc(d.serviceFeePct) + '%') : ('費率 ' + esc(d.serviceFeePct) + '%'));
               var diffBanner = (d.isServiceFeeAdjusted || String(d.serviceFeeDiffFlag || '').indexOf('手動調整') !== -1)
                 ? ('<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF8EB;border:1px solid #D97706;color:#9A3412;font-size:12px;font-weight:800;">⚠️ 服務費手動調整稽核：' + esc(d.serviceFeeDiffFlag) + '</div>') : '';
+              var extRefAmtB = Number(d.extRefBonus || d.introducerFee || 0);
+              var extRefBannerB = extRefAmtB > 0 ? ('<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#F5F3FF;border:1px solid #C4B5FD;color:#5B21B6;font-size:12px;font-weight:800;">💸 外部轉介獎金（公司吸收 ' + esc(d.extRefPct || '') + '%）：' + fmtMoney(extRefAmtB) + '｜對象：' + esc(d.extRefName || d.introducerName || '-') + (d.extRefSource ? ('｜來源：' + esc(d.extRefSource)) : '') + '</div>') : '';
               var zeroWarn = Number(d.aSectionBase || 0) <= 0
-                ? '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF5F5;border:1px solid #C53030;color:#9B1C1C;font-size:12px;font-weight:800;">🚨 A 區算獎母數為 $0，請點擊「↩️ 終審退件」退回經辦補填「服務費」或「前／後佣」後再核准！</div>' : '';
+                ? '<div style="margin-top:5px;padding:6px 9px;border-radius:8px;background:#FFF5F5;border:1px solid #C53030;color:#9B1C1C;font-size:12px;font-weight:800;">🚨 A 區算獎母數為 $0（汽機車後佣不計業績），請點擊「↩️ 終審退件」退回經辦補填「服務費」或「前佣」後再核准！</div>' : '';
               return '<div class="audit-card" style="border-color:#DFBA84;">' +
                 '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><div><b style="color:#3E3024;">' + esc(d.clientName) + '｜' + esc(d.productName) + '</b>' + (d.isBelowRedline ? ' <span class="badge badge-red">含低紅線 ' + esc(d.serviceFeePct) + '%</span>' : '') + (d.isServiceFeeAdjusted ? ' <span class="badge badge-gold">⚠️ 手動調價</span>' : '') + '<br><span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d.dealNo) + '｜會計已初審：' + esc(d.accountingAuditor || '-') + ' (' + esc(String(d.accountingAuditedAt || '').substring(5, 16)) + ')</span></div><span class="badge badge-gold">待劉總終審</span></div>' +
-                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算獎母數：<b style="color:#9A5B1F;font-size:14.5px;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>｜前佣 ' + fmtMoney(frAmt) + '｜後佣 ' + fmtMoney(bkAmt) + (inAmt > 0 ? ('－介紹 ' + fmtMoney(inAmt)) : '') + '）<br>📐 計費參考：' + disbTxt + '｜🅱️ B 區代收(不計業績)：<b>' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）<br>👨‍💼 經辦：' + esc(d.handlerName) + '｜完款日：' + esc(d.paidOffDate || '-') + '</div>' +
-                diffBanner + zeroWarn +
+                '<div style="margin-top:6px;color:#5C4735;line-height:1.65;">🅰️ A 區算獎母數：<b style="color:#9A5B1F;font-size:14.5px;">' + fmtMoney(d.aSectionBase) + '</b>（服務費 <b>' + fmtMoney(srvAmt) + '</b>＋前佣 ' + fmtMoney(frAmt) + (bkAmt > 0 ? ('；<span style="color:#8A7A6B;">後佣 ' + fmtMoney(bkAmt) + ' 不計業績</span>') : '') + '）<br>📐 計費參考：' + disbTxt + '｜🅱️ B 區代收(不計業績)：<b>' + fmtMoney(d.bSectionTotal) + '</b>（' + esc(bItemsTxt) + '）<br>👨‍💼 經辦：' + esc(d.handlerName) + '｜完款日：' + esc(d.paidOffDate || '-') + '</div>' +
+                extRefBannerB + diffBanner + zeroWarn +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
                   (isBoss ? '<button type="button" class="btn btn-gold btn-sm" onclick="execBossFinalApprove(\'' + esc(d.dealNo) + '\',\'APPROVE\')">🎉 劉總最終核准算獎結案</button>' : '') +
                   (isBoss ? '<button type="button" class="btn btn-danger btn-sm" onclick="openAuditRejectModal(\'' + esc(d.dealNo) + '\',\'BOSS\',\'' + esc(d.clientName) + '\')">↩️ 終審退件</button>' : '') +
@@ -2729,6 +2786,163 @@
           includeReassignedInitialStage: incReassigned,
           onlyBusinessDept: onlyBiz
         });
+    }
+
+    // ==================== V9.2.3：外部轉介獎金待發清冊（會計打勾核銷）、全庫總查、業績明細、管理版 QA ====================
+    function renderExternalReferralPayouts(res) {
+      var u = (res && res.user) || {}, caps = u.capabilities || {};
+      var canMark = Boolean(u.isBoss || caps.canAuditAccounting);
+      var ext = (res && res.phase3 && res.phase3.externalReferrals) || {};
+      var sum = ext.summary || { pendingCount: 0, pendingTotal: 0, paidCount: 0, paidTotal: 0 };
+      var pend = ext.pendingPayouts || [], paid = ext.paidPayouts || [];
+      var badge = document.getElementById('commExtRefBadge');
+      if (badge) badge.textContent = '待發 ' + sum.pendingCount + ' 筆｜' + fmtMoney(sum.pendingTotal);
+      var pBox = document.getElementById('commExtRefPendingList');
+      if (pBox) {
+        pBox.innerHTML = pend.length === 0
+          ? '<div style="color:#7A6A5B;font-size:13px;text-align:center;padding:6px;">✅ 目前無待發放之外部轉介獎金。</div>'
+          : pend.map(function(it) {
+              return '<div class="audit-card" style="border-color:#C4B5FD;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
+                  '<div><b style="color:#4C1D95;">💸 ' + esc(it.extRefName) + '</b> <span class="badge badge-blue">' + esc(it.extRefSource) + '</span>' +
+                  '<br><span style="font-size:12px;color:#6E5A49;">客戶：' + esc(it.clientName) + '（' + esc(it.productName) + '）｜單號：' + esc(it.dealNo) + '</span></div>' +
+                  '<span class="badge badge-gold" style="font-size:13.5px;">' + fmtMoney(it.extRefBonus) + '</span>' +
+                '</div>' +
+                '<div style="font-size:12.5px;color:#5C4735;margin-top:5px;line-height:1.6;">' +
+                  '📊 業績母數（服務費+前佣）：<b>' + fmtMoney(it.aSectionBase) + '</b>' + (it.extRefPct > 0 ? (' × <b>' + esc(it.extRefPct) + '%</b>') : '') + '｜狀態：<b>' + esc(it.extRefStatus) + '</b>（完款日：' + esc(it.paidOffDate || '未完款') + '）<br>' +
+                  '🏦 轉介者帳號：<b>' + esc(it.extRefBank || '尚未填寫帳號') + '</b>｜經辦：' + esc(it.handlerName) +
+                '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+                  (canMark ? '<button type="button" class="btn btn-success btn-sm" onclick="toggleExternalRefPaid(\'' + esc(it.dealNo) + '\', true, \'' + esc(it.extRefName) + '\', ' + Number(it.extRefBonus || 0) + ')">☑️ 匯款完成・打勾已發放</button>' : '') +
+                  (it.hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecureReceipt(\'' + esc(it.dealNo) + '\')">📸 調閱存封</button>' : '') +
+                '</div></div>';
+            }).join('');
+      }
+      var paidWrap = document.getElementById('commExtRefPaidWrap');
+      var paidCnt = document.getElementById('commExtRefPaidCnt');
+      var paidSum = document.getElementById('commExtRefPaidSum');
+      var paidBox = document.getElementById('commExtRefPaidList');
+      if (paidWrap) paidWrap.classList.toggle('hidden', paid.length === 0);
+      if (paidCnt) paidCnt.textContent = sum.paidCount || paid.length;
+      if (paidSum) paidSum.textContent = fmtMoney(sum.paidTotal || 0);
+      if (paidBox) {
+        paidBox.innerHTML = paid.map(function(it) {
+          return '<div class="list-row" style="font-size:12.5px;"><div><b style="color:#145C41;">✅ ' + esc(it.extRefName) + '</b>（' + esc(it.extRefSource) + '）｜' + esc(it.clientName) + '<br><span style="color:#7A6A5B;">金額 ' + fmtMoney(it.extRefBonus) + '｜核銷：' + esc(it.extRefAuditor || '-') + '（' + esc(String(it.extRefPaidAt || '').substring(0, 16)) + '）</span></div>' +
+            (canMark ? '<button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11.5px;" onclick="toggleExternalRefPaid(\'' + esc(it.dealNo) + '\', false, \'' + esc(it.extRefName) + '\', ' + Number(it.extRefBonus || 0) + ')">↩️ 改回待發</button>' : '') + '</div>';
+        }).join('');
+      }
+    }
+    function toggleExternalRefPaid(dealNo, markPaid, refName, amt) {
+      var msg = markPaid
+        ? ('☑️ 確認已完成匯款給外部轉介者【' + refName + '】NT$ ' + Number(amt || 0).toLocaleString() + '，並打勾標記「已發放」？')
+        : ('↩️ 確定將報件單 ' + dealNo + ' 的外部轉介獎金改回「待發放」？');
+      if (!confirm(msg)) return;
+      if (!acquireActionLock('extRefPaid_' + dealNo)) return;
+      setLoading(true, markPaid ? '正在寫入轉介獎金已發放核銷紀錄與表 2 軌跡...' : '正在還原待發放狀態...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('extRefPaid_' + dealNo); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '核銷失敗');
+          clearAllBossSwrCache(); showToast(r.message || '✅ 狀態已更新！');
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('extRefPaid_' + dealNo); setLoading(false); showToast('核銷異常：' + err.message); })
+        .Phase3_apiMarkExternalReferralPaid({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dealNo: dealNo, markPaid: Boolean(markPaid) });
+    }
+    function openGlobalSearchModal() {
+      openModal('modalGlobalSearch');
+      setTimeout(function() { var el = document.getElementById('gsKeyword'); if (el) el.focus(); }, 100);
+    }
+    function runGlobalClientSearch() {
+      var kw = (document.getElementById('gsKeyword').value || '').trim();
+      if (!kw) return showToast('請輸入姓名、手機（或末四碼）、案號或身分證號');
+      if (!acquireActionLock('globalSearch', 'btnRunGlobalSearch')) return;
+      var box = document.getElementById('gsResultBox');
+      box.innerHTML = '<div style="text-align:center;padding:20px;color:#7C5225;font-weight:700;">🔍 正在全庫檢索永久《表 1》與二訪排程...</div>';
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('globalSearch', 'btnRunGlobalSearch');
+          if (!r || !r.success) { box.innerHTML = '<div style="color:#9B1C1C;text-align:center;padding:16px;">' + esc((r && r.message) || '查詢失敗') + '</div>'; return; }
+          var list = r.records || [];
+          if (!list.length) { box.innerHTML = '<div style="color:#7A6A5B;text-align:center;padding:16px;">掃描全庫 ' + Number(r.totalScanned || 0) + ' 筆，查無符合「' + esc(kw) + '」之客戶。</div>'; return; }
+          box.innerHTML = '<div style="font-size:12px;color:#7A6A5B;margin-bottom:8px;font-weight:800;">掃描全庫 ' + Number(r.totalScanned || 0) + ' 筆，命中 <b>' + Number(r.matchedCount || 0) + '</b> 筆（顯示前 ' + list.length + ' 筆）：</div>' +
+            list.map(function(c) {
+              var nvColor = (c.nextVisitDaysLeft !== null && c.nextVisitDaysLeft <= 15) ? '#9B1C1C' : '#1E5F74';
+              return '<div class="wf-card" style="padding:11px;">' +
+                '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;">' +
+                  '<div><b style="color:#3E3024;">' + esc(c.clientName) + '</b>（' + esc(c.phone || '無電話') + '）<br><span style="font-size:11.5px;color:#7A6A5B;">' + esc(c.caseId) + '｜' + esc(c.loanType) + '｜來源：' + esc(c.source) + '</span></div>' +
+                  '<span class="badge ' + (c.isBlacklisted ? 'badge-black' : (c.status === '已結案' ? 'badge-ok' : 'badge-blue')) + '">' + esc(c.node + '・' + c.status) + '</span>' +
+                '</div>' +
+                '<div style="font-size:12.5px;color:#5C4735;margin-top:5px;line-height:1.6;">' +
+                  '👨‍💼 經辦：<b>' + esc(c.handlerName) + '</b>｜📣 引流：<b>' + esc(c.refName) + '</b><br>' +
+                  '💰 報件狀態：<b>' + esc(c.dealAuditStatus) + '</b>' + (c.dealASection > 0 ? ('（A 區業績 ' + fmtMoney(c.dealASection) + '）') : '') + (c.hasEsign ? ('｜✅ 已簽約 ' + esc(c.esignNo)) : '') + '<br>' +
+                  '<span style="color:' + nvColor + ';font-weight:800;">🔔 二訪時機：' + esc(c.nextVisitBadge) + '</span><br>' +
+                  '📝 ' + esc(c.lastSummary || '尚無摘要') +
+                '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">' +
+                  '<button type="button" class="btn btn-timeline btn-sm" onclick="openBossTimelineModal(\'' + esc(c.caseId) + '\')">🕒 表2軌跡</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=deal&caseId=' + encodeURIComponent(c.caseId) + '\')">💰 報件/表單</button>' +
+                  (c.hasEsign ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 簽約PDF</button>' : '') +
+                '</div></div>';
+            }).join('');
+        })
+        .withFailureHandler(function(err) { releaseActionLock('globalSearch', 'btnRunGlobalSearch'); box.innerHTML = '<div style="color:#9B1C1C;text-align:center;padding:16px;">連線異常：' + esc(err.message) + '</div>'; })
+        .Dept06_apiGlobalClientSearch({ operatorCode: BOSS.staffCode, keyword: kw });
+    }
+    function openStaffPerfDetail(staffCode, staffName) {
+      document.getElementById('spdTitle').textContent = '📑 業績明細｜' + staffName + ' (' + staffCode + ')';
+      document.getElementById('spdSummaryBanner').innerHTML = '⏳ 正在載入區間逐筆報件、A/B 區拆帳與六節點分潤明細...';
+      document.getElementById('spdBody').innerHTML = '';
+      openModal('modalStaffPerfDetail');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          if (!r || !r.success) { document.getElementById('spdSummaryBanner').textContent = '⚠️ ' + ((r && r.message) || '載入失敗'); return; }
+          var sm = r.summary || {};
+          document.getElementById('spdSummaryBanner').innerHTML =
+            '📅 區間：<b>' + esc((r.period && r.period.label) || '全期') + '</b>｜參與案件：<b>' + Number(sm.dealCount || 0) + ' 筆</b><br>' +
+            '💼 經辦業績母數（服務費+前佣）：<b style="color:#145C41;">' + fmtMoney(sm.handledASection) + '</b>｜📣 引流業績母數：<b>' + fmtMoney(sm.referredASection) + '</b><br>' +
+            '🏅 累計個人分潤：<b style="color:#9A5B1F;">' + fmtMoney(sm.totalBonus) + '</b>（已核發 ' + fmtMoney(sm.paidBonus) + '｜待核發 ' + fmtMoney(sm.pendingBonus) + '）';
+          var list = r.deals || [];
+          document.getElementById('spdBody').innerHTML = list.length === 0
+            ? '<div style="text-align:center;color:#7A6A5B;padding:16px;">此區間尚無報件與分潤紀錄。</div>'
+            : list.map(function(d) {
+                return '<div class="audit-card">' +
+                  '<div style="display:flex;justify-content:space-between;gap:6px;"><b>' + esc(d.clientName) + '｜' + esc(d.productName) + '</b><span class="badge ' + (d.isApproved ? 'badge-ok' : 'badge-gray') + '">' + esc(d.auditStatus) + '</span></div>' +
+                  '<div style="font-size:12px;color:#5C4735;margin-top:4px;line-height:1.6;">' +
+                    '🔖 單號：' + esc(d.dealNo) + '｜完款：' + esc(d.paidOffDate) + '｜角色：<b>' + esc((d.rolesHit || []).join('＋')) + '</b><br>' +
+                    '🅰️ A 區業績：<b>' + fmtMoney(d.aSectionBase) + '</b>（服務費 ' + fmtMoney(d.serviceFeeAmount) + '＋前佣 ' + fmtMoney(d.frontComm) + (d.backComm > 0 ? ('；後佣 ' + fmtMoney(d.backComm) + ' 不計業績') : '') + '）｜🅱️ B 區代收：' + fmtMoney(d.bSectionTotal) + '<br>' +
+                    (d.extRefBonus > 0 ? ('💸 外部轉介獎金（公司吸收）：' + fmtMoney(d.extRefBonus) + '（' + esc(d.extRefName || '-') + '）<br>') : '') +
+                    '🏅 個人實得分潤：<b style="color:#9A5B1F;">' + fmtMoney(d.myBonus) + '</b>（' + esc((d.myNodes || []).join('＋') || '待結算') + '｜' + esc(d.payStatus) + '）' +
+                  '</div></div>';
+              }).join('');
+        })
+        .withFailureHandler(function(err) { document.getElementById('spdSummaryBanner').textContent = '連線異常：' + err.message; })
+        .Dept06_apiGetStaffPerfDetail({ operatorCode: BOSS.staffCode, targetStaffCode: staffCode, period: BOSS.period });
+    }
+    var BOSS_QA_ITEMS = [
+      { q: '汽機車貸款的「後佣」會不會算進業績或轉介獎金？', a: '不會。依 V9.2.3 業主規則，只有「公司實收服務費」與「前佣」計入 A 區業績母數及外部轉介獎金（20%～30%）試算；後佣僅留存於《表 5》財務備查。' },
+      { q: '外部轉介獎金（20%～30%）會扣員工的業績嗎？會計如何核銷？', a: '不扣員工 A 區業績，全額由公司吸收並自「公司淨留存毛利」獨立列帳。完款案件會自動集中於「分潤算獎 ➔ 💸 外部轉介獎金待發清冊」，會計匯款後點「☑️ 匯款完成・打勾已發放」即可留痕防重發。' },
+      { q: '客戶資料表或報件單沒有引流人時怎麼選？', a: '直接選「-- 無／未指派 --」即可正常存檔，不會再自動跳回劉學龍（S001）；算獎時該筆「引流」節點獎金自動計為 $0。' },
+      { q: '「一鍵儲存參數」與「立即發佈 V9.0 動態參數」差別在哪？', a: '「立即發佈 V9.0 動態參數」會 0.1 秒同步 10 大業務類別、客戶來源、填寫說明與基礎水位至全體業務手機；「一鍵儲存參數」則寫回《表 8》六節點比例、紅線、推播開關與 RBAC。' },
+      { q: '員工離職為什麼不能直接去試算表刪除？', a: '務必使用「組織人事 ➔ 核准員工離職」，系統才會同步停用 Firebase 登入（秒踢）、將在途案釋回公海並執行原引流三層自動承接，保留歷史稽核軌跡。' },
+      { q: '會計（如鍾淑芬）目前有哪些系統權限？', a: 'V9.2.3 已開通會計具備：第 9 關初審核帳、第 10 關終審通知接收、外部轉介獎金打勾核銷、ERP 48 欄 CSV 匯出、私密簽約／存封調閱，以及協助劉總維護組織人事建檔（異動自動通知劉總，不可指派劉總角色）。' }
+    ];
+    function openBossQaModal() {
+      var inp = document.getElementById('bossQaSearch');
+      if (inp) inp.value = '';
+      renderBossQaList();
+      openModal('modalBossQa');
+    }
+    function renderBossQaList() {
+      var kw = ((document.getElementById('bossQaSearch') || {}).value || '').trim().toLowerCase();
+      var box = document.getElementById('bossQaList');
+      if (!box) return;
+      var list = BOSS_QA_ITEMS.filter(function(it) { return !kw || (it.q + it.a).toLowerCase().indexOf(kw) !== -1; });
+      box.innerHTML = list.length === 0
+        ? '<div style="text-align:center;color:#7A6A5B;padding:14px;">查無符合關鍵字之 QA 說明。</div>'
+        : list.map(function(it) {
+            return '<div class="audit-card"><div style="font-weight:900;color:#3E3024;margin-bottom:4px;">❓ ' + esc(it.q) + '</div><div style="font-size:13px;color:#5C4735;line-height:1.6;">💡 ' + esc(it.a) + '</div></div>';
+          }).join('');
     }
   </script>
 </body>
