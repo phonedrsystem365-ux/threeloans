@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.3 數位化客戶資料表與業績報件單</title>
+  <title>三貸同堂｜V9.2.5 數位化客戶資料表與業績報件單</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -446,7 +446,7 @@
       </p>
       <div class="form-group">
         <label>實名手機號碼（10 碼）*</label>
-        <input type="tel" id="inpPhone" maxlength="10" placeholder="例如：0900000000">
+        <input type="tel" id="inpPhone" maxlength="14" placeholder="例如：0900000000" onblur="this.value=normalizeTwPhone(this.value)">
       </div>
       <div class="form-group">
         <label>員工代碼（選填，如 S000 / S005）</label>
@@ -475,7 +475,7 @@
         <div class="grid-3">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="cfName" placeholder="真實姓名"></div>
           <div class="form-group"><label>身分證 ID *</label><input type="text" id="cfIdCard" maxlength="10" placeholder="A123456789" style="text-transform:uppercase;"></div>
-          <div class="form-group"><label>聯絡手機 *</label><input type="tel" id="cfPhone" maxlength="10" placeholder="09xxxxxxxx"></div>
+          <div class="form-group"><label>聯絡手機 *</label><input type="tel" id="cfPhone" maxlength="14" placeholder="09xxxxxxxx" onblur="this.value=normalizeTwPhone(this.value)"></div>
         </div>
         <div class="grid-3">
           <div class="form-group"><label>出生年次</label><input type="text" id="cfBirthYear" placeholder="例：75年次"></div>
@@ -606,7 +606,7 @@
         </div>
         <div class="grid-2">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="dfClientName"></div>
-          <div class="form-group"><label>客戶手機 *</label><input type="tel" id="dfPhone" maxlength="10"></div>
+          <div class="form-group"><label>客戶手機 *</label><input type="tel" id="dfPhone" maxlength="14" onblur="this.value=normalizeTwPhone(this.value)"></div>
         </div>
         <div class="grid-2">
           <div class="form-group"><label>產品專案名稱 *</label><input type="text" id="dfProduct" placeholder="例：銀行信貸增貸／汽機車原車融資" oninput="onProductNameChange()"></div>
@@ -630,10 +630,10 @@
           <div class="form-group"><label>一撥日期</label><input type="date" id="dfDisb1"></div>
           <div class="form-group"><label>二撥日期</label><input type="date" id="dfDisb2"></div>
         </div>
-        <div class="sub-block-title">二、V9.2.3 財務 A／B 區拆帳（A 區僅計服務費＋前佣｜後佣與 B 區代收不計業績）</div>
+        <div class="sub-block-title">二、V9.2.5 財務 A／B 區拆帳（A 區＝服務費－介紹費＋前佣｜後佣與 B 區代收不計業績）</div>
         <div class="ab-zone ab-zone-a">
           <div class="ab-zone-hdr" style="color:#8A5316;">
-            <span>🅰️ A 區：算業績與六節點獎金（服務費＋前佣｜汽機車後佣不計業績）</span>
+            <span>🅰️ A 區：算業績與六節點獎金（服務費－介紹費＋前佣｜汽機車後佣不計業績）</span>
             <span class="badge badge-ok" id="lblASectionBadge">A 區母數 $0</span>
           </div>
           <div class="deal-mode-bar">
@@ -686,9 +686,10 @@
         </div>
         <div class="ab-zone ab-zone-b">
           <div class="ab-zone-hdr" style="color:#1E5F74;">
-            <span>🅱️ B 區：代收款項（8 項複選填金額・不計業績與分潤）</span>
+            <span>🅱️ B 區：代收款項（7 項複選填金額・不含介紹費・不計業績與分潤）</span>
             <span class="badge badge-blue" id="lblBSectionBadge">B 區合計 $0</span>
           </div>
+          <div id="dfLegacyIntroWarn" class="srv-diff-alert" style="margin-top:0;margin-bottom:9px;"></div>
           <div id="bSectionGrid" class="b-item-grid" style="margin-bottom:10px;"></div>
           <div class="grid-2">
             <div class="form-group" style="margin-bottom:0;"><label>B 區代收總額（自動加總，元）</label><input type="number" id="dfTotalCollected" value="0" readonly></div>
@@ -699,9 +700,9 @@
           <div class="form-group"><label>✅ 完款日期（填入後推進「完成」並送交會計初審 ➔ 劉總終審）</label><input type="date" id="dfPaidOffDate"></div>
           <div class="form-group"><label>匯入公司款項明細（末五碼／日期金額）</label><input type="text" id="dfRemitDetail" placeholder="例：12/01 匯入公司戶 $120,000（末五碼 88213）"></div>
         </div>
-        <div class="sub-block-title">三、外部轉介紹獎金（公司吸收 20%～30%・不扣員工業績）與私密存封拍照</div>
+        <div class="sub-block-title">三、介紹費／外部轉介獎金（A 區服務費減項・會計核銷）與私密存封拍照</div>
         <div class="ext-ref-box">
-          <div style="font-size:12.5px;color:#5B21B6;font-weight:800;margin-bottom:8px;">💸 外部轉介獎金以「服務費＋前佣」為計算母數（後佣不計），全額由公司吸收並彙整至會計待發清冊核銷。</div>
+          <div style="font-size:12.5px;color:#5B21B6;font-weight:800;margin-bottom:8px;">💸 介紹費（轉介獎金）屬 A 區服務費之減項（A 區業績母數＝服務費－介紹費＋前佣），完款後同步彙整至會計待發清冊核銷。</div>
           <div class="grid-2">
             <div class="form-group"><label>外部轉介者姓名</label><input type="text" id="dfIntroName" placeholder="無轉介則留空"></div>
             <div class="form-group"><label>轉介來源管道</label>
@@ -719,16 +720,16 @@
             <div class="form-group"><label>轉介獎金比例 (%)</label>
               <select id="dfExtRefPct" onchange="onExtRefPctChange()">
                 <option value="0">0%（無轉介獎金）</option>
-                <option value="20">20%（公司吸收）</option>
-                <option value="25">25%（公司吸收）</option>
-                <option value="30">30%（公司吸收）</option>
+                <option value="20">20%（自 A 區扣減）</option>
+                <option value="25">25%（自 A 區扣減）</option>
+                <option value="30">30%（自 A 區扣減）</option>
                 <option value="custom">自訂金額</option>
               </select>
             </div>
             <div class="form-group"><label>外部轉介獎金 (元)</label><input type="number" id="dfIntroFee" value="0" min="0" oninput="onExtRefAmtManual()"></div>
             <div class="form-group"><label>轉介者銀行帳號</label><input type="text" id="dfIntroBank" placeholder="銀行代碼＋帳號"></div>
           </div>
-          <div id="dfExtRefHint" style="font-size:12px;color:#5B21B6;font-weight:700;">💡 選擇 20%～30% 即自動依（服務費＋前佣）試算公司應發轉介獎金。</div>
+          <div id="dfExtRefHint" style="font-size:12px;color:#5B21B6;font-weight:700;">💡 選擇 20%～30% 或自訂金額，系統將自動自 A 區業績母數中扣減介紹費。</div>
         </div>
         <div class="upload-box">
           <div style="font-size:14.5px;font-weight:900;color:#3E3024;margin-bottom:7px;">📸 介紹人存封／匯款憑證手機拍照上傳（零接觸私密歸檔）</div>
@@ -749,7 +750,7 @@
         </div>
         <div class="comm-summary-box">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（服務費＋前佣｜後佣不計・轉介獎金由公司吸收）</span>
+            <span style="font-size:13.5px;color:#7A6A5B;font-weight:800;">🅰️ A 區業績計算母數（服務費－介紹費＋前佣｜汽機車後佣不計業績）</span>
             <span style="font-size:12.5px;color:#1E5F74;font-weight:800;" id="dfBSectionSummaryTxt">🅱️ B 區代收(不計業績)：NT$ 0</span>
           </div>
           <div class="comm-big" id="dfNetCommDisplay">NT$ 0</div>
@@ -1074,7 +1075,16 @@
       contractFeeRatePct: '',
       contractFeeSource: ''
     };
-    var B_SECTION_ITEMS = ['對保費', '介紹費', '開辦費', '代書費', '過車費', '預繳', '代收', '其他'];
+    var B_SECTION_ITEMS = ['對保費', '開辦費', '代書費', '過車費', '預繳', '代收', '其他'];
+    function normalizeTwPhone(raw) {
+      if (!raw) return '';
+      var s = String(raw).replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); });
+      if (s.indexOf('*') !== -1) return s.trim();
+      var d = s.replace(/\D/g, '');
+      if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
+      else if (d.length === 9 && d.indexOf('9') === 0) d = '0' + d;
+      return d;
+    }
     function buildBSectionGrid() {
       var wrap = document.getElementById('bSectionGrid');
       if (!wrap) return;
@@ -1119,15 +1129,27 @@
       else if (typeof rawVal === 'string' && rawVal.trim()) {
         try { var parsed = JSON.parse(rawVal.trim()); if (Array.isArray(parsed)) arr = parsed; } catch (e) {}
       }
+      var legacyIntroAmt = 0;
       arr.forEach(function(it) {
         if (!it) return;
-        var idx = B_SECTION_ITEMS.indexOf(String(it.item || it.name || '').trim());
-        if (idx === -1) return;
+        var itemLabel = String(it.item || it.name || '').trim();
         var amt = Math.max(0, Math.round(Number(it.amount || 0) || 0));
+        if (itemLabel === '介紹費' && amt > 0) { legacyIntroAmt += amt; return; }
+        var idx = B_SECTION_ITEMS.indexOf(itemLabel);
+        if (idx === -1) return;
         var chk = document.getElementById('bchk_' + idx), amtEl = document.getElementById('bamt_' + idx);
         if (chk) chk.checked = (amt > 0);
         if (amtEl) amtEl.value = amt;
       });
+      var warnEl = document.getElementById('dfLegacyIntroWarn');
+      if (warnEl) {
+        if (legacyIntroAmt > 0) {
+          warnEl.textContent = '⚠️ 偵測此舊報件單先前於 B 區代收誤填「介紹費 $' + legacyIntroAmt.toLocaleString() + '」：系統已自 B 區移除，請確認並填寫於下方「三、介紹費／外部轉介獎金」作為 A 區減項後重新存檔！';
+          warnEl.style.display = 'block';
+        } else {
+          warnEl.style.display = 'none';
+        }
+      }
     }
     function quickExportErpCsv() {
       if (!acquireActionLock('quickErpCsv', 'btnQuickErpCsv')) return;
@@ -1369,7 +1391,7 @@
       }
       if (df) {
         var accSt = String(df['會計初審狀態'] || ''), bossSt = String(df['劉總終審狀態'] || ''), commSt = String(df['算獎拋轉狀態'] || '');
-        if (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1) {
+        if (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1 || accSt.indexOf('沖銷') !== -1 || bossSt.indexOf('沖銷') !== -1) {
           box.className = 'smart-banner danger';
           box.innerHTML = '<div class="smart-banner-txt"><b>↩️ 本案報件遭退件修正：</b>' + esc(df['會計退件原因'] || '請核對 A/B 區拆帳與存封憑證後重新送審') + '</div>' +
             '<button class="btn btn-danger btn-sm" onclick="switchTab(\'deal\')">✏️ 立即修正</button>';
@@ -1624,7 +1646,7 @@
       document.getElementById('loanRowsContainer').innerHTML = loanHtml;
     }
     function doLogin() {
-      var ph = document.getElementById('inpPhone').value.trim();
+      var ph = normalizeTwPhone(document.getElementById('inpPhone').value);
       var cd = document.getElementById('inpCode').value.trim().toUpperCase();
       if (!ph) return showToast('請輸入實名手機號碼');
       if (!acquireActionLock('formsLogin', 'btnDoLogin')) return;
@@ -1817,7 +1839,7 @@
       var c = (STATE.data.accessibleCases || []).find(function(x) { return x.caseId === caseId; });
       if (c) {
         document.getElementById('cfName').value = c.clientName;
-        document.getElementById('cfPhone').value = c.phone;
+        document.getElementById('cfPhone').value = normalizeTwPhone(c.phone);
         document.getElementById('cfIdCard').value = c.idCard || '';
         document.getElementById('cfContactTime').value = c.contactTime || '';
         var liuCode = getDefaultClientBindCode(STATE.data);
@@ -1828,7 +1850,7 @@
         // V9.2.3 修正：無引流人時忠實顯示「-- 無／未指派 --」，不自動跳成劉總
         cfRefSel.value = c.referralCode || '';
         document.getElementById('dfClientName').value = c.clientName;
-        document.getElementById('dfPhone').value = c.phone;
+        document.getElementById('dfPhone').value = normalizeTwPhone(c.phone);
         document.getElementById('dfProduct').value = c.loanType || '';
         document.getElementById('dfApprovedWan').value = c.amountWan || '';
         applyAutoModeFromProduct(c.loanType || '');
@@ -1933,7 +1955,7 @@
       document.getElementById('cfIdCard').value = f['身分證ID'] || '';
       document.getElementById('cfBirthYear').value = f['出生年次'] || '';
       document.getElementById('cfGender').value = f['性別'] || '男';
-      document.getElementById('cfPhone').value = f['手機號碼'] || '';
+      document.getElementById('cfPhone').value = normalizeTwPhone(f['手機號碼'] || '');
       document.getElementById('cfLineId').value = f['LINE_ID'] || '';
       document.getElementById('cfMarital').value = f['婚姻狀況'] || '未婚';
       document.getElementById('cfChildren').value = f['子女數'] || 0;
@@ -2036,7 +2058,7 @@
         return;
       }
       var accSt = String(d['會計初審狀態'] || ''), bossSt = String(d['劉總終審狀態'] || '');
-      if (rejBox && (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1)) {
+      if (rejBox && (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1 || accSt.indexOf('沖銷') !== -1 || bossSt.indexOf('沖銷') !== -1)) {
         rejBox.innerHTML = '<b>↩️ 【' + esc(bossSt.indexOf('退件') !== -1 ? bossSt : accSt) + '】請修正後重新送審：</b><br>📝 退件原因：' +
           esc(d['會計退件原因'] || d['劉總終審備註'] || '請核對 A/B 區拆帳金額與憑證') +
           (d['會計初審人員'] ? ('<br><span style="font-size:12px;">審核人員：' + esc(d['會計初審人員']) + '｜' + esc(d['會計初審時間'] || '') + '</span>') : '');
@@ -2050,7 +2072,7 @@
       setDealUnitNameValue(d['單位名稱'] || '', (STATE.data && STATE.data.staff && STATE.data.staff.unitName) || '');
       setDealWeekFromText(d['報件週次'] || getCurrentReportWeekStr());
       document.getElementById('dfClientName').value = d['客戶姓名'] || '';
-      document.getElementById('dfPhone').value = d['手機號碼'] || '';
+      document.getElementById('dfPhone').value = normalizeTwPhone(d['手機號碼'] || '');
       document.getElementById('dfProduct').value = d['產品專案名稱'] || '';
       document.getElementById('dfWindow').value = d['送件窗口'] || '';
       document.getElementById('dfSubmitDate').value = String(d['送件日期'] || '').substring(0, 10);
@@ -2278,20 +2300,21 @@
       var intro = Math.max(0, Math.round(Number(document.getElementById('dfIntroFee').value || 0) || 0));
       var pct = Number(document.getElementById('dfServicePct').value || 0);
       var redline = Number((STATE.data && STATE.data.config && STATE.data.config.redlinePct) || 10);
-      // V9.2.3 業主規則：汽機車後佣不計業績，僅計「服務費＋前佣」；外部轉介獎金由公司吸收不扣 A 區業績
-      var net = Math.max(0, Math.round(srvFee + front));
+      // V9.2.5 業主定案：介紹費（轉介獎金）自 A 區服務費扣減，A 區業績母數＝服務費－介紹費＋前佣（汽機車後佣不計業績）
+      var grossBeforeIntro = Math.max(0, Math.round(srvFee + front));
       var extPctSel = document.getElementById('dfExtRefPct');
       var extPctMode = extPctSel ? extPctSel.value : '0';
       if (extPctMode === '20' || extPctMode === '25' || extPctMode === '30') {
-        intro = Math.round(net * (Number(extPctMode) / 100));
+        intro = Math.round(grossBeforeIntro * (Number(extPctMode) / 100));
         var introInp = document.getElementById('dfIntroFee');
         if (introInp) introInp.value = intro;
       }
+      var net = Math.max(0, Math.round(srvFee - intro + front));
       var extHintEl = document.getElementById('dfExtRefHint');
       if (extHintEl) {
         extHintEl.textContent = intro > 0
-          ? ('💸 公司吸收轉介獎金：NT$ ' + intro.toLocaleString() + (extPctMode !== 'custom' && extPctMode !== '0' ? ('（母數 $' + net.toLocaleString() + ' × ' + extPctMode + '%）') : '（手動輸入）') + '｜完款後自動列入會計待發清冊')
-          : '💡 選擇 20%～30% 即自動依（服務費＋前佣）試算公司應發轉介獎金。';
+          ? ('💸 介紹費／轉介獎金（已自 A 區扣減）：NT$ ' + intro.toLocaleString() + (extPctMode !== 'custom' && extPctMode !== '0' ? ('（服務費+前佣 $' + grossBeforeIntro.toLocaleString() + ' × ' + extPctMode + '%）') : '（手動輸入）') + '｜完款後同步列入會計待發清冊')
+          : '💡 選擇 20%～30% 或自訂金額，系統將自動自 A 區業績母數中扣減介紹費。';
       }
       // 服務費自動試算公式提示與差異紅旗稽核
       var autoInfo = computeAutoServiceFeeInfo();
@@ -2347,7 +2370,7 @@
       document.getElementById('dfNetCommDisplay').textContent = 'NT$ ' + net.toLocaleString();
       var bkEl = document.getElementById('dfABreakdownTxt');
       if (bkEl) {
-        bkEl.textContent = '服務費 $' + srvFee.toLocaleString() + ' ＋ 前佣 $' + front.toLocaleString() + (back > 0 ? ('（後佣 $' + back.toLocaleString() + ' 不計業績）') : '') + (intro > 0 ? ('｜💸公司吸收轉介獎金 $' + intro.toLocaleString()) : '');
+        bkEl.textContent = '服務費 $' + srvFee.toLocaleString() + (intro > 0 ? (' － 介紹費 $' + intro.toLocaleString()) : '') + ' ＋ 前佣 $' + front.toLocaleString() + (back > 0 ? ('（後佣 $' + back.toLocaleString() + ' 不計業績）') : '');
       }
       var alertBox = document.getElementById('redlineAlertBox');
       alertBox.style.display = (pct > 0 && pct < redline) ? 'block' : 'none';
@@ -2378,7 +2401,8 @@
     }
     function submitClientForm() {
       var name = document.getElementById('cfName').value.trim();
-      var ph = document.getElementById('cfPhone').value.replace(/\D/g, '');
+      var ph = normalizeTwPhone(document.getElementById('cfPhone').value);
+      document.getElementById('cfPhone').value = ph;
       var lineIdText = document.getElementById('cfLineId').value.trim();
       if (!name || !/^09\d{8}$/.test(ph)) return showToast('請填寫正確的客戶姓名與 10 碼手機號碼');
       if (!lineIdText) {
@@ -2499,11 +2523,13 @@
       var frontVal = Math.max(0, Math.round(Number(document.getElementById('dfFrontComm').value || 0) || 0));
       var backVal = Math.max(0, Math.round(Number(document.getElementById('dfBackComm').value || 0) || 0));
       var introVal = Math.max(0, Math.round(Number(document.getElementById('dfIntroFee').value || 0) || 0));
-      var netPreview = Math.max(0, Math.round(srvFeeVal + frontVal));
+      var netPreview = Math.max(0, Math.round(srvFeeVal - introVal + frontVal));
       var paidOffDate = document.getElementById('dfPaidOffDate').value.trim();
-      // V9.2.3 完款 $0 防呆攔截：汽機車後佣不計業績，僅服務費＋前佣為業績母數
+      var cleanDfPhone = normalizeTwPhone(document.getElementById('dfPhone').value);
+      document.getElementById('dfPhone').value = cleanDfPhone;
+      // V9.2.5 完款 $0 防呆攔截：A 區業績＝服務費－介紹費＋前佣（汽機車後佣不計業績）
       if (paidOffDate && netPreview <= 0) {
-        showToast('⚠️ 防呆攔截：已填完款日期但 A 區業績為 $0（後佣不計業績）！請補填「服務費金額」或「前佣金額」後再送出。');
+        showToast('⚠️ 防呆攔截：已填完款日期但 A 區業績為 $0（服務費－介紹費＋前佣；後佣不計業績）！請確認金額後再送出。');
         focusFieldById(STATE.dealFeeMode === 'VEHICLE' ? 'dfFrontComm' : 'dfServiceFeeAmt');
         return;
       }
@@ -2537,8 +2563,8 @@
                 title: '🧾 完款報件已送交會計初審',
                 desc: savedMsg,
                 extraTone: isBelowRedline ? 'danger' : 'ok',
-                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b>（服務費 $' + Number(res.serviceFeeAmount || 0).toLocaleString() + '＋前佣 $' + Number(res.frontComm || 0).toLocaleString() + (Number(res.backComm || 0) > 0 ? ('；後佣 $' + Number(res.backComm || 0).toLocaleString() + '不計業績') : '') + '）<br>' +
-                           (Number(res.extRefBonus || 0) > 0 ? ('💸 外部轉介獎金（公司吸收）：<b>NT$ ' + Number(res.extRefBonus || 0).toLocaleString() + '</b>（對象：' + esc(res.extRefName || '-') + '）<br>') : '') +
+                extraHtml: '🅰️ A 區算業績母數：<b>NT$ ' + Number(res.aSectionBase || 0).toLocaleString() + '</b>（服務費 $' + Number(res.serviceFeeAmount || 0).toLocaleString() + (Number(res.extRefBonus || 0) > 0 ? ('－介紹費 $' + Number(res.extRefBonus || 0).toLocaleString()) : '') + '＋前佣 $' + Number(res.frontComm || 0).toLocaleString() + (Number(res.backComm || 0) > 0 ? ('；後佣 $' + Number(res.backComm || 0).toLocaleString() + '不計業績') : '') + '）<br>' +
+                           (Number(res.extRefBonus || 0) > 0 ? ('💸 介紹費／外部轉介（已自 A 區扣減）：<b>NT$ ' + Number(res.extRefBonus || 0).toLocaleString() + '</b>（對象：' + esc(res.extRefName || '-') + '）<br>') : '') +
                            (res.serviceFeeDiffFlag && res.serviceFeeDiffFlag.indexOf('手動調整') !== -1 ? ('⚠️ 服務費差異備註：<b>' + esc(res.serviceFeeDiffFlag) + '</b><br>') : '') +
                            '🅱️ B 區代收(不計業績)：<b>NT$ ' + Number(res.bSectionTotal || 0).toLocaleString() + '</b><br>' +
                            '📌 審核流程：<b>經辦送件（節點 9 完成）➔ 會計初審 ➔ 劉總終審算獎並結案釋出水位</b>。' +
@@ -2658,13 +2684,13 @@
             var bTot = Number(d['B區_代收款總額'] || 0);
             var accSt = String(d['會計初審狀態'] || '無須審核(在途)');
             var bossSt = String(d['劉總終審狀態'] || '');
-            var isRej = (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1);
+            var isRej = (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1 || accSt.indexOf('沖銷') !== -1 || bossSt.indexOf('沖銷') !== -1);
             var isDone = (bossSt.indexOf('已核准') !== -1 || String(d['算獎拋轉狀態'] || '').indexOf('已拋轉算獎') !== -1);
             var badgeCls = isRej ? 'badge-red' : (isDone ? 'badge-ok' : 'badge-blue');
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (Number(d['後佣金額'] || 0) > 0 ? ('；後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('－介紹費 $' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString()) : '') + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (Number(d['後佣金額'] || 0) > 0 ? ('；後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + ' 不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
               (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('<br><span style="color:#5B21B6;font-weight:800;">💸 外部轉介獎金：$' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString() + '（' + esc(d['外部轉介者姓名'] || d['介紹人姓名'] || '-') + '｜' + esc(d['轉介獎金發放狀態'] || '待發放') + '）</span>') : '') +
               (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
