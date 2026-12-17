@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.5 劉總決策戰情室・雙審順序鎖＋沖銷退件＋一鍵健檢</title>
+  <title>三貸同堂｜V9.2.6 劉總決策戰情室・介紹費引流互斥＋雙審順序鎖＋一鍵健檢</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -919,9 +919,9 @@
             <div id="v9BackfillReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
           <div style="background:#EDF9F3;border:2px solid #1E7E5A;border-radius:12px;padding:12px;margin-bottom:12px;">
-            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.2.5 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
+            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.2.6 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
             <div style="font-size:12.5px;color:#145C41;margin-bottom:9px;line-height:1.55;">
-              不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 8 大關鍵項目（V9.2.5 版號路由、A 區公式回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 類別與三大排程）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
+              不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 9 大關鍵項目（V9.2.6 版號路由、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 類別、三大排程與表 5 介紹費／引流重疊稽核）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
             </div>
             <div class="grid-2">
               <button type="button" id="btnRunV925HealthCheck" class="btn btn-success acct-perm" onclick="execV925HealthCheck()">🩺 1. 一鍵系統健檢</button>
@@ -3043,7 +3043,8 @@
     }
     var BOSS_QA_ITEMS = [
       { q: '會計初審或劉總終審時，怎麼一次看完該客戶所有資料不用兩邊跑？', a: 'V9.2.4 起，於「分潤算獎」任一張待審卡片點擊【🔎 一鍵核對全案資料】，原地即展開一頁式核帳抽屜，整合《表 5》報件拆帳、《表 6》私密簽約與存封預覽、《表 4》完整客戶資料表、《表 1》水庫進度、六節點預估分潤與《表 2》軌跡；核對完畢直接於視窗最下方點【✅ 通過】或【↩️ 退件】即可完成！' },
-      { q: 'A 區業績母數與「介紹費／後佣」怎麼計算？', a: '依 V9.2.5 業主定案規則，介紹費（轉介獎金）自 A 區服務費扣減，公式為：A 區業績母數＝服務費－介紹費＋前佣；汽機車「後佣」與 B 區 7 項代收款皆不計業績。介紹費會同步列入「💸 介紹費／外部轉介獎金待發清冊」供會計打勾核銷。' },
+      { q: 'A 區業績母數與「介紹費／後佣」怎麼計算？有介紹費還有引流 5% 嗎？', a: '依 V9.2.6 定案規則，A 區業績母數＝服務費－介紹費＋前佣（汽機車後佣與 B 區 7 項代收不計業績）。只要案件有介紹費（＞$0），系統會自動移除引流 5% 獎金並將引流鎖為「無」，該 5% 歸入公司淨留存。' },
+      { q: '公司原有舊客（無介紹費、也非業務自開發）如何取消引流 5%？業務可以自己改嗎？', a: '一般業務在表單端一律鎖定不可修改引流人員。若案件為公司原有舊客，請會計或劉總於「🔎 一鍵核對全案資料」抽屜第 5 區（六節點分潤試算）直接將引流改選為「無（公司原有舊客／無引流・0%）」並點【💾 儲存引流調整】，免退件且不動表 1 業務水位，異動全程留痕表 2。' },
       { q: '會計還沒按一審，劉總可以先按終審嗎？雙審結案後發現有誤怎麼退件？', a: 'V9.2.5 已啟用嚴格雙審順序鎖：會計未完成一審通過前，系統完全鎖死不允許跳關終審。若雙審結案後才發現有誤，劉總與會計皆可於「分潤算獎 ➔ ✅ 近期已雙審結案清冊」或「🔎 全庫總查 ➔ 核帳/沖銷」點【↩️ 沖銷退件】，系統會自動將表 7 算獎列標記作廢並退回經辦修正重送，絕不打亂業務 30 水位！' },
       { q: '怎麼快速確認系統還有沒有吃 0 或其他潛在設定問題？', a: '至「🚀 匯入切換 ➔ 🩺 V9.2.5 一鍵全系統健康診斷」，點擊【🩺 1. 一鍵系統健檢】即可零異動掃描 8 大系統項目並列出紅黃綠燈明細；若發現歷史電話漏 0，直接點【🧹 2. 一鍵清洗開頭 0】即可永久鎖死純文字。' },
       { q: '客戶資料表或報件單沒有引流人時怎麼選？', a: '直接選「-- 無／未指派 --」即可正常存檔，不會再自動跳回劉學龍（S001）；算獎時該筆「引流」節點獎金自動計為 $0。' },
@@ -3352,7 +3353,34 @@
         );
       }
 
-      // ==================== 區塊 5：六節點預估分潤與公司淨留存試算 ====================
+      // ==================== 區塊 5：六節點預估分潤與公司淨留存試算（含 V9.2.6 會計／劉總調整引流專區） ====================
+      var isApprovedDealPreview = (String(d.bossFinalStatus || '').indexOf('已核准') !== -1 || String(d.commissionStatus || '').indexOf('已拋轉算獎') !== -1);
+      var refCtrlHtml = '';
+      if (Number(d.extRefBonus || 0) > 0) {
+        refCtrlHtml = '<div style="margin-bottom:9px;padding:8px 11px;border-radius:10px;background:#FFF8EB;border:1.5px solid #D97706;font-size:12.5px;color:#9A3412;font-weight:800;">' +
+          '🔒 介紹費與引流互斥鎖定：本案已有介紹費 ' + fmtMoney(d.extRefBonus) + '，系統已自動移除 5% 引流獎金並鎖為「無」（該 5% 歸入公司淨留存）。' +
+        '</div>';
+      } else if (!isApprovedDealPreview && perms.canEditReferral) {
+        var staffOptsSource = (res.activeStaffs && res.activeStaffs.length)
+          ? res.activeStaffs
+          : ((BOSS.data && BOSS.data.staffList) || []).filter(function(s) { return s['在職狀態'] === '在職'; }).map(function(s) {
+              return { code: String(s['員工代碼'] || '').toUpperCase(), name: String(s['員工姓名'] || ''), unitName: String(s['所屬單位名稱'] || '') };
+            });
+        var curRefCode = String(d.referralCode || '').trim().toUpperCase();
+        var refOptsHtml = '<option value=""' + (!curRefCode ? ' selected' : '') + '>-- 無（公司原有舊客／無引流・0%） --</option>' +
+          staffOptsSource.map(function(st) {
+            var selAttr = (st.code === curRefCode) ? ' selected' : '';
+            return '<option value="' + esc(st.code) + '"' + selAttr + '>' + esc(st.name) + ' (' + esc(st.code) + (st.unitName ? ('・' + esc(st.unitName)) : '') + ')</option>';
+          }).join('');
+        refCtrlHtml = '<div style="margin-bottom:9px;padding:9px 11px;border-radius:10px;background:#EDF9F3;border:1.5px solid #1E7E5A;">' +
+          '<div style="font-size:12.5px;font-weight:900;color:#145C41;margin-bottom:6px;">📣 會計／劉總引流調整（公司原有舊客可免退件直接改「無」，不動表 1 水庫水位）</div>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">' +
+            '<select id="abRefOverrideSelect" style="flex:1;min-width:200px;padding:7px 9px;border-radius:8px;border:1.5px solid #B7DEC9;font-size:13px;font-weight:800;background:#FFF;">' + refOptsHtml + '</select>' +
+            '<button type="button" id="btnSaveAbReferral" class="btn btn-success btn-sm" style="flex:0 0 auto;" onclick="saveAuditDrawerReferral('' + esc(d.dealNo) + '')">💾 儲存引流調整</button>' +
+          '</div>' +
+        '</div>';
+      }
+
       var nodesHtml = (est.nodes || []).map(function(n) {
         return '<div class="ab-kv"><span class="ab-k">' + esc(n.label) + '（' + esc(n.ratePct) + '%）</span><span class="ab-v">' +
           esc(n.staffName) + (n.staffCode ? (' (' + esc(n.staffCode) + ')') : '') +
@@ -3369,6 +3397,7 @@
           '<div class="ab-sec-title"><span>🏅 5. 六節點分潤試算預覽（依表 8 現行比例）</span>' +
             (settled ? ('<span class="badge badge-ok">已結算 ' + esc(settled.commId) + '</span>') : '<span class="badge badge-gold">終審前即時預覽</span>') +
           '</div>' +
+          refCtrlHtml +
           '<div class="ab-kv-grid">' + nodesHtml + '</div>' +
           '<div class="ab-sub-list">' +
             '<b>👥 依人歸戶疊加預估：</b><br>' + stackHtml +
@@ -3430,26 +3459,59 @@
       document.getElementById('abFooter').innerHTML = '<div class="ab-ftr-actions">' + ftrBtns.join('') + '</div>';
     }
 
-    // ==================== V9.2.5 一鍵全系統健康診斷 ＆ 全庫開頭 0 清洗 ====================
+    function saveAuditDrawerReferral(dealNo) {
+      var sel = document.getElementById('abRefOverrideSelect');
+      if (!sel) return;
+      var newCode = String(sel.value || '').trim().toUpperCase();
+      var chosenTxt = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : (newCode || '無');
+      if (!confirm('確定將報件單 ' + dealNo + ' 的引流人員調整為：\n【' + chosenTxt + '】？\n\n（只更新表 5 算獎引流並寫入表 2 稽核軌跡，絕不影響表 1 業務水位）')) return;
+      if (!acquireActionLock('saveAbRef_' + dealNo, 'btnSaveAbReferral')) return;
+      setLoading(true, '💾 正在更新報件單引流設定並重算六節點分潤...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('saveAbRef_' + dealNo, 'btnSaveAbReferral');
+          setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '調整引流失敗');
+          showToast(r.message || '✅ 引流設定已更新');
+          clearAllBossSwrCache();
+          openDealAuditDrawer(dealNo, AUDIT_BUNDLE_STATE.stage);
+          if (typeof reloadWarRoom === 'function') reloadWarRoom(null, { silent: true, forceRefresh: false });
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('saveAbRef_' + dealNo, 'btnSaveAbReferral');
+          setLoading(false);
+          showToast('連線異常：' + err.message);
+        })
+        .Phase3_apiUpdateDealReferral({
+          operatorCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          dealNo: dealNo,
+          referralCode: newCode,
+          reason: newCode ? '核帳審核指派引流' : '公司原有舊客／無引流'
+        });
+    }
+
+    // ==================== V9.2.6 一鍵全系統健康診斷 ＆ 全庫開頭 0 清洗 ====================
     function execV925HealthCheck() {
       if (!acquireActionLock('v925HealthCheck', 'btnRunV925HealthCheck')) return;
       var box = document.getElementById('v925HealthReportBox');
       if (box) {
         box.classList.remove('hidden');
-        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.2.5 八大核心健康指標（版號、公式回歸、雙審鎖、全庫防吃 0、表 5/表 7 一致性與排程）...</div>';
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.2.6 九大核心健康指標（版號、A區與介紹費引流互斥回歸、雙審鎖、全庫防吃 0、表 5/表 7 一致性與排程）...</div>';
       }
-      setLoading(true, '🩺 正在執行 V9.2.5 全系統一鍵健康診斷...');
+      setLoading(true, '🩺 正在執行 V9.2.6 全系統一鍵健康診斷...');
       google.script.run
         .withSuccessHandler(function(r) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
           setLoading(false);
           if (!r || !r.success) {
-            if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 診斷失敗：' + esc((r && r.message) || '請確認 GAS 已更新並重新部署 V9.2.5 新版本') + '</div>';
+            if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 診斷失敗：' + esc((r && r.message) || '請確認 GAS 已更新並重新部署 V9.2.6 新版本') + '</div>';
             return showToast((r && r.message) || '診斷失敗');
           }
           var headCls = r.hasFailure ? 'fail' : 'pass';
           var headIcon = r.allPassed
-            ? '🎉 全部 8 大項綠燈滿分！系統無漏 0、無帳務異常、規則完全對齊 V9.2.5'
+            ? '🎉 全部 9 大項綠燈滿分！系統無漏 0、無介紹費引流重疊、規則完全對齊 V9.2.6'
             : (r.hasFailure ? ('❌ 偵測到 ' + r.failCount + ' 項異常與 ' + r.warnCount + ' 項提醒，請見下方逐項修復建議') : ('✅ 核心正常｜另有 ' + r.warnCount + ' 項待處理提醒，請見下方建議'));
           var rowsHtml = (r.checks || []).map(function(ck) {
             var isPass = ck.status === 'PASS', isWarn = ck.status === 'WARN';
@@ -3474,17 +3536,17 @@
                 '📊 檢測統計：<b>通過 ' + r.passCount + ' / 提醒 ' + r.warnCount + ' / 異常 ' + r.failCount + '</b>｜版號：' + esc(r.version || '') + '｜耗時 ' + Number(r.elapsedMs || 0) + 'ms' +
               '</div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
-                '<button type="button" class="btn btn-outline btn-sm" onclick="copyTextToClipboard(window.__LAST_V925_HEALTH_REPORT || \'\', \'V9.2.5 健康診斷報告\')">📋 複製完整診斷報告</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="copyTextToClipboard(window.__LAST_V925_HEALTH_REPORT || \'\', \'V9.2.6 健康診斷報告\')">📋 複製完整診斷報告</button>' +
                 (r.needZeroClean ? '<button type="button" class="btn btn-vault btn-sm" onclick="execStep3DZeroClean()">🧹 立即一鍵清洗開頭 0</button>' : '') +
               '</div>' +
               rowsHtml;
           }
-          showToast(r.allPassed ? '🎉 V9.2.5 八大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
+          showToast(r.allPassed ? '🎉 V9.2.6 九大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
         })
         .withFailureHandler(function(err) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
           setLoading(false);
-          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線異常：' + esc(err.message) + '（請確認 GAS 已覆蓋 V9.2.5 並建立新版本部署）</div>';
+          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線異常：' + esc(err.message) + '（請確認 GAS 已覆蓋 V9.2.6 並建立新版本部署）</div>';
           showToast('健檢異常：' + err.message);
         })
         .Phase3_apiRunV925HealthCheck({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone });
