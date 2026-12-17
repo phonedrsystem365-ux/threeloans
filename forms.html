@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.5 數位化客戶資料表與業績報件單</title>
+  <title>三貸同堂｜V9.2.6 數位化客戶資料表與業績報件單</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -561,8 +561,9 @@
           <div class="form-group"><label>接流人員</label><select id="cfBindIntake"></select></div>
         </div>
         <div class="form-group">
-          <label>📣 引流人員（有官方 LINE 分享歸戶時自動鎖定；無引流可選「無／未指定」）</label>
+          <label>📣 引流人員（系統自動帶入・一般業務唯讀鎖定，僅會計／劉總可調整）</label>
           <select id="cfBindRef"></select>
+          <div id="cfBindRefHint" style="font-size:12px;color:#7A6A5B;margin-top:4px;font-weight:700;">🔒 一般業務不可手動修改引流人員（由系統依進件管道自動帶入）。</div>
         </div>
         <button id="btnSubmitClient" class="btn btn-gold" onclick="submitClientForm()">💾 儲存《數位化客戶資料表》並同步主水庫</button>
       </div>
@@ -741,7 +742,7 @@
         <!-- V8.0 定案六節點：引流、接流、經辦、單位主管、部門主管、總經理 -->
         <div class="sub-block-title">四、底部六欄角色綁定與六節點分潤即時預覽</div>
         <div class="grid-2">
-          <div class="form-group"><label>📣 引流人員（領取引流節點・分享鎖定）</label><select id="dfBindRef" onchange="recalcDealSummary()"></select></div>
+          <div class="form-group"><label>📣 引流人員（有介紹費自動移除・業務不可改，僅會計／劉總可選）</label><select id="dfBindRef" onchange="recalcDealSummary()"></select><div id="dfBindRefHint" style="font-size:11.5px;color:#7A6A5B;margin-top:4px;font-weight:700;">🔒 一般業務不可修改引流；若有介紹費自動歸「無」（無引流 5%）。</div></div>
           <div class="form-group"><label>📞 接流人員（領取接流節點）</label><select id="dfBindIntake" onchange="recalcDealSummary()"></select></div>
           <div class="form-group"><label>💼 經辦／收件業務（對應節點 3 收件歸屬・領取經辦節點）</label><select id="dfBindHandler" onchange="recalcDealSummary()"></select></div>
           <div class="form-group"><label>🎖️ 單位主管（領取單位主管節點）</label><select id="dfBindUnitMgr" onchange="recalcDealSummary()"></select></div>
@@ -1828,6 +1829,76 @@
       setVal('dfBindBoss', bossCode, keep);
       recalcDealSummary();
     }
+    function canUserEditReferral() {
+      if (!STATE.data || !STATE.data.staff) return false;
+      var st = STATE.data.staff;
+      var caps = st.capabilities || {};
+      return Boolean(st.canEditReferral || st.isBoss || caps.canAuditAccounting || String(st.role || '') === '劉總' || String(st.role || '') === '會計');
+    }
+    function applyReferralFieldLocks(introAmtOpt) {
+      var canEdit = canUserEditReferral();
+      var cfRefSel = document.getElementById('cfBindRef');
+      var cfHint = document.getElementById('cfBindRefHint');
+      if (cfRefSel) {
+        if (!canEdit) {
+          cfRefSel.disabled = true;
+          cfRefSel.classList.add('locked-field');
+          if (cfHint) {
+            cfHint.style.color = '#7A6A5B';
+            cfHint.textContent = '🔒 一般業務不可手動修改引流人員（由系統依進件管道帶入；若為公司原有舊客或需調整，由會計／劉總審核處理）。';
+          }
+        } else {
+          cfRefSel.disabled = false;
+          cfRefSel.classList.remove('locked-field');
+          if (cfHint) {
+            cfHint.style.color = '#145C41';
+            cfHint.textContent = '✅ 會計／劉總權限：可手動改選「無／未指派」（如公司原有舊客）或指定引流人員。';
+          }
+        }
+      }
+      var dfRefSel = document.getElementById('dfBindRef');
+      var dfHint = document.getElementById('dfBindRefHint');
+      if (dfRefSel) {
+        var introVal = (introAmtOpt !== undefined)
+          ? Math.max(0, Math.round(Number(introAmtOpt || 0) || 0))
+          : Math.max(0, Math.round(Number((document.getElementById('dfIntroFee') && document.getElementById('dfIntroFee').value) || 0) || 0));
+        if (introVal > 0) {
+          if (!STATE.dealRefClearedByIntro && dfRefSel.value) {
+            STATE.lastNonIntroDealRef = dfRefSel.value;
+          }
+          STATE.dealRefClearedByIntro = true;
+          dfRefSel.value = '';
+          dfRefSel.disabled = true;
+          dfRefSel.classList.add('locked-field');
+          if (dfHint) {
+            dfHint.style.color = '#9A3412';
+            dfHint.textContent = '⚠️ 已有介紹費（NT$ ' + introVal.toLocaleString() + '），系統已自動移除引流 5% 獎金並鎖定為「無」！';
+          }
+        } else {
+          if (STATE.dealRefClearedByIntro) {
+            STATE.dealRefClearedByIntro = false;
+            if (STATE.lastNonIntroDealRef) {
+              dfRefSel.value = STATE.lastNonIntroDealRef;
+            }
+          }
+          if (!canEdit) {
+            dfRefSel.disabled = true;
+            dfRefSel.classList.add('locked-field');
+            if (dfHint) {
+              dfHint.style.color = '#7A6A5B';
+              dfHint.textContent = '🔒 一般業務不可修改引流（由系統帶入；若為公司原有舊客，會計／劉總可於初審核帳改選「無」）。';
+            }
+          } else {
+            dfRefSel.disabled = false;
+            dfRefSel.classList.remove('locked-field');
+            if (dfHint) {
+              dfHint.style.color = '#145C41';
+              dfHint.textContent = '✅ 會計／劉總權限：無介紹費案件可手動改選「無」（公司原有舊客）或指定引流人員。';
+            }
+          }
+        }
+      }
+    }
     function prefillCaseQuickFields(caseId) {
       if (!caseId || !STATE.data) return;
       var cfRefSel = document.getElementById('cfBindRef');
@@ -1861,10 +1932,9 @@
         document.getElementById('dfBindUnitMgr').value = c.unitMgrCode || STATE.data.staff.unitMgrCode;
         document.getElementById('dfBindDeptMgr').value = c.deptMgrCode || STATE.data.staff.deptMgrCode;
         document.getElementById('dfBindBoss').value = c.bossCode || bossCode;
-        if (c.referralCode && !STATE.data.staff.isBoss) {
-          cfRefSel.disabled = true; cfRefSel.classList.add('locked-field');
-          dfRefSel.disabled = true; dfRefSel.classList.add('locked-field');
-        }
+        STATE.dealRefClearedByIntro = false;
+        STATE.lastNonIntroDealRef = c.referralCode || '';
+        applyReferralFieldLocks();
         v9LoadCaseMetaForForms(caseId, c);
       } else {
         var strip = document.getElementById('v9CaseMetaStrip');
@@ -1892,7 +1962,10 @@
         document.getElementById('dfDealNo').value = '';
         document.getElementById('dfNoBadge').textContent = '新報件';
         document.getElementById('existingReceiptLinkWrap').innerHTML = '';
+        STATE.dealRefClearedByIntro = false;
+        STATE.lastNonIntroDealRef = '';
         setDefaultNewFormValues(STATE.data, false);
+        applyReferralFieldLocks();
         renderFormsSmartBanner();
         if (typeof onDone === 'function') onDone();
         return;
@@ -1977,9 +2050,8 @@
       if (f['綁定_單位主管']) document.getElementById('cfBindUnitMgr').value = String(f['綁定_單位主管']).toUpperCase();
       if (f['綁定_經辦人員']) document.getElementById('cfBindHandler').value = String(f['綁定_經辦人員']).toUpperCase();
       if (f['綁定_接流人員']) document.getElementById('cfBindIntake').value = String(f['綁定_接流人員']).toUpperCase();
-      if (!document.getElementById('cfBindRef').disabled) {
-        document.getElementById('cfBindRef').value = f['綁定_引流人員'] ? String(f['綁定_引流人員']).toUpperCase() : '';
-      }
+      document.getElementById('cfBindRef').value = f['綁定_引流人員'] ? String(f['綁定_引流人員']).toUpperCase() : '';
+      applyReferralFieldLocks();
       try {
         var cc = JSON.parse(f['信用卡明細_JSON'] || '{}');
         if (cc.lateStatus) document.getElementById('ccLate').value = cc.lateStatus;
@@ -2127,9 +2199,10 @@
       if (d['綁定_單位主管']) document.getElementById('dfBindUnitMgr').value = String(d['綁定_單位主管']).toUpperCase();
       if (d['綁定_經辦人員']) document.getElementById('dfBindHandler').value = String(d['綁定_經辦人員']).toUpperCase();
       if (d['綁定_接流人員']) document.getElementById('dfBindIntake').value = String(d['綁定_接流人員']).toUpperCase();
-      if (!document.getElementById('dfBindRef').disabled) {
-        document.getElementById('dfBindRef').value = d['綁定_引流人員'] ? String(d['綁定_引流人員']).toUpperCase() : '';
-      }
+      var savedDealRefCode = d['綁定_引流人員'] ? String(d['綁定_引流人員']).toUpperCase() : '';
+      STATE.dealRefClearedByIntro = false;
+      STATE.lastNonIntroDealRef = savedDealRefCode;
+      document.getElementById('dfBindRef').value = (savedExtAmt > 0) ? '' : savedDealRefCode;
       var savedBoss = String(d['綁定_總經理'] || d['綁定_專案人員'] || getDefaultBossCode(STATE.data)).trim().toUpperCase();
       document.getElementById('dfBindBoss').value = savedBoss;
       if (d['存封拍照雲端連結']) {
@@ -2309,6 +2382,7 @@
         var introInp = document.getElementById('dfIntroFee');
         if (introInp) introInp.value = intro;
       }
+      applyReferralFieldLocks(intro);
       var net = Math.max(0, Math.round(srvFee - intro + front));
       var extHintEl = document.getElementById('dfExtRefHint');
       if (extHintEl) {
@@ -2382,20 +2456,22 @@
       var rUnit = Number(rates.unitMgr  !== undefined ? rates.unitMgr  : (rates.manager !== undefined ? rates.manager : 5));
       var rDept = Number(rates.deptMgr  !== undefined ? rates.deptMgr  : (rates.project !== undefined ? rates.project : 5));
       var rBoss = Number(rates.boss     !== undefined ? rates.boss     : 5);
+      var refClearedIntro = (intro > 0);
       var nodes = [
-        { label: '📣 引流',     code: document.getElementById('dfBindRef').value,     r: rRef },
-        { label: '📞 接流',     code: document.getElementById('dfBindIntake').value,  r: rInt },
-        { label: '💼 經辦',     code: document.getElementById('dfBindHandler').value, r: rHan },
-        { label: '🎖️ 單位主管', code: document.getElementById('dfBindUnitMgr').value, r: rUnit },
-        { label: '🏢 部門主管', code: document.getElementById('dfBindDeptMgr').value, r: rDept },
-        { label: '👑 總經理',   code: document.getElementById('dfBindBoss').value,    r: rBoss }
+        { label: '📣 引流',     code: refClearedIntro ? '' : document.getElementById('dfBindRef').value, r: refClearedIntro ? 0 : rRef, introCleared: refClearedIntro },
+        { label: '📞 接流',     code: document.getElementById('dfBindIntake').value,  r: rInt,  introCleared: false },
+        { label: '💼 經辦',     code: document.getElementById('dfBindHandler').value, r: rHan,  introCleared: false },
+        { label: '🎖️ 單位主管', code: document.getElementById('dfBindUnitMgr').value, r: rUnit, introCleared: false },
+        { label: '🏢 部門主管', code: document.getElementById('dfBindDeptMgr').value, r: rDept, introCleared: false },
+        { label: '👑 總經理',   code: document.getElementById('dfBindBoss').value,    r: rBoss, introCleared: false }
       ];
       document.getElementById('dfSplitPreview').innerHTML = nodes.map(function(n) {
         var assigned = Boolean(n.code);
         var amt = assigned ? Math.round(net * (Number(n.r || 0) / 100)) : 0;
+        var emptyTag = n.introCleared ? ' <span style="font-size:11px;color:#9A3412;">(有介紹費已移除)</span>' : ' <span style="font-size:11px;">(無引流)</span>';
         return '<div class="split-chip' + (assigned ? '' : ' unassigned') + '">' +
           n.label + ' (' + n.r + '%)：<b style="color:' + (assigned ? '#9A5B1F' : '#8A7A6B') + ';">$' + amt.toLocaleString() + '</b>' +
-          (assigned ? '' : ' <span style="font-size:11px;">(未指派)</span>') +
+          (assigned ? '' : emptyTag) +
         '</div>';
       }).join('');
     }
