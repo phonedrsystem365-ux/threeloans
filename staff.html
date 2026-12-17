@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.3 極速行動工作台與雙軌水位系統</title>
+  <title>三貸同堂｜V9.2.5 極速行動工作台與雙軌水位系統</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -284,7 +284,7 @@
     <div class="card">
       <div class="section-title">🔐 內部人員實名驗證登入</div>
       <p style="font-size:14px;color:#7A6A5B;margin-top:0;">本工作台為三貸同堂內部唯一作業入口，請輸入登錄於組織表的實名手機號碼與員工代碼完成授權（登入成功後本機將自動記憶，下次秒開免重打）：</p>
-      <div class="form-group"><label>實名手機號碼（10 碼）*</label><input type="tel" id="inpStaffPhone" maxlength="10" placeholder="例如：0900000000"></div>
+      <div class="form-group"><label>實名手機號碼（10 碼）*</label><input type="tel" id="inpStaffPhone" maxlength="14" placeholder="例如：0900000000" onblur="this.value=normalizePhoneLocal(this.value)"></div>
       <div class="form-group"><label>員工代碼（選填，例如 S000 / S001 / S005）</label><input type="text" id="inpStaffCode" placeholder="S005"></div>
       <button id="btnDoStaffLogin" class="btn btn-gold" onclick="doStaffLogin()">🔓 驗證職級並進入行動工作台</button>
     </div>
@@ -1428,7 +1428,7 @@
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
     function doStaffLogin() {
-      var ph = document.getElementById('inpStaffPhone').value.trim(), cd = document.getElementById('inpStaffCode').value.trim().toUpperCase();
+      var ph = normalizePhoneLocal(document.getElementById('inpStaffPhone').value), cd = document.getElementById('inpStaffCode').value.trim().toUpperCase();
       if (!ph) return showToast('請輸入實名手機號碼');
       if (!acquireActionLock('staffLogin', 'btnDoStaffLogin')) return;
       APP.phone = ph; APP.staffCode = cd; clearAllSwrCache();
@@ -1518,7 +1518,7 @@
             title: '🎲 全體純隨機補滿 30 位已完成',
             desc: res.message || '已完成純隨機補位！',
             extraTone: 'ok',
-            extraHtml: det.length ? ('📋 本次補位明細：\<br\>' + det.map(escHtml).join('\<br\>')) : '全體在職業務水位皆已達標或公海無待派名單。',
+            extraHtml: det.length ? ('📋 本次補位明細：<br>' + det.map(escHtml).join('<br>')) : '全體在職業務水位皆已達標或公海無待派名單。',
             actions: [
               { label: '👥 查看「團隊／報表」核對最新水位', btnClass: 'btn-gold', onClick: function() { switchTab('team'); } },
               { label: '📥 留在總水庫檢視剩餘名單', btnClass: 'btn-navy', onClick: function() { switchTab('pool'); } }
@@ -2795,7 +2795,7 @@
       if (!c) return showToast('找不到案件資料，請重新整理後再試');
       document.getElementById('editCaseId').value = c.caseId;
       document.getElementById('editClientName').value = c.clientName || '';
-      document.getElementById('editPhone').value = c.phone || '';
+      document.getElementById('editPhone').value = normalizePhoneLocal(c.phone || '');
       document.getElementById('editIdCard').value = c.idCard || '';
       document.getElementById('editSource').value = c.source || '自行新增';
       var catsArr = Array.isArray(c.loanCategories) && c.loanCategories.length
@@ -3197,7 +3197,7 @@
       { q: '結案後我的水位會怎麼變化？', a: '案件推進到節點 10「結案／已結案」或報件雙審結案後，會立即釋出 1 員水位並移出「我的水位」；若釋出後低於 30 位，系統會自動純隨機補派新單。' },
       { q: '已結案的客戶要去哪裡查？為什麼電話有遮罩？', a: '在「我的水位」下方「📂 我的已結案查詢」即可隨時查專案、摘要與核銷狀態；為落實防飛單資安規範，已結案名單採純唯讀且門號強制遮罩為 09XX-***-XXX。' },
       { q: '找不到 90 天前的早期舊客戶怎麼辦？', a: '系統每日凌晨會將結案滿 90 天的案件冷歸檔以維持 0.05 秒瞬開速度，點頂部「🧊 90天冷庫」輸入姓名或手機末四碼即可立即調閱。' },
-      { q: '報件單的汽機車「後佣」和「外部轉介獎金」怎麼算？', a: '依公司 V9.2.3 規則，汽機車後佣不計入業績，僅以「服務費＋前佣」計入 A 區業績；若為外部轉介案件，可在報件單填寫轉介者姓名、來源與 20%～30% 比例，獎金由公司吸收不扣您的業績。' },
+      { q: '報件單的汽機車「後佣」和「介紹費／外部轉介獎金」怎麼算？', a: '依公司 V9.2.5 定案規則，汽機車後佣不計入業績；介紹費（轉介獎金）自 A 區服務費扣減，A 區業績計算母數＝服務費－介紹費＋前佣（介紹費請填在報件單第三區，不可填在 B 區代收款）。' },
       { q: '填客戶資料表或報件單時沒有引流人怎麼辦？', a: '引流人員欄位直接選「-- 無／未指派 --」即可正常存檔，不會再被系統強制跳回劉總（S001）。' }
     ];
     function openStaffQaModal() {
