@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.6 數位化客戶資料表與業績報件單</title>
+  <title>三貸同堂｜V9.2.8 兩大數位表單（歷史即時搜尋＋極速單筆定位）</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -780,12 +780,22 @@
         </div>
         <div style="font-size:12.5px;color:#3E5C6E;">依表 8 標準 48 欄對照表跨表彙整匯出；如需設定日期區間或執行雙審核帳，可點擊前往戰情室。</div>
       </div>
+      <div class="card" style="background:#FFFDF9;border:2px solid #C8A882;padding:13px;">
+        <div style="font-size:14.5px;font-weight:900;color:#4A3728;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>🔍 歷史／特批快速搜尋引擎</span>
+          <span class="badge badge-gold" id="recSearchCountBadge">全部紀錄</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="recSearchInput" placeholder="輸入客戶姓名、手機（或末四碼）、單號 CF-/DEAL-、案號、經辦或類別即時篩選..." oninput="filterFormsRecordsList()" style="flex:1;">
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;white-space:nowrap;" onclick="clearFormsRecordsSearch()">清除</button>
+        </div>
+      </div>
       <div class="card">
-        <div class="section-title">💰 近期《數位化業績報件單》紀錄</div>
+        <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;"><span>💰 近期《數位化業績報件單》紀錄</span><span class="badge badge-blue" id="dealRecCount">0 筆</span></div>
         <div id="dealRecordsList"></div>
       </div>
       <div class="card">
-        <div class="section-title">📋 近期《數位化客戶資料表》紀錄</div>
+        <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;"><span>📋 近期《數位化客戶資料表》紀錄</span><span class="badge badge-blue" id="clientRecCount">0 筆</span></div>
         <div id="clientRecordsList"></div>
       </div>
       <button class="btn btn-outline" style="color:#7A6A5B;margin-top:4px;" onclick="logoutFormsSession()">🔄 切換登入帳號／清除本機記憶</button>
@@ -1511,7 +1521,7 @@
     function openFormsInstantShell() {
       document.getElementById('loginWall').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('casePickerWrap').classList.remove('hidden');
+      if (STATE.activeTab !== 'list') document.getElementById('casePickerWrap').classList.remove('hidden');
       var todayStr = getLocalTodayStr();
       var cfDateEl = document.getElementById('cfDate');
       var dfSubEl = document.getElementById('dfSubmitDate');
@@ -1600,6 +1610,9 @@
       document.getElementById('loadingMask').style.display = show ? 'flex' : 'none';
     }
     function switchTab(t) {
+      var _pkBar = document.getElementById('casePickerWrap');
+      var _mainEl = document.getElementById('mainApp');
+      if (_pkBar) _pkBar.classList.toggle('hidden', t === 'list' || (_mainEl && _mainEl.classList.contains('hidden')));
       STATE.activeTab = t;
       ['client', 'deal', 'list'].forEach(function(k) {
         document.getElementById('tab-' + k).classList.toggle('active', k === t);
@@ -1671,7 +1684,7 @@
       }
       document.getElementById('loginWall').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
-      document.getElementById('casePickerWrap').classList.remove('hidden');
+      if (STATE.activeTab !== 'list') document.getElementById('casePickerWrap').classList.remove('hidden');
       document.getElementById('hdrStaffTxt').textContent = res.staff.name + ' (' + res.staff.code + '｜' + res.staff.role + ')｜服務費紅線：' + res.config.redlinePct + '%';
       populateDropdowns(res, preserveTyping);
       renderRecordsTab(res);
@@ -2751,7 +2764,38 @@
       } else {
         redSec.classList.add('hidden');
       }
-      var deals = res.dealForms || [];
+      STATE._allDealForms = res.dealForms || [];
+      STATE._allClientForms = res.clientForms || [];
+      renderFilteredRecordsLists();
+    }
+    function clearFormsRecordsSearch() {
+      var inp = document.getElementById('recSearchInput');
+      if (inp) inp.value = '';
+      filterFormsRecordsList();
+    }
+    function filterFormsRecordsList() {
+      renderFilteredRecordsLists();
+    }
+    function renderFilteredRecordsLists() {
+      var kw = (document.getElementById('recSearchInput') ? document.getElementById('recSearchInput').value.trim().toLowerCase() : '');
+      var rawDeals = STATE._allDealForms || [];
+      var rawCfs = STATE._allClientForms || [];
+      var matchDeal = function(d) {
+        if (!kw) return true;
+        var blob = [d['客戶姓名'], d['報件單號'], d['案件編號'], d['產品專案名稱'], d['手機號碼'], d['綁定_經辦人員'], d['綁定_引流人員'], d['會計初審狀態'], d['劉總終審狀態'], d['外部轉介者姓名'], d['完款日期']].join(' ').toLowerCase();
+        return blob.indexOf(kw) !== -1;
+      };
+      var matchCf = function(f) {
+        if (!kw) return true;
+        var blob = [f['客戶姓名'], f['手機號碼'], f['客戶資料表單號'], f['案件編號'], f['申辦業務類別'], f['綁定_經辦人員'], f['綁定_引流人員']].join(' ').toLowerCase();
+        return blob.indexOf(kw) !== -1;
+      };
+      var deals = rawDeals.filter(matchDeal);
+      var cfs = rawCfs.filter(matchCf);
+      var dCntEl = document.getElementById('dealRecCount'); if (dCntEl) dCntEl.textContent = deals.length + ' 筆';
+      var cCntEl = document.getElementById('clientRecCount'); if (cCntEl) cCntEl.textContent = cfs.length + ' 筆';
+      var bEl = document.getElementById('recSearchCountBadge');
+      if (bEl) bEl.textContent = kw ? ('命中 報件 ' + deals.length + ' / 客戶表 ' + cfs.length + ' 筆') : ('共 報件 ' + rawDeals.length + ' / 客戶表 ' + rawCfs.length + ' 筆');
       document.getElementById('dealRecordsList').innerHTML = deals.length === 0
         ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無業績報件紀錄</div>'
         : deals.map(function(d) {
@@ -2766,7 +2810,7 @@
             var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
             return '<div class="record-item">' +
               '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('－介紹費 $' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString()) : '') + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (Number(d['後佣金額'] || 0) > 0 ? ('；後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + ' 不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('－介紹費 $' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString()) : '') + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (Number(d['後佣金額'] || 0) > 0 ? ('；後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
               (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('<br><span style="color:#5B21B6;font-weight:800;">💸 外部轉介獎金：$' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString() + '（' + esc(d['外部轉介者姓名'] || d['介紹人姓名'] || '-') + '｜' + esc(d['轉介獎金發放狀態'] || '待發放') + '）</span>') : '') +
               (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
@@ -2779,7 +2823,7 @@
               '</div>' +
             '</div>';
           }).join('');
-      var cfs = res.clientForms || [];
+      // cfs already filtered above
       document.getElementById('clientRecordsList').innerHTML = cfs.length === 0
         ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無客戶資料表紀錄</div>'
         : cfs.map(function(f) {
@@ -2972,7 +3016,7 @@
             if (body) body.innerHTML = '<div style="text-align:center;padding:18px;color:#9B1C1C;font-weight:700;">⚠️ ' + esc((res && res.message) || '查無軌跡資料或權限不足') + '</div>';
             return;
           }
-          var items = res.timeline || res.logs || res.records || res.items || [];
+          var items = res.events || res.timeline || res.logs || res.records || res.items || [];
           if (!items.length) {
             if (body) body.innerHTML = '<div style="text-align:center;padding:20px;color:#7A6A5B;">此案件目前尚無歷史異動封存紀錄。</div>';
             return;
@@ -2980,11 +3024,11 @@
           var html = '<div style="font-size:12px;color:#7A6A5B;margin-bottom:8px;font-weight:700;">共 ' + items.length + ' 筆不可竄改封存軌跡（最新優先）：</div><div class="tl-wrap">';
           html += items.map(function(it) {
             var tVal = it.time || it.timestamp || it.createdAt || it['異動時間'] || it['封存時間'] || '-';
-            var fVal = it.field || it.fieldName || it.title || it['變更欄位名稱'] || '紀錄更新';
-            var oVal = it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || '');
-            var nVal = it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || '');
+            var fVal = it.fieldName || it.field || it.title || it['變更欄位名稱'] || '紀錄更新';
+            var oVal = it.oldValue !== undefined ? it.oldValue : (it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || ''));
+            var nVal = it.newValue !== undefined ? it.newValue : (it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || ''));
             var det = it.detail || it.summary || it.text || '';
-            var op = it.operator || it.operatorName || it['操作人代碼或UID'] || '';
+            var op = it.operatorId || it.operator || it.operatorName || it['操作人代碼或UID'] || '';
             var diffHtml = det ? esc(det) : ('舊值：<b>' + esc(oVal || '(空)') + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + esc(nVal || '(空)') + '</b>');
             return '<div class="tl-item"><div style="font-size:11.5px;color:#7A6A5B;font-weight:800;">🕒 ' + esc(tVal) + '</div><div style="font-weight:900;color:#3E3024;margin:2px 0;">📌 ' + esc(fVal) + '</div><div style="color:#5C4735;word-break:break-word;">' + diffHtml + '</div>' + (op ? ('<div style="font-size:11px;color:#8A7A6B;margin-top:3px;">操作：' + esc(op) + '</div>') : '') + '</div>';
           }).join('') + '</div>';
