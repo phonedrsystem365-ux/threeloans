@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.7 劉總決策戰情室・公海防回抽鎖＋介紹費引流互斥＋一鍵健檢</title>
+  <title>三貸同堂｜V9.2.8 劉總決策戰情室・極速加速＋自選期間＋公海全域冷凍鎖</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -384,6 +384,19 @@
         <span id="spdTitle">📑 單一業務業績明細</span>
         <button type="button" class="guide-close" onclick="closeModal('modalStaffPerfDetail')" aria-label="關閉">✕</button>
       </div>
+      <div style="background:#FAF7F2;border:1.5px solid #E6D9C8;border-radius:11px;padding:9px 10px;margin-bottom:9px;">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;">
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:12px;" onclick="reloadStaffPerfPeriod('ALL')">全期</button>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:12px;" onclick="reloadStaffPerfPeriod('THIS_MONTH')">本月</button>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:12px;" onclick="reloadStaffPerfPeriod('LAST_MONTH')">上月</button>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="date" id="spdDateFrom" style="flex:1;min-width:120px;padding:6px 8px;font-size:12.5px;">
+          <span style="font-weight:900;color:#7A6A5B;">～</span>
+          <input type="date" id="spdDateTo" style="flex:1;min-width:120px;padding:6px 8px;font-size:12.5px;">
+          <button type="button" class="btn btn-gold btn-sm" style="padding:7px 11px;font-size:12.5px;white-space:nowrap;" onclick="reloadStaffPerfCustomRange()">📅 篩選區間</button>
+        </div>
+      </div>
       <div id="spdSummaryBanner" class="boss-tip-box"></div>
       <div id="spdBody" style="max-height:58vh;overflow-y:auto;"></div>
       <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="closeModal('modalStaffPerfDetail')">關閉明細</button>
@@ -449,7 +462,15 @@
         <button class="period-pill" data-period="LAST_MONTH" onclick="changePeriod('LAST_MONTH')">上月</button>
         <button class="period-pill" data-period="THIS_QUARTER" onclick="changePeriod('THIS_QUARTER')">本季</button>
         <button class="period-pill" data-period="THIS_YEAR" onclick="changePeriod('THIS_YEAR')">本年度</button>
+        <button class="period-pill" data-period="CUSTOM" onclick="toggleBossCustomDateBar()">📅 自選期間</button>
         <button class="period-pill" style="margin-left:auto;border-color:#C8A882;color:#7C4D16;background:#FDF7EC;" onclick="manualHardRefresh()">🔄 強制刷新</button>
+      </div>
+      <div id="bossCustomDateBar" class="hidden" style="background:#FFFDF9;border:1.5px solid #C8A882;border-radius:12px;padding:9px 11px;margin-bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:12.5px;font-weight:900;color:#7C4D16;">📅 自訂區間：</span>
+        <input type="date" id="bossDateFrom" style="flex:1;min-width:125px;padding:6px 8px;font-size:13px;">
+        <span style="font-weight:900;color:#7A6A5B;">～</span>
+        <input type="date" id="bossDateTo" style="flex:1;min-width:125px;padding:6px 8px;font-size:13px;">
+        <button type="button" class="btn btn-gold btn-sm" style="width:auto;padding:7px 13px;" onclick="applyBossCustomPeriod()">套用查詢</button>
       </div>
       <div class="kpi-grid">
         <div class="kpi-tile"><div class="kpi-num" id="kTotal">0</div><div class="kpi-lbl">總進件案件</div><div class="kpi-sub" id="kPeriodTag">全期累計</div></div>
@@ -767,7 +788,11 @@
             <div class="form-group"><label>收件業務說明（節點 3）</label><input type="text" id="v9HintCollector" class="boss-only" value="進入「3. 收件」節點時必填，標記負責收件歸屬業務"></div>
             <div class="form-group"><label>經辦過程摘要說明</label><input type="text" id="v9HintSummary" class="boss-only" value="請精簡紀錄本次經辦重點結論，列表卡片將立即顯示供主管與業務秒看"></div>
           </div>
-          <button type="button" id="btnSaveV9DynamicConfig" class="btn btn-navy boss-only" onclick="saveV9DynamicConfig()">⚡ 立即發佈 V9.0 動態參數至全體前端（0.1秒生效）</button>
+          <div style="font-size:13px;font-weight:900;color:#7C4D16;margin:10px 0 6px;">🏷️ V9.2.8 業務經辦摘要「一鍵快選標籤」（逗號分隔，發佈 0.1 秒同步全體業務）</div>
+          <div class="form-group"><label>📞 聯繫狀況標籤</label><input type="text" id="v9QuickContactTags" class="boss-only" value="未接,打不通／轉語音,通話中,已傳簡訊,已加 LINE 聯繫,空號／停話"></div>
+          <div class="form-group"><label>⏰ 晚點聯繫時段晶片</label><input type="text" id="v9QuickLaterTags" class="boss-only" value="今日稍晚,上午 (09-12),下午 (13-17),晚上 (18-21),明日再聯繫,週末方便"></div>
+          <div class="form-group"><label>💬 客戶意願標籤</label><input type="text" id="v9QuickIntentTags" class="boss-only" value="無資需／暫不需要,資金充沛,考慮中／與家人討論,先傳方案參考"></div>
+          <button type="button" id="btnSaveV9DynamicConfig" class="btn btn-navy boss-only" onclick="saveV9DynamicConfig()">⚡ 立即發佈 V9.2.8 動態參數與快選標籤（0.1秒生效）</button>
         </div>
         <div style="height:12px;"></div>
         <button id="btnSaveBossParams" class="btn btn-gold boss-only" onclick="saveBossParams()">💾 一鍵儲存參數、推播開關與 RBAC 至全系統</button>
@@ -920,7 +945,7 @@
             <div id="v9BackfillReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
           <div style="background:#EDF9F3;border:2px solid #1E7E5A;border-radius:12px;padding:12px;margin-bottom:12px;">
-            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.2.7 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
+            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.2.8 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
             <div style="font-size:12.5px;color:#145C41;margin-bottom:9px;line-height:1.55;">
               不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 10 大關鍵項目（V9.2.7 版號路由、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 類別、三大排程、表 5 介紹費／引流重疊與公海防回抽冷卻鎖）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
             </div>
@@ -1614,11 +1639,37 @@
         document.getElementById('warSub-' + k).classList.toggle('active', k === sub);
         document.getElementById('subbtn-' + k).classList.toggle('active', k === sub);
       });
+      if (sub === 'workflow' && !BOSS._vaultLoadedOnce) {
+        BOSS._vaultLoadedOnce = true;
+        loadBossVaultContracts(true);
+      }
+    }
+    function toggleBossCustomDateBar() {
+      var bar = document.getElementById('bossCustomDateBar');
+      if (bar) bar.classList.toggle('hidden');
+    }
+    function applyBossCustomPeriod() {
+      var df = (document.getElementById('bossDateFrom') || {}).value || '';
+      var dt = (document.getElementById('bossDateTo') || {}).value || '';
+      if (!df && !dt) return showToast('請先選擇起日或迄日');
+      BOSS.period = 'CUSTOM';
+      BOSS.dateFrom = df;
+      BOSS.dateTo = dt;
+      document.querySelectorAll('.period-pill[data-period]').forEach(function(btn) { btn.classList.toggle('active', btn.getAttribute('data-period') === 'CUSTOM'); });
+      setSwrStatus('syncing', '📅 正在載入自訂期間戰情（' + (df || '起初') + ' ～ ' + (dt || '至今') + '）...');
+      reloadWarRoom(null, { silent: true, forceRefresh: false });
     }
     function changePeriod(pKey) {
       BOSS.period = pKey;
+      if (pKey !== 'CUSTOM') {
+        BOSS.dateFrom = '';
+        BOSS.dateTo = '';
+        var bar = document.getElementById('bossCustomDateBar');
+        if (bar) bar.classList.add('hidden');
+      }
       document.querySelectorAll('.period-pill[data-period]').forEach(function(btn) { btn.classList.toggle('active', btn.getAttribute('data-period') === pKey); });
-      var cached = loadBossSwrCache(pKey);
+      var cacheKey = (pKey === 'CUSTOM') ? ('CUSTOM_' + (BOSS.dateFrom || '') + '_' + (BOSS.dateTo || '')) : pKey;
+      var cached = loadBossSwrCache(cacheKey);
       if (cached) {
         BOSS.data = cached; renderAllBossPanels(cached); setSwrStatus('syncing', '⚡ 快取秒切・背景同步區間最新戰情中...');
         reloadWarRoom(null, { silent: true, forceRefresh: false });
@@ -1664,7 +1715,6 @@
           v9BossConnectRealtime();
           setSwrStatus('fresh', '✅ 雲端戰情與組織法務已同步至最新狀態');
           setTimeout(function() { var bar = document.getElementById('swrSyncBar'); if (bar && bar.classList.contains('fresh')) bar.classList.add('hidden'); }, 3200);
-          loadBossVaultContracts(true);
           if (typeof onAfterLoad === 'function') onAfterLoad(res);
         })
         .withFailureHandler(function(err) {
@@ -1674,7 +1724,7 @@
           else setSwrStatus('syncing', '⚠️ 背景同步暫時逾時，目前顯示本機快取（可點🔄重試）');
           showToast('載入錯誤：' + err.message);
         })
-        .Dept06_apiLoadBossWarRoom({ lineUid: BOSS.lineUid, phone: BOSS.phone, staffCode: BOSS.staffCode, period: reqPeriod, forceRefresh: forceRefresh });
+        .Dept06_apiLoadBossWarRoom({ lineUid: BOSS.lineUid, phone: BOSS.phone, staffCode: BOSS.staffCode, period: reqPeriod, dateFrom: BOSS.dateFrom || '', dateTo: BOSS.dateTo || '', forceRefresh: forceRefresh });
     }
 
     function renderAllBossPanels(res) {
@@ -2580,6 +2630,10 @@
       if (h.loanCategories) setV('v9HintLoanCat', h.loanCategories);
       if (h.collectorStaffCode) setV('v9HintCollector', h.collectorStaffCode);
       if (h.handlingSummary) setV('v9HintSummary', h.handlingSummary);
+      var qt = cfg.quickSummaryTags || {};
+      if (Array.isArray(qt.contact) && qt.contact.length) setV('v9QuickContactTags', qt.contact.join(','));
+      if (Array.isArray(qt.laterTimes) && qt.laterTimes.length) setV('v9QuickLaterTags', qt.laterTimes.join(','));
+      if (Array.isArray(qt.intent) && qt.intent.length) setV('v9QuickIntentTags', qt.intent.join(','));
       var badge = document.getElementById('v9BossLiveBadge');
       if (badge) badge.textContent = '⚡ 熱庫已連線（基礎 ' + (cfg.baseWaterCap || 30) + ' 位｜' + getBossLoanCategoriesList().length + ' 大類別）';
       populateLegalTargetSelect();
@@ -2634,12 +2688,18 @@
         if (!V9_BOSS_FB.ready || !V9_BOSS_FB.db || !V9_BOSS_FB.signedInUid) {
           return Promise.reject(new Error('Firebase 熱庫尚未完成白名單驗證連線，請先按「🔄 刷新」重試。'));
         }
+        var quickSummaryTags = {
+          contact: splitList((document.getElementById('v9QuickContactTags') || {}).value || '未接,打不通／轉語音,通話中,已傳簡訊,已加 LINE 聯繫,空號／停話'),
+          laterTimes: splitList((document.getElementById('v9QuickLaterTags') || {}).value || '今日稍晚,上午 (09-12),下午 (13-17),晚上 (18-21),明日再聯繫,週末方便'),
+          intent: splitList((document.getElementById('v9QuickIntentTags') || {}).value || '無資需／暫不需要,資金充沛,考慮中／與家人討論,先傳方案參考')
+        };
         return V9_BOSS_FB.db.collection('system_config').doc('main').set({
           baseWaterCap: baseCap,
           selfReferralOverflowEnabled: selfOv,
           clientSources: sources,
           loanCategories: loanCats,
           formHints: formHints,
+          quickSummaryTags: quickSummaryTags,
           updatedAt: firebase.firestore.Timestamp.now()
         }, { merge: true });
       };
@@ -3016,11 +3076,39 @@
         .withFailureHandler(function(err) { releaseActionLock('globalSearch', 'btnRunGlobalSearch'); box.innerHTML = '<div style="color:#9B1C1C;text-align:center;padding:16px;">連線異常：' + esc(err.message) + '</div>'; })
         .Dept06_apiGlobalClientSearch({ operatorCode: BOSS.staffCode, keyword: kw });
     }
+    var SPD_STATE = { staffCode: '', staffName: '', period: 'ALL', dateFrom: '', dateTo: '' };
+    function reloadStaffPerfPeriod(pKey) {
+      SPD_STATE.period = pKey;
+      SPD_STATE.dateFrom = '';
+      SPD_STATE.dateTo = '';
+      var dfEl = document.getElementById('spdDateFrom'); if (dfEl) dfEl.value = '';
+      var dtEl = document.getElementById('spdDateTo'); if (dtEl) dtEl.value = '';
+      fetchStaffPerfDetailNow();
+    }
+    function reloadStaffPerfCustomRange() {
+      var df = (document.getElementById('spdDateFrom') || {}).value || '';
+      var dt = (document.getElementById('spdDateTo') || {}).value || '';
+      if (!df && !dt) return showToast('請先選擇起始或結束日期');
+      SPD_STATE.period = 'CUSTOM';
+      SPD_STATE.dateFrom = df;
+      SPD_STATE.dateTo = dt;
+      fetchStaffPerfDetailNow();
+    }
     function openStaffPerfDetail(staffCode, staffName) {
+      SPD_STATE.staffCode = staffCode;
+      SPD_STATE.staffName = staffName;
+      SPD_STATE.period = BOSS.period || 'ALL';
+      SPD_STATE.dateFrom = BOSS.dateFrom || '';
+      SPD_STATE.dateTo = BOSS.dateTo || '';
+      var dfEl = document.getElementById('spdDateFrom'); if (dfEl) dfEl.value = SPD_STATE.dateFrom;
+      var dtEl = document.getElementById('spdDateTo'); if (dtEl) dtEl.value = SPD_STATE.dateTo;
       document.getElementById('spdTitle').textContent = '📑 業績明細｜' + staffName + ' (' + staffCode + ')';
+      openModal('modalStaffPerfDetail');
+      fetchStaffPerfDetailNow();
+    }
+    function fetchStaffPerfDetailNow() {
       document.getElementById('spdSummaryBanner').innerHTML = '⏳ 正在載入區間逐筆報件、A/B 區拆帳與六節點分潤明細...';
       document.getElementById('spdBody').innerHTML = '';
-      openModal('modalStaffPerfDetail');
       google.script.run
         .withSuccessHandler(function(r) {
           if (!r || !r.success) { document.getElementById('spdSummaryBanner').textContent = '⚠️ ' + ((r && r.message) || '載入失敗'); return; }
@@ -3044,7 +3132,7 @@
               }).join('');
         })
         .withFailureHandler(function(err) { document.getElementById('spdSummaryBanner').textContent = '連線異常：' + err.message; })
-        .Dept06_apiGetStaffPerfDetail({ operatorCode: BOSS.staffCode, targetStaffCode: staffCode, period: BOSS.period });
+        .Dept06_apiGetStaffPerfDetail({ operatorCode: BOSS.staffCode, targetStaffCode: SPD_STATE.staffCode, period: SPD_STATE.period, dateFrom: SPD_STATE.dateFrom, dateTo: SPD_STATE.dateTo });
     }
     var BOSS_QA_ITEMS = [
       { q: '業務丟回公海的客戶為什麼不會立刻又跳回同一位業務水單？', a: 'V9.2.7 已導入「公海防回抽冷卻鎖」與「同門號全域防重鎖」：業務點擊【🌊 丟回公海重派】時可自選「⏳ 30 天內不回抽」或「🚫 永不回頭」，系統會將鎖定紀錄寫入《表 2》且不動表 1 結構，自動補位時會嚴格避開原業務（但其他業務可正常抽單，劉總亦可用「👑 強制破頂特派」破例指派）。' },
@@ -3161,8 +3249,7 @@
           operatorCode: BOSS.staffCode,
           lineUid: BOSS.lineUid,
           phone: BOSS.phone,
-          dealNo: dealNo,
-          forceRefresh: true
+          dealNo: dealNo
         });
     }
 
@@ -3504,9 +3591,9 @@
       var box = document.getElementById('v925HealthReportBox');
       if (box) {
         box.classList.remove('hidden');
-        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.2.7 十大核心健康指標（版號、A區與介紹費引流互斥、雙審鎖、全庫防吃 0、表 5/表 7 一致性、排程與公海防回抽冷卻鎖）...</div>';
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.2.8 十大核心健康指標（極速索引、公海全域冷凍 30/180 天、黑名單 1A、雙審鎖與防吃 0）...</div>';
       }
-      setLoading(true, '🩺 正在執行 V9.2.7 全系統一鍵健康診斷...');
+      setLoading(true, '🩺 正在執行 V9.2.8 全系統一鍵健康診斷...');
       google.script.run
         .withSuccessHandler(function(r) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
@@ -3517,7 +3604,7 @@
           }
           var headCls = r.hasFailure ? 'fail' : 'pass';
           var headIcon = r.allPassed
-            ? '🎉 全部 10 大項綠燈滿分！系統無漏 0、防回抽鎖與規則完全對齊 V9.2.7'
+            ? '🎉 全部 10 大項綠燈滿分！系統極速索引、全域冷凍與規則完全對齊 V9.2.8'
             : (r.hasFailure ? ('❌ 偵測到 ' + r.failCount + ' 項異常與 ' + r.warnCount + ' 項提醒，請見下方逐項修復建議') : ('✅ 核心正常｜另有 ' + r.warnCount + ' 項待處理提醒，請見下方建議'));
           var rowsHtml = (r.checks || []).map(function(ck) {
             var isPass = ck.status === 'PASS', isWarn = ck.status === 'WARN';
@@ -3547,7 +3634,7 @@
               '</div>' +
               rowsHtml;
           }
-          showToast(r.allPassed ? '🎉 V9.2.7 十大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
+          showToast(r.allPassed ? '🎉 V9.2.8 十大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
         })
         .withFailureHandler(function(err) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
