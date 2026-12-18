@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.5 極速行動工作台與雙軌水位系統</title>
+  <title>三貸同堂｜V9.2.7 極速行動工作台與雙軌水位系統</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -127,6 +127,8 @@
     .team-row:last-child { border-bottom: none; }
     .modal-bg { position: fixed; inset: 0; background: rgba(62,48,36,0.52); z-index: 80; display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(2px); }
     .modal-bg.open { display: flex; }
+    #modalTimeline { z-index: 95; }
+    .cooldown-box { background: #FFF8EB; border: 1.5px solid #E3B26B; border-radius: 11px; padding: 10px 12px; margin-bottom: 12px; }
     .modal-sheet { background: #FFFFFF; width: 100%; max-width: 680px; border-radius: 20px 20px 0 0; padding: 20px 16px 26px; max-height: 92vh; overflow-y: auto; border-top: 4px solid var(--milk-tea); }
     .boss-tip-box { background: #FDF7EE; border: 1px solid #DFC4A3; color: #6E4B23; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; margin-bottom: 12px; line-height: 1.55; }
     .redline-warn { background: #FFF5F5; border: 1.5px solid #F3A6A6; color: #9B1C1C; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; font-weight: 800; margin-bottom: 11px; }
@@ -459,6 +461,13 @@
         <div class="form-group"><label>客戶來源確認</label><select id="repSource"></select></div>
         <div class="form-group"><label>再追蹤年月（選填，如 2027-05）</label><input type="text" id="repRetrackYm" placeholder="YYYY-MM"></div>
       </div>
+      <div id="repCooldownWrap" class="cooldown-box hidden">
+        <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻鎖（釋出水位後避免跳回自己水單）*</label>
+        <select id="repCooldownMode">
+          <option value="30D">⏳ 30 天內不回抽（預設：30 天後才可能再分給自己）</option>
+          <option value="PERMANENT">🚫 永不回頭（永久不再自動抽回自己水位）</option>
+        </select>
+      </div>
       <div class="form-group">
         <label>經辦過程摘要（即時顯於卡片頂端）*</label>
         <textarea id="repNote" rows="3" placeholder="請精簡填寫聯繫結論、經辦評估結果、補件項目或核價條件..."></textarea>
@@ -471,18 +480,26 @@
     </div>
   </div>
 
-  <!-- 彈窗 2：申請撤銷／轉派 -->
+  <!-- 彈窗 2（V9.2.7）：丟回公海重派 ／ 申請撤銷 ／ 轉派（業務自選 30 天／永不回頭防回抽） -->
   <div id="modalCancel" class="modal-bg" onclick="if(event.target===this) closeModal('modalCancel');">
     <div class="modal-sheet">
-      <div class="section-title" style="border-left-color:#C53030;">⚠️ 申請案件撤銷或轉派（釋出水位）</div>
+      <div class="section-title" style="border-left-color:#C53030;">🌊 丟回公海重派 ／ ⚠️ 申請撤銷轉派</div>
       <div id="canCaseBanner" style="background:#FFF5F5;border:1px solid #F3A6A6;padding:10px 12px;border-radius:10px;font-size:13.5px;color:#9B1C1C;margin-bottom:12px;"></div>
       <input type="hidden" id="canCaseId">
-      <div class="form-group"><label>申請類型 *</label><select id="canType" onchange="toggleSuggestStaff()"><option value="CANCEL">申請撤銷結案（核准後自動遮罩客戶電話 09XX-***-XXX）</option><option value="TRANSFER">申請改派他人（核准後移交並對原業務遮罩電話）</option></select></div>
+      <div class="form-group"><label>處理方式 *</label><select id="canType" onchange="toggleSuggestStaff()"><option value="RETURN_POOL">🌊 丟回公海重派（立即釋出水位、自動補新單・可設防回抽）</option><option value="CANCEL">⚠️ 申請撤銷結案（核准後自動遮罩客戶電話 09XX-***-XXX）</option><option value="TRANSFER">🔄 申請改派他人（核准後移交並對原業務遮罩電話）</option></select></div>
+      <div id="canCooldownWrap" class="cooldown-box">
+        <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻設定（業務自選・防丟回大海又跳回自己水單）*</label>
+        <select id="canCooldownMode">
+          <option value="30D">⏳ 30 天內不回抽（預設：30 天內絕不回到自己水位）</option>
+          <option value="PERMANENT">🚫 永不回頭（永久不再自動抽回自己水位）</option>
+        </select>
+        <div class="field-hint" style="color:#7C4D16;">其他同仁仍可正常抽到此客戶；僅鎖定您本人不重複抽回（劉總強制破頂特派除外）。</div>
+      </div>
       <div class="form-group hidden" id="canSuggestWrap"><label>建議接手同仁（選填）</label><select id="canSuggestStaff"></select></div>
-      <div class="form-group"><label>撤銷或轉派具體原因 *</label><textarea id="canReason" rows="3" placeholder="例如：客戶無意願、條件不符婉拒、或改由房貸專員接手..."></textarea></div>
+      <div class="form-group"><label>具體原因說明 *</label><textarea id="canReason" rows="3" placeholder="例如：聯繫後暫無意願丟回公海、條件不符婉拒、或改由專員接手..."></textarea></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button class="btn btn-outline" onclick="closeModal('modalCancel')">取消</button>
-        <button id="btnSubmitCancel" class="btn btn-danger" onclick="submitCancelRequest()">送交主管審批</button>
+        <button id="btnSubmitCancel" class="btn btn-danger" onclick="submitCancelRequest()">🌊 確認丟回公海並補新單</button>
       </div>
     </div>
   </div>
@@ -649,6 +666,13 @@
       <input type="hidden" id="batchActionType">
       <div style="font-size:12.5px;font-weight:800;color:#7C5225;margin-bottom:4px;">📋 本次預計執行名單（共 <span id="batchPreviewCount">0</span> 筆）：</div>
       <div id="batchPreviewList" class="batch-preview-list"></div>
+      <div id="batchCooldownWrap" class="cooldown-box hidden">
+        <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻設定（套用於本次批次全部名單）</label>
+        <select id="batchCooldownMode">
+          <option value="30D">⏳ 30 天內不回抽（預設）</option>
+          <option value="PERMANENT">🚫 永不回頭（永久不回自己水位）</option>
+        </select>
+      </div>
       <div class="form-group">
         <label id="batchReasonLabel">共用批示／原因備註 *</label>
         <textarea id="batchReasonInput" rows="2" placeholder="請輸入本次批次作業之共用摘要或原因..."></textarea>
@@ -1258,17 +1282,21 @@
         .withSuccessHandler(function(res) {
           var body = document.getElementById('tlBody');
           if (!res || !res.success) { body.innerHTML = '<div style="text-align:center;padding:18px;color:#9B1C1C;font-weight:700;">⚠️ ' + escHtml((res && res.message) || '查無軌跡資料或權限不足') + '</div>'; return; }
-          var items = res.timeline || res.logs || res.records || res.items || [];
+          if (!c && res.caseSummary) {
+            var cs = res.caseSummary;
+            document.getElementById('tlCaseBanner').innerHTML = '📋 <b>' + escHtml(cs.clientName || '') + '</b>（' + escHtml(cs.caseId || caseId) + '）｜經辦：<b>' + escHtml(cs.handlerLabel || '公海待派') + '</b>｜狀態：' + escHtml((cs.currentNode || '') + '・' + (cs.status || ''));
+          }
+          var items = res.events || res.timeline || res.logs || res.records || res.items || [];
           if (!items.length) { body.innerHTML = '<div style="text-align:center;padding:20px;color:#7A6A5B;">此案件目前尚無歷史異動封存紀錄。</div>'; return; }
           var html = '<div style="font-size:12.5px;color:#7A6A5B;margin-bottom:8px;font-weight:700;">共查獲 ' + items.length + ' 筆不可竄改封存軌跡（依最新優先排序）：</div><div class="timeline-wrap">';
           html += items.map(function(it) {
             var timeVal = it.time || it.timestamp || it.createdAt || it['異動時間'] || it['封存時間'] || '-';
-            var fieldVal = it.field || it.fieldName || it.title || it['變更欄位名稱'] || '紀錄更新';
-            var oldVal = it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || '');
-            var newVal = it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || '');
+            var fieldVal = it.fieldName || it.field || it.title || it['變更欄位名稱'] || '紀錄更新';
+            var oldVal = it.oldValue !== undefined ? it.oldValue : (it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || ''));
+            var newVal = it.newValue !== undefined ? it.newValue : (it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || ''));
             var detailVal = it.detail || it.summary || it.text || '';
-            var opVal = it.operator || it.operatorName || it['操作人代碼或UID'] || it['操作人員代碼'] || '';
-            var srcVal = it.source || it.reason || it['操作人身分'] || it['變更來源'] || '';
+            var opVal = it.operatorId || it.operator || it.operatorName || it['操作人代碼或UID'] || it['操作人員代碼'] || '';
+            var srcVal = it.operatorRole || it.source || it.reason || it['操作人身分'] || it['變更來源'] || '';
             var diffHtml = detailVal ? escHtml(detailVal) : ('舊值：<b>' + escHtml(oldVal || '(空)') + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + escHtml(newVal || '(空)') + '</b>');
             return '<div class="timeline-item"><div class="timeline-time">🕒 ' + escHtml(timeVal) + '</div><div class="timeline-field">📌 ' + escHtml(fieldVal) + '</div><div class="timeline-diff">' + diffHtml + '</div>' + ((opVal || srcVal) ? ('<div class="timeline-meta">操作：' + escHtml(opVal || '-') + (srcVal ? ('｜來源：' + escHtml(srcVal)) : '') + '</div>') : '') + '</div>';
           }).join('') + '</div>';
@@ -1678,7 +1706,7 @@
             '<button class="btn btn-outline btn-sm" style="width:100%;" onclick="openEditDetailsModal(\'' + escHtml(c.caseId) + '\', false)">✏️ 編輯完整詳情</button>' +
             '<a class="btn btn-navy btn-sm" style="width:100%;" href="' + escHtml(formClientHref) + '" target="_blank" rel="noopener">📋 客戶資料表</a>' +
             '<a class="btn btn-success btn-sm" style="width:100%;" href="' + escHtml(formDealHref) + '" target="_blank" rel="noopener">💰 業績報件單</a>' +
-            '<button class="btn btn-outline btn-sm" style="width:100%;grid-column:1 / span 2;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">⚠️ 申請撤銷 / 轉派</button>' +
+            '<button class="btn btn-outline btn-sm" style="width:100%;grid-column:1 / span 2;color:#C53030;border-color:#F3A6A6;" onclick="openCancelModal(\'' + escHtml(c.caseId) + '\')">🌊 丟回公海 / ⚠️ 撤銷轉派</button>' +
             (canApprovePool() && !c.isBlacklisted ? '<button type="button" class="btn btn-gold btn-sm" style="width:100%;grid-column:1 / span 2;" onclick="openDispatchModal(\'' + escHtml(c.caseId) + '\', \'FORCE_ASSIGN\')">👑 劉總強制破頂特派／指定改派</button>' : '') +
             dispatchContractBtn + vaultBtnHtml +
           '</div>' +
@@ -1927,6 +1955,12 @@
         btnEl.className = 'btn btn-danger';
         btnEl.textContent = '📩 送交主管批量審批 (' + targetCases.length + ' 筆)';
       }
+      var bCdWrap = document.getElementById('batchCooldownWrap');
+      if (bCdWrap) {
+        bCdWrap.classList.toggle('hidden', !(scope === 'MY' && (actionType === 'CLOSE' || actionType === 'CANCEL')));
+        var bCdSel = document.getElementById('batchCooldownMode');
+        if (bCdSel) bCdSel.value = '30D';
+      }
       openModal('modalBatchAction');
     }
     function submitBatchAction() {
@@ -2003,6 +2037,7 @@
           caseIds: caseIds,
           actionType: actionType,
           onlyPendingCancel: (scope === 'PENDING' && actionType === 'CANCEL'),
+          cooldownMode: (document.getElementById('batchCooldownMode') ? document.getElementById('batchCooldownMode').value : '30D'),
           reason: reason
         });
     }
@@ -2084,6 +2119,15 @@
       return null;
     }
 
+    function updateRepCooldownVisibility() {
+      var wrap = document.getElementById('repCooldownWrap');
+      if (!wrap) return;
+      var nd = (document.getElementById('repNode') || {}).value || '';
+      var st = (document.getElementById('repStatus') || {}).value || '';
+      var rej = Boolean(document.getElementById('repRejectUnsuitable') && document.getElementById('repRejectUnsuitable').checked);
+      var willRelease = rej || nd === '結案' || st === '已結案' || st === '結案' || st === '撤銷' || st.indexOf('無效門號') !== -1;
+      wrap.classList.toggle('hidden', !willRelease);
+    }
     function onRepNodeChange() {
       var nd = document.getElementById('repNode').value;
       if (nd === '結案') document.getElementById('repStatus').value = '已結案';
@@ -2095,6 +2139,7 @@
         var colSel = document.getElementById('repCollectorStaff');
         if (colSel && !colSel.value && APP.staffCode) colSel.value = APP.staffCode;
       }
+      updateRepCooldownVisibility();
     }
     function onRepRejectToggle() {
       var chk = document.getElementById('repRejectUnsuitable');
@@ -2102,13 +2147,18 @@
         document.getElementById('repNode').value = '結案';
         document.getElementById('repStatus').value = '已結案';
       }
+      updateRepCooldownVisibility();
     }
     function triggerContractFromReport() {
       var cid = document.getElementById('repCaseId').value;
       closeModal('modalReport');
       openDispatchContractModal(cid);
     }
-    function onRepStatusChange() { var st = document.getElementById('repStatus').value; if (st === '已結案' || st === '結案') document.getElementById('repNode').value = '結案'; }
+    function onRepStatusChange() {
+      var st = document.getElementById('repStatus').value;
+      if (st === '已結案' || st === '結案') document.getElementById('repNode').value = '結案';
+      updateRepCooldownVisibility();
+    }
     function openReportModal(caseId) {
       var c = findCaseInApp(caseId); if (!c) return;
       document.getElementById('repCaseId').value = c.caseId;
@@ -2123,6 +2173,8 @@
       if (colSel) colSel.value = c.collectorStaffCode || APP.staffCode || '';
       var rejChk = document.getElementById('repRejectUnsuitable');
       if (rejChk) rejChk.checked = false;
+      var repCdSel = document.getElementById('repCooldownMode');
+      if (repCdSel) repCdSel.value = '30D';
       var signBtn = document.getElementById('btnRepTriggerSign');
       if (signBtn) signBtn.classList.toggle('hidden', !Boolean(getMyCapabilities().canDispatchContract));
       onRepNodeChange();
@@ -2194,10 +2246,12 @@
 
       var repSource = document.getElementById('repSource').value;
       var repRetrackYm = document.getElementById('repRetrackYm').value.trim();
+      var repCooldownMode = (document.getElementById('repCooldownMode') ? document.getElementById('repCooldownMode').value : '30D');
       var reqPayload = {
         staffCode: APP.staffCode, caseId: caseId, node: node, status: status,
         source: repSource, retrackYm: repRetrackYm, reportNote: note,
-        handlingSummary: note, collectorStaffCode: collectorCode, rejectUnsuitable: rejectUnsuitable
+        handlingSummary: note, collectorStaffCode: collectorCode, rejectUnsuitable: rejectUnsuitable,
+        cooldownMode: repCooldownMode
       };
 
       // V9.1 終極提速 #1：一般節點回報／結案直寫 Firestore (<0.15s) ＋ async_jobs 防掉單，零轉圈等待！
@@ -2264,18 +2318,82 @@
     function openCancelModal(caseId) {
       var c = findCaseInApp(caseId); if (!c) return;
       document.getElementById('canCaseId').value = c.caseId;
-      document.getElementById('canCaseBanner').innerHTML = '⚠️ 申請案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>' + (isClosedPoolMode() ? '總部（劉總／窗口）核准後將自動遮罩客戶電話為 09XX-***-XXX、釋出空位並自動隨機補派新單。' : '主管核准後將自動遮罩客戶電話為 09XX-***-XXX 並釋出水位空位。');
+      document.getElementById('canType').value = 'RETURN_POOL';
+      var cdSel = document.getElementById('canCooldownMode');
+      if (cdSel) cdSel.value = '30D';
+      document.getElementById('canCaseBanner').innerHTML = '📋 案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>選擇「🌊 丟回公海重派」可立即釋出水位、套用防回抽冷卻鎖並自動隨機補派新單；選擇「撤銷／轉派」則送交總部審批遮罩。';
       document.getElementById('canReason').value = ''; toggleSuggestStaff(); openModal('modalCancel');
     }
-    function toggleSuggestStaff() { document.getElementById('canSuggestWrap').classList.toggle('hidden', !canViewPublicPool() || document.getElementById('canType').value !== 'TRANSFER'); }
+    function toggleSuggestStaff() {
+      var reqType = document.getElementById('canType').value;
+      document.getElementById('canSuggestWrap').classList.toggle('hidden', !canViewPublicPool() || reqType !== 'TRANSFER');
+      var btn = document.getElementById('btnSubmitCancel');
+      if (btn && !btn.disabled) {
+        if (reqType === 'RETURN_POOL') {
+          btn.className = 'btn btn-gold';
+          btn.textContent = '🌊 確認丟回公海並補新單';
+        } else {
+          btn.className = 'btn btn-danger';
+          btn.textContent = '送交主管審批';
+        }
+      }
+    }
     function submitCancelRequest() {
-      var reason = document.getElementById('canReason').value.trim(); if (!reason) return showToast('請填寫具體撤銷或轉派原因');
+      var reason = document.getElementById('canReason').value.trim(); if (!reason) return showToast('請填寫具體原因說明');
       var caseId = document.getElementById('canCaseId').value, reqType = document.getElementById('canType').value;
+      var cooldownMode = (document.getElementById('canCooldownMode') ? document.getElementById('canCooldownMode').value : '30D');
       if (!acquireActionLock('cancel_' + caseId, 'btnSubmitCancel')) return;
+
+      // V9.2.7：丟回公海重派（直接釋出水位＋寫入防回抽冷卻鎖＋自動補新單，絕不回抽原客戶）
+      if (reqType === 'RETURN_POOL') {
+        var cdTxt = (cooldownMode === 'PERMANENT') ? '永不回頭' : '30 天不回抽';
+        setLoading(true, '🌊 正在丟回公海、鎖定「' + cdTxt + '」並自動補派新單...');
+        google.script.run
+          .withSuccessHandler(function(res) {
+            releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
+            setLoading(false);
+            closeModal('modalCancel');
+            if (!res || !res.success) return showToast((res && res.message) || '丟回公海失敗');
+            if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+              APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
+              saveSwrCache(APP.data);
+              renderAllSections();
+            }
+            var rf = res.refillResult || null;
+            var extraHtml = '🔒 防回抽冷卻鎖：<b>' + escHtml(res.cooldownLabel || cdTxt) + '</b>' +
+              (res.cooldownUntil && res.cooldownUntil !== 'PERMANENT' ? ('（鎖定至 ' + escHtml(res.cooldownUntil) + '）') : '') +
+              (rf && rf.message ? ('<br>🎲 補位結果：<b>' + escHtml(rf.message) + '</b>') : '');
+            showNextStepModal({
+              title: '🌊 已丟回公海並套用防回抽鎖！',
+              desc: res.message || '已釋出水位並完成防回抽設定。',
+              extraTone: 'ok',
+              extraHtml: extraHtml,
+              actions: [
+                { label: '🌊 返回「我的水位」查看新單', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }
+              ]
+            });
+            reloadDashboard(null, { silent: true, forceRefresh: false });
+          })
+          .withFailureHandler(function(err) {
+            releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
+            setLoading(false);
+            showToast('丟回公海連線異常：' + err.message);
+          })
+          .Dept04_apiReturnCaseToPublicPool({
+            staffCode: APP.staffCode,
+            lineUid: APP.lineUid,
+            phone: APP.phone,
+            caseId: caseId,
+            cooldownMode: cooldownMode,
+            reason: reason
+          });
+        return;
+      }
 
       var reqPayload = {
         staffCode: APP.staffCode, caseId: caseId, requestType: reqType,
-        suggestedStaffCode: document.getElementById('canSuggestStaff').value, reason: reason
+        suggestedStaffCode: document.getElementById('canSuggestStaff').value,
+        cooldownMode: cooldownMode, reason: reason
       };
       var tag = (reqType === 'TRANSFER') ? '[待主管核准轉派]' : '[待主管核准撤銷]';
 
@@ -3193,6 +3311,7 @@
         .Dept04_apiListMyClosedCases({ lineUid: APP.lineUid, phone: APP.phone, staffCode: APP.staffCode, keyword: kw });
     }
     var STAFF_QA_ITEMS = [
+      { q: '剛打完丟回公海的客戶，為什麼不會再馬上跳回自己的水單？可以設永不回頭嗎？', a: 'V9.2.7 已啟用「公海防回抽冷卻鎖」！點擊卡片上的【🌊 丟回公海 / ⚠️ 撤銷轉派】，可自行選擇「⏳ 30 天內不回抽（預設）」或「🚫 永不回頭」，系統會立即釋出水位、自動補派其他新單，且鎖定期內（或永久）絕不再抽回給您本人！' },
       { q: '為什麼我的水位會超過 30 位（破頂 +N），消化後卻沒馬上補公海？', a: '您自己分享連結引流或自行新增的客戶可以破頂 +1 直進水位（例如到 33 位）；當您消化退回 30 位時仍屬滿水位，不會補公海；只要一降到 29 位，系統就會自動純隨機補 1 位回 30 位！' },
       { q: '結案後我的水位會怎麼變化？', a: '案件推進到節點 10「結案／已結案」或報件雙審結案後，會立即釋出 1 員水位並移出「我的水位」；若釋出後低於 30 位，系統會自動純隨機補派新單。' },
       { q: '已結案的客戶要去哪裡查？為什麼電話有遮罩？', a: '在「我的水位」下方「📂 我的已結案查詢」即可隨時查專案、摘要與核銷狀態；為落實防飛單資安規範，已結案名單採純唯讀且門號強制遮罩為 09XX-***-XXX。' },
