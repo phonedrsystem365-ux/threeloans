@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.7 極速行動工作台與雙軌水位系統</title>
+  <title>三貸同堂｜V9.2.8 極速行動工作台・全域冷凍鎖與快選摘要</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -129,6 +129,17 @@
     .modal-bg.open { display: flex; }
     #modalTimeline { z-index: 95; }
     .cooldown-box { background: #FFF8EB; border: 1.5px solid #E3B26B; border-radius: 11px; padding: 10px 12px; margin-bottom: 12px; }
+    .qs-box { background: #FAF7F2; border: 1.5px solid #E6D9C8; border-radius: 11px; padding: 9px 10px; margin-bottom: 8px; }
+    .qs-grp-lbl { font-size: 11.5px; font-weight: 900; color: #7A6A5B; margin: 5px 0 4px; }
+    .qs-grp-lbl:first-child { margin-top: 0; }
+    .qs-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .qs-chip { border: 1.5px solid #D8C3A8; background: #FFFFFF; color: #4A3728; border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 800; cursor: pointer; line-height: 1.3; }
+    .qs-chip:active { transform: scale(0.96); }
+    .qs-chip.warn { border-color: #E3B26B; background: #FFF8EB; color: #9A4D0A; }
+    .qs-chip.danger { border-color: #F3A6A6; background: #FFF5F5; color: #9B1C1C; }
+    .qs-chip.ok { border-color: #8FD4B6; background: #EDF9F3; color: #145C41; }
+    .qs-chip.recent { border-color: #A8CBE0; background: #F0F7FB; color: #164A5C; }
+    .last-call-bar { background: #FFF8EB; border: 1.5px dashed #D9A05B; border-left: 4px solid #D97706; border-radius: 9px; padding: 8px 10px; margin: 8px 0; font-size: 12.8px; color: #7C4D16; font-weight: 800; line-height: 1.55; }
     .modal-sheet { background: #FFFFFF; width: 100%; max-width: 680px; border-radius: 20px 20px 0 0; padding: 20px 16px 26px; max-height: 92vh; overflow-y: auto; border-top: 4px solid var(--milk-tea); }
     .boss-tip-box { background: #FDF7EE; border: 1px solid #DFC4A3; color: #6E4B23; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; margin-bottom: 12px; line-height: 1.55; }
     .redline-warn { background: #FFF5F5; border: 1.5px solid #F3A6A6; color: #9B1C1C; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; font-weight: 800; margin-bottom: 11px; }
@@ -462,15 +473,22 @@
         <div class="form-group"><label>再追蹤年月（選填，如 2027-05）</label><input type="text" id="repRetrackYm" placeholder="YYYY-MM"></div>
       </div>
       <div id="repCooldownWrap" class="cooldown-box hidden">
-        <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻鎖（釋出水位後避免跳回自己水單）*</label>
+        <label style="color:#9A4D0A;margin-bottom:5px;">❄️ 公海全域冷凍設定（釋出水位後避免全公司重複撥打）*</label>
         <select id="repCooldownMode">
-          <option value="30D">⏳ 30 天內不回抽（預設：30 天後才可能再分給自己）</option>
-          <option value="PERMANENT">🚫 永不回頭（永久不再自動抽回自己水位）</option>
+          <option value="FREEZE_30D">⏳ 流入公海・冷凍 30 天（預設：30 天內全公司不重派）</option>
+          <option value="FREEZE_180D">📅 半年後再聯絡（全域冷凍 180 天・到期再開發）</option>
+          <option value="PERMANENT">🔒 永不回頭（永久不再自動抽回自己水位）</option>
         </select>
       </div>
       <div class="form-group">
-        <label>經辦過程摘要（即時顯於卡片頂端）*</label>
-        <textarea id="repNote" rows="3" placeholder="請精簡填寫聯繫結論、經辦評估結果、補件項目或核價條件..."></textarea>
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>經辦過程摘要（可點下方一鍵快選）*</span><button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="clearQuickSummary('repNote')">🧹 清空</button></label>
+        <div id="repQuickChipsBox" class="qs-box"></div>
+        <div id="repLaterTimeWrap" class="qs-box hidden" style="background:#FFF8EB;border-color:#E3B26B;">
+          <div class="qs-grp-lbl" style="color:#9A4D0A;">⏰ 選擇客戶方便聯絡時段（點選自動組句並同步寫入方便聯絡時間）：</div>
+          <div id="repLaterTimeChips" class="qs-row"></div>
+        </div>
+        <input type="hidden" id="repContactTimeSelected">
+        <textarea id="repNote" rows="3" placeholder="可直接點上方常用按鈕，或自行補充聯繫結論、補件項目..."></textarea>
         <div class="field-hint" id="hintRepNote">請精簡紀錄本次經辦重點結論，列表卡片將立即顯示供主管與業務秒看</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -488,15 +506,20 @@
       <input type="hidden" id="canCaseId">
       <div class="form-group"><label>處理方式 *</label><select id="canType" onchange="toggleSuggestStaff()"><option value="RETURN_POOL">🌊 丟回公海重派（立即釋出水位、自動補新單・可設防回抽）</option><option value="CANCEL">⚠️ 申請撤銷結案（核准後自動遮罩客戶電話 09XX-***-XXX）</option><option value="TRANSFER">🔄 申請改派他人（核准後移交並對原業務遮罩電話）</option></select></div>
       <div id="canCooldownWrap" class="cooldown-box">
-        <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻設定（業務自選・防丟回大海又跳回自己水單）*</label>
-        <select id="canCooldownMode">
-          <option value="30D">⏳ 30 天內不回抽（預設：30 天內絕不回到自己水位）</option>
-          <option value="PERMANENT">🚫 永不回頭（永久不再自動抽回自己水位）</option>
+        <label style="color:#9A4D0A;margin-bottom:5px;">❄️ 公海冷凍 ／ 聯絡處置設定（全公司生效・避免重複撥打騷擾客戶）*</label>
+        <select id="canCooldownMode" onchange="onCanCooldownModeChange()">
+          <option value="FREEZE_30D">⏳ 流入公海・全域冷凍 30 天（預設：30 天內全公司都不重派）</option>
+          <option value="FREEZE_180D">📅 半年後再聯絡（全域冷凍 180 天・自動押解凍日）</option>
+          <option value="BLACKLIST">🚫 永不聯絡（直接列入雙端黑名單並通報劉總）</option>
         </select>
-        <div class="field-hint" style="color:#7C4D16;">其他同仁仍可正常抽到此客戶；僅鎖定您本人不重複抽回（劉總強制破頂特派除外）。</div>
+        <div id="canCooldownHint" class="field-hint" style="color:#7C4D16;">冷凍期間全公司業務皆不會抽到此客戶；解凍重派時將保留您的本次聯繫紀錄供後續銜接。</div>
       </div>
       <div class="form-group hidden" id="canSuggestWrap"><label>建議接手同仁（選填）</label><select id="canSuggestStaff"></select></div>
-      <div class="form-group"><label>具體原因說明 *</label><textarea id="canReason" rows="3" placeholder="例如：聯繫後暫無意願丟回公海、條件不符婉拒、或改由專員接手..."></textarea></div>
+      <div class="form-group">
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>上次撥通／聯繫結論與原因（將供下次聯絡參考）*</span><button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="clearQuickSummary('canReason')">🧹 清空</button></label>
+        <div id="canQuickChipsBox" class="qs-box"></div>
+        <textarea id="canReason" rows="3" placeholder="點上方快選或輸入本次通話重點（例如：客戶目前無資需、半年後有房貸需求、明確表示勿再撥打...）"></textarea>
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button class="btn btn-outline" onclick="closeModal('modalCancel')">取消</button>
         <button id="btnSubmitCancel" class="btn btn-danger" onclick="submitCancelRequest()">🌊 確認丟回公海並補新單</button>
@@ -669,8 +692,9 @@
       <div id="batchCooldownWrap" class="cooldown-box hidden">
         <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻設定（套用於本次批次全部名單）</label>
         <select id="batchCooldownMode">
-          <option value="30D">⏳ 30 天內不回抽（預設）</option>
-          <option value="PERMANENT">🚫 永不回頭（永久不回自己水位）</option>
+          <option value="FREEZE_30D">⏳ 全域冷凍 30 天（預設）</option>
+          <option value="FREEZE_180D">📅 半年後再聯絡（全域冷凍 180 天）</option>
+          <option value="PERMANENT">🔒 永不回頭（永久不回自己水位）</option>
         </select>
       </div>
       <div class="form-group">
@@ -1691,14 +1715,19 @@
               ? '<span class="intake-pill self-new">✍️ 自開發</span>'
               : '<span class="intake-pill pub-pool">🎲 公海</span>'));
         var signTagTxt = c.formalSignStatus && c.formalSignStatus !== '未觸發' ? ('｜📜' + escHtml(c.formalSignStatus)) : '';
-        var summaryDisp = c.handlingSummary || c.lastSummary || c.note || '尚無經辦摘要（點十節點回報或編輯詳情填寫）';
+        var rawSumText = c.handlingSummary || c.lastSummary || c.note || '';
+        var lastCallBannerHtml = '';
+        if (rawSumText.indexOf('📞【上次聯繫') !== -1) {
+          lastCallBannerHtml = '<div class="last-call-bar">' + escHtml(rawSumText) + '</div>';
+        }
+        var summaryDisp = rawSumText || '尚無經辦摘要（點十節點回報或編輯詳情填寫）';
         var collectorDisp = c.collectorStaffCode ? ('｜收件：<b>' + escHtml(c.collectorLabel || c.collectorStaffCode) + '</b>') : '';
         var loanDisp = (Array.isArray(c.loanCategories) && c.loanCategories.length) ? c.loanCategories.join('、') : (c.loanType || '待補類別');
 
         return '<div class="case-card' + (c.isBlacklisted ? ' blacklisted' : '') + (isSelMy ? ' batch-selected-my' : '') + '">' +
           '<div class="case-top"><div><div class="case-name">' + myChkHtml + escHtml(c.clientName) + ' ' + phoneHtml + intakeTag + '</div><div style="font-size:12.5px;color:#7A6A5B;margin-top:3px;">' + escHtml(c.caseId) + '｜來源：' + escHtml(c.source) + '</div></div><span class="badge ' + statusCls + '">' + (c.isBlacklisted ? '🚫 黑名單' : (escHtml(normNodeDisp) + '・' + escHtml(c.status))) + '</span></div>' +
           blBannerHtml +
-          '<div class="summary-highlight"><b>📝 經辦過程摘要：</b>' + escHtml(summaryDisp) + '</div>' +
+          (lastCallBannerHtml ? lastCallBannerHtml : ('<div class="summary-highlight"><b>📝 經辦過程摘要：</b>' + escHtml(summaryDisp) + '</div>')) +
           buildTenStepBar(normNodeDisp, c.status) +
           '<div class="case-meta">💼 類別：<b>' + escHtml(loanDisp) + '</b>' + (c.loanExtraNotes ? ('（' + escHtml(c.loanExtraNotes) + '）') : '') + (c.amountWan ? ('｜需求 ' + escHtml(c.amountWan) + ' 萬') : '') + '<br>📣 引流：' + escHtml(c.referralName) + '｜經辦：<b>' + escHtml(c.handlerLabel) + '</b>' + collectorDisp + '<br><span style="font-size:12px;color:#9A8B7C;">更新：' + escHtml(c.lastUpdate) + signTagTxt + (c.esignNo ? ('｜✅簽單:' + escHtml(c.esignNo)) : '') + '</span></div>' +
           '<div class="case-actions">' +
@@ -1959,7 +1988,7 @@
       if (bCdWrap) {
         bCdWrap.classList.toggle('hidden', !(scope === 'MY' && (actionType === 'CLOSE' || actionType === 'CANCEL')));
         var bCdSel = document.getElementById('batchCooldownMode');
-        if (bCdSel) bCdSel.value = '30D';
+        if (bCdSel) bCdSel.value = 'FREEZE_30D';
       }
       openModal('modalBatchAction');
     }
@@ -2119,6 +2148,170 @@
       return null;
     }
 
+
+    // ==================== V9.2.8 經辦摘要「一鍵快選＋智慧連動＋個人常用記憶」引擎 ====================
+    var RECENT_SUMMARY_KEY = 'THREELOANS_RECENT_SUMMARIES_V928';
+    var DEFAULT_QUICK_TAGS_V928 = {
+      contact: ['未接', '打不通／轉語音', '通話中', '已傳簡訊', '已加 LINE 聯繫', '空號／停話'],
+      laterTimes: ['今日稍晚', '上午 (09-12)', '下午 (13-17)', '晚上 (18-21)', '明日再聯繫', '週末方便'],
+      intent: ['無資需／暫不需要', '資金充沛', '考慮中／與家人討論', '先傳方案參考']
+    };
+    function getQuickSummaryTagsCfg() {
+      var live = (V9_FB.sysConfig && V9_FB.sysConfig.quickSummaryTags) || {};
+      return {
+        contact: (Array.isArray(live.contact) && live.contact.length) ? live.contact : DEFAULT_QUICK_TAGS_V928.contact,
+        laterTimes: (Array.isArray(live.laterTimes) && live.laterTimes.length) ? live.laterTimes : DEFAULT_QUICK_TAGS_V928.laterTimes,
+        intent: (Array.isArray(live.intent) && live.intent.length) ? live.intent : DEFAULT_QUICK_TAGS_V928.intent
+      };
+    }
+    function loadRecentSummariesLocal() {
+      try {
+        var arr = JSON.parse(localStorage.getItem(RECENT_SUMMARY_KEY) || '[]');
+        return Array.isArray(arr) ? arr.slice(0, 5) : [];
+      } catch (e) { return []; }
+    }
+    function saveRecentSummaryLocal(text) {
+      try {
+        var s = String(text || '').trim();
+        if (!s || s.length < 2 || s.length > 32) return;
+        var arr = loadRecentSummariesLocal().filter(function(x) { return x !== s; });
+        arr.unshift(s);
+        localStorage.setItem(RECENT_SUMMARY_KEY, JSON.stringify(arr.slice(0, 5)));
+      } catch (e) {}
+    }
+    function clearQuickSummary(targetId) {
+      var el = document.getElementById(targetId);
+      if (el) el.value = '';
+      if (targetId === 'repNote') {
+        var ct = document.getElementById('repContactTimeSelected'); if (ct) ct.value = '';
+        var lw = document.getElementById('repLaterTimeWrap'); if (lw) lw.classList.add('hidden');
+      }
+    }
+    function appendQuickTagText(targetId, tagText) {
+      var el = document.getElementById(targetId);
+      if (!el) return;
+      var cur = el.value.trim();
+      if (cur.indexOf(tagText) !== -1) return;
+      el.value = cur ? (cur + '、' + tagText) : tagText;
+    }
+    function onQuickTagClick(targetId, tagText, specialAction) {
+      if (specialAction === 'DEAD_PHONE') {
+        appendQuickTagText(targetId, tagText);
+        var stSel = document.getElementById('repStatus');
+        if (stSel) {
+          for (var i = 0; i < stSel.options.length; i++) {
+            if (stSel.options[i].value.indexOf('無效門號') !== -1) {
+              stSel.value = stSel.options[i].value;
+              onRepStatusChange();
+              break;
+            }
+          }
+        }
+        showToast('📴 已自動連動狀態為「無效門號(空號/停話)」，送出即釋出水位');
+        return;
+      }
+      if (specialAction === 'LATER_TOGGLE') {
+        var lw = document.getElementById('repLaterTimeWrap');
+        if (lw) lw.classList.remove('hidden');
+        appendQuickTagText(targetId, '晚點聯繫');
+        return;
+      }
+      if (specialAction === 'LATER_TIME') {
+        var el = document.getElementById('repNote');
+        var ct = document.getElementById('repContactTimeSelected');
+        if (ct) ct.value = tagText;
+        if (el) {
+          var cur = el.value.trim();
+          var phrase = '晚點聯繫（方便時段：' + tagText + '）';
+          if (cur.indexOf('晚點聯繫（方便時段：') !== -1) {
+            el.value = cur.replace(/晚點聯繫（方便時段：[^）]*）/, phrase);
+          } else if (cur === '晚點聯繫') {
+            el.value = phrase;
+          } else if (cur.indexOf('晚點聯繫') !== -1) {
+            el.value = cur.replace('晚點聯繫', phrase);
+          } else {
+            el.value = cur ? (cur + '、' + phrase) : phrase;
+          }
+        }
+        showToast('⏰ 已帶入方便聯絡時段：' + tagText);
+        return;
+      }
+      if (specialAction === 'SET_FREEZE_30D' || specialAction === 'SET_FREEZE_180D' || specialAction === 'SET_BLACKLIST') {
+        var cdSel = document.getElementById('canCooldownMode');
+        if (cdSel) {
+          cdSel.value = specialAction.replace('SET_', '');
+          onCanCooldownModeChange();
+        }
+        appendQuickTagText(targetId, tagText);
+        return;
+      }
+      appendQuickTagText(targetId, tagText);
+    }
+    function renderQuickChipsUI() {
+      var cfg = getQuickSummaryTagsCfg();
+      var recent = loadRecentSummariesLocal();
+      var repBox = document.getElementById('repQuickChipsBox');
+      if (repBox) {
+        var html = '<div class="qs-grp-lbl">📞 聯繫狀況（點選直接帶入・可複選）：</div><div class="qs-row">';
+        cfg.contact.forEach(function(t) {
+          var isDead = (t.indexOf('空號') !== -1 || t.indexOf('停話') !== -1);
+          html += '<button type="button" class="qs-chip' + (isDead ? ' danger' : '') + '" onclick="onQuickTagClick(\'repNote\',\'' + escHtml(t) + '\',\'' + (isDead ? 'DEAD_PHONE' : '') + '\')">' + escHtml(t) + '</button>';
+        });
+        html += '<button type="button" class="qs-chip warn" onclick="onQuickTagClick(\'repNote\',\'晚點聯繫\',\'LATER_TOGGLE\')">⏰ 晚點聯繫（選時段）</button></div>';
+        html += '<div class="qs-grp-lbl">💬 客戶意願：</div><div class="qs-row">';
+        cfg.intent.forEach(function(t) {
+          html += '<button type="button" class="qs-chip ok" onclick="onQuickTagClick(\'repNote\',\'' + escHtml(t) + '\',\'\')">' + escHtml(t) + '</button>';
+        });
+        html += '</div>';
+        if (recent.length > 0) {
+          html += '<div class="qs-grp-lbl">⭐ 我的最近常用：</div><div class="qs-row">';
+          recent.forEach(function(t) {
+            html += '<button type="button" class="qs-chip recent" onclick="onQuickTagClick(\'repNote\',\'' + escHtml(t) + '\',\'\')">' + escHtml(t) + '</button>';
+          });
+          html += '</div>';
+        }
+        repBox.innerHTML = html;
+      }
+      var laterBox = document.getElementById('repLaterTimeChips');
+      if (laterBox) {
+        laterBox.innerHTML = cfg.laterTimes.map(function(t) {
+          return '<button type="button" class="qs-chip warn" onclick="onQuickTagClick(\'repNote\',\'' + escHtml(t) + '\',\'LATER_TIME\')">' + escHtml(t) + '</button>';
+        }).join('');
+      }
+      var canBox = document.getElementById('canQuickChipsBox');
+      if (canBox) {
+        var cHtml = '<div class="qs-grp-lbl">⚡ 常用聯繫結果（點選自動連動冷凍／黑名單）：</div><div class="qs-row">' +
+          '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'未接多次／轉語音\',\'SET_FREEZE_30D\')">未接多次（冷凍30天）</button>' +
+          '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'暫無資金需求\',\'SET_FREEZE_30D\')">暫無需求（冷凍30天）</button>' +
+          '<button type="button" class="qs-chip warn" onclick="onQuickTagClick(\'canReason\',\'客戶約半年後再聯繫\',\'SET_FREEZE_180D\')">📅 半年後再聯繫（180天）</button>' +
+          '<button type="button" class="qs-chip danger" onclick="onQuickTagClick(\'canReason\',\'客戶明確拒訪，要求永不聯絡\',\'SET_BLACKLIST\')">🚫 明確拒訪（黑名單）</button>' +
+          '<button type="button" class="qs-chip ok" onclick="onQuickTagClick(\'canReason\',\'已傳簡訊留聯絡方式\',\'\')">已傳簡訊</button>' +
+          '</div>';
+        if (recent.length > 0) {
+          cHtml += '<div class="qs-grp-lbl">⭐ 我的最近常用：</div><div class="qs-row">' + recent.map(function(t) {
+            return '<button type="button" class="qs-chip recent" onclick="onQuickTagClick(\'canReason\',\'' + escHtml(t) + '\',\'\')">' + escHtml(t) + '</button>';
+          }).join('') + '</div>';
+        }
+        canBox.innerHTML = cHtml;
+      }
+    }
+    function onCanCooldownModeChange() {
+      var mode = (document.getElementById('canCooldownMode') || {}).value || 'FREEZE_30D';
+      var hint = document.getElementById('canCooldownHint');
+      var btn = document.getElementById('btnSubmitCancel');
+      var reqType = (document.getElementById('canType') || {}).value || 'RETURN_POOL';
+      if (hint) {
+        if (mode === 'BLACKLIST') hint.innerHTML = '<b style="color:#9B1C1C;">⚠️ 選擇「永不聯絡（黑名單）」送出後，系統將立即雙端封鎖、永久移出公海並自動通知劉總（劉總可隨時解封）。</b>';
+        else if (mode === 'FREEZE_180D') hint.textContent = '📅 半年內（180 天）全公司業務皆不會抽到此客戶，並自動押上解凍日期與保留本次通話摘要。';
+        else hint.textContent = '❄️ 冷凍 30 天期間全公司業務皆不會抽到此客戶，滿 30 天解凍後會附帶本次聯繫內容供後續銜接。';
+      }
+      if (btn && !btn.disabled && reqType === 'RETURN_POOL') {
+        if (mode === 'BLACKLIST') { btn.className = 'btn btn-blacklist'; btn.textContent = '🚫 確認列入黑名單並補新單'; }
+        else if (mode === 'FREEZE_180D') { btn.className = 'btn btn-gold'; btn.textContent = '📅 確認冷凍半年並補新單'; }
+        else { btn.className = 'btn btn-gold'; btn.textContent = '❄️ 確認冷凍 30 天並補新單'; }
+      }
+    }
+
     function updateRepCooldownVisibility() {
       var wrap = document.getElementById('repCooldownWrap');
       if (!wrap) return;
@@ -2174,7 +2367,10 @@
       var rejChk = document.getElementById('repRejectUnsuitable');
       if (rejChk) rejChk.checked = false;
       var repCdSel = document.getElementById('repCooldownMode');
-      if (repCdSel) repCdSel.value = '30D';
+      if (repCdSel) repCdSel.value = 'FREEZE_30D';
+      var ctSel = document.getElementById('repContactTimeSelected'); if (ctSel) ctSel.value = '';
+      var lwBox = document.getElementById('repLaterTimeWrap'); if (lwBox) lwBox.classList.add('hidden');
+      renderQuickChipsUI();
       var signBtn = document.getElementById('btnRepTriggerSign');
       if (signBtn) signBtn.classList.toggle('hidden', !Boolean(getMyCapabilities().canDispatchContract));
       onRepNodeChange();
@@ -2246,12 +2442,14 @@
 
       var repSource = document.getElementById('repSource').value;
       var repRetrackYm = document.getElementById('repRetrackYm').value.trim();
-      var repCooldownMode = (document.getElementById('repCooldownMode') ? document.getElementById('repCooldownMode').value : '30D');
+      saveRecentSummaryLocal(note);
+      var repCooldownMode = (document.getElementById('repCooldownMode') ? document.getElementById('repCooldownMode').value : 'FREEZE_30D');
+      var repContactTime = (document.getElementById('repContactTimeSelected') ? document.getElementById('repContactTimeSelected').value.trim() : '');
       var reqPayload = {
         staffCode: APP.staffCode, caseId: caseId, node: node, status: status,
         source: repSource, retrackYm: repRetrackYm, reportNote: note,
         handlingSummary: note, collectorStaffCode: collectorCode, rejectUnsuitable: rejectUnsuitable,
-        cooldownMode: repCooldownMode
+        cooldownMode: repCooldownMode, contactTime: repContactTime
       };
 
       // V9.1 終極提速 #1：一般節點回報／結案直寫 Firestore (<0.15s) ＋ async_jobs 防掉單，零轉圈等待！
@@ -2320,9 +2518,13 @@
       document.getElementById('canCaseId').value = c.caseId;
       document.getElementById('canType').value = 'RETURN_POOL';
       var cdSel = document.getElementById('canCooldownMode');
-      if (cdSel) cdSel.value = '30D';
-      document.getElementById('canCaseBanner').innerHTML = '📋 案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>選擇「🌊 丟回公海重派」可立即釋出水位、套用防回抽冷卻鎖並自動隨機補派新單；選擇「撤銷／轉派」則送交總部審批遮罩。';
-      document.getElementById('canReason').value = ''; toggleSuggestStaff(); openModal('modalCancel');
+      if (cdSel) cdSel.value = 'FREEZE_30D';
+      document.getElementById('canCaseBanner').innerHTML = '📋 案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>可選擇「❄️ 全域冷凍 30 天」、「📅 半年後再聯絡」或「🚫 永不聯絡（黑名單）」，並自動保留本次通話內容供後續銜接。';
+      document.getElementById('canReason').value = '';
+      renderQuickChipsUI();
+      toggleSuggestStaff();
+      onCanCooldownModeChange();
+      openModal('modalCancel');
     }
     function toggleSuggestStaff() {
       var reqType = document.getElementById('canType').value;
@@ -2330,8 +2532,7 @@
       var btn = document.getElementById('btnSubmitCancel');
       if (btn && !btn.disabled) {
         if (reqType === 'RETURN_POOL') {
-          btn.className = 'btn btn-gold';
-          btn.textContent = '🌊 確認丟回公海並補新單';
+          onCanCooldownModeChange();
         } else {
           btn.className = 'btn btn-danger';
           btn.textContent = '送交主管審批';
@@ -2339,54 +2540,63 @@
       }
     }
     function submitCancelRequest() {
-      var reason = document.getElementById('canReason').value.trim(); if (!reason) return showToast('請填寫具體原因說明');
+      var reason = document.getElementById('canReason').value.trim(); if (!reason) return showToast('請填寫具體通話結論或原因');
+      saveRecentSummaryLocal(reason);
       var caseId = document.getElementById('canCaseId').value, reqType = document.getElementById('canType').value;
-      var cooldownMode = (document.getElementById('canCooldownMode') ? document.getElementById('canCooldownMode').value : '30D');
+      var cooldownMode = (document.getElementById('canCooldownMode') ? document.getElementById('canCooldownMode').value : 'FREEZE_30D');
       if (!acquireActionLock('cancel_' + caseId, 'btnSubmitCancel')) return;
 
-      // V9.2.7：丟回公海重派（直接釋出水位＋寫入防回抽冷卻鎖＋自動補新單，絕不回抽原客戶）
+      // V9.2.8：丟回公海冷凍／半年後再聯絡／永不聯絡黑名單（0.1 秒熱庫秒移卡片＋背景極速寫表補位！）
       if (reqType === 'RETURN_POOL') {
-        var cdTxt = (cooldownMode === 'PERMANENT') ? '永不回頭' : '30 天不回抽';
-        setLoading(true, '🌊 正在丟回公海、鎖定「' + cdTxt + '」並自動補派新單...');
-        google.script.run
-          .withSuccessHandler(function(res) {
-            releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
-            setLoading(false);
-            closeModal('modalCancel');
-            if (!res || !res.success) return showToast((res && res.message) || '丟回公海失敗');
-            if (APP.data && Array.isArray(APP.data.myActiveCases)) {
-              APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
-              saveSwrCache(APP.data);
-              renderAllSections();
-            }
-            var rf = res.refillResult || null;
-            var extraHtml = '🔒 防回抽冷卻鎖：<b>' + escHtml(res.cooldownLabel || cdTxt) + '</b>' +
-              (res.cooldownUntil && res.cooldownUntil !== 'PERMANENT' ? ('（鎖定至 ' + escHtml(res.cooldownUntil) + '）') : '') +
-              (rf && rf.message ? ('<br>🎲 補位結果：<b>' + escHtml(rf.message) + '</b>') : '');
-            showNextStepModal({
-              title: '🌊 已丟回公海並套用防回抽鎖！',
-              desc: res.message || '已釋出水位並完成防回抽設定。',
-              extraTone: 'ok',
-              extraHtml: extraHtml,
-              actions: [
-                { label: '🌊 返回「我的水位」查看新單', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }
-              ]
-            });
-            reloadDashboard(null, { silent: true, forceRefresh: false });
-          })
-          .withFailureHandler(function(err) {
-            releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
-            setLoading(false);
-            showToast('丟回公海連線異常：' + err.message);
-          })
-          .Dept04_apiReturnCaseToPublicPool({
-            staffCode: APP.staffCode,
-            lineUid: APP.lineUid,
-            phone: APP.phone,
-            caseId: caseId,
-            cooldownMode: cooldownMode,
-            reason: reason
+        var cdTxt = (cooldownMode === 'BLACKLIST') ? '永不聯絡（黑名單封鎖）' : ((cooldownMode === 'FREEZE_180D') ? '半年後再聯絡（全域冷凍 180 天）' : '公海全域冷凍 30 天');
+        var retPayload = {
+          staffCode: APP.staffCode,
+          lineUid: APP.lineUid,
+          phone: APP.phone,
+          caseId: caseId,
+          cooldownMode: cooldownMode,
+          reason: reason
+        };
+        if (V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
+          var myName = (APP.data && APP.data.staff && APP.data.staff.staffName) || APP.staffCode;
+          var tsNow = firebase.firestore.Timestamp.now();
+          var safeId = String(caseId).replace(/\//g, '_');
+          var fbUpd = (cooldownMode === 'BLACKLIST')
+            ? { ownerStaffCode: '', handlerCode: '', intakeCode: '', isBlacklisted: true, currentStatus: '黑名單封鎖', poolStatus: 'out_of_pool', handlingSummary: '🚫【永不聯絡・黑名單封鎖】' + myName + '｜' + reason, sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow }
+            : { ownerStaffCode: '', handlerCode: '', intakeCode: '', poolStatus: 'public_pool', handlingSummary: '📞【上次聯繫｜' + myName + '】' + reason + '（' + cdTxt + '）', sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow };
+          var batch = V9_FB.db.batch();
+          batch.update(V9_FB.db.collection('clients').doc(safeId), fbUpd);
+          var jid = 'JOB-RET-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
+          batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
+            jobId: jid, jobType: 'RETURN_POOL_SYNC', caseId: caseId,
+            status: 'pending', retryCount: 0, createdByUid: V9_FB.signedInUid,
+            createdAt: tsNow, payload: retPayload
           });
+          batch.commit()
+            .then(function() {
+              releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
+              closeModal('modalCancel');
+              if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+                APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
+                saveSwrCache(APP.data);
+                renderAllSections();
+              }
+              showToast('⚡ 0.1 秒已完成「' + cdTxt + '」！背景自動補新單中');
+              showNextStepModal({
+                title: cooldownMode === 'BLACKLIST' ? '🚫 已列入永不聯絡黑名單（0.1秒完成）' : '❄️ 已完成公海全域冷凍（0.1秒完成）',
+                desc: '已即時從您的水位移除並寫入「' + cdTxt + '」保護，系統正在背景寫入試算表、通知相關窗口並自動補派新單。',
+                extraTone: 'ok',
+                extraHtml: '📞 <b>已留存通話內容：</b>' + escHtml(reason),
+                actions: [{ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
+              });
+              try { google.script.run.V9_apiProcessAsyncJobs({ limit: 15 }); } catch (bgErr) {}
+            })
+            .catch(function() {
+              v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload);
+            });
+          return;
+        }
+        v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload);
         return;
       }
 
@@ -2434,6 +2644,39 @@
       v9FallbackGasCancelRequest(caseId, reqType, tag, reason, reqPayload);
     }
 
+    function v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload) {
+      setLoading(true, '❄️ 正在執行「' + cdTxt + '」並自動補派新單...');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
+          setLoading(false);
+          closeModal('modalCancel');
+          if (!res || !res.success) return showToast((res && res.message) || '操作失敗');
+          if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+            APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
+            saveSwrCache(APP.data);
+            renderAllSections();
+          }
+          var rf = res.refillResult || null;
+          var extraHtml = '❄️ 冷凍／處置設定：<b>' + escHtml(res.cooldownLabel || cdTxt) + '</b>' +
+            (res.cooldownUntil && res.cooldownUntil !== 'PERMANENT' ? ('（解凍時間 ' + escHtml(res.cooldownUntil) + '）') : '') +
+            (rf && rf.message ? ('<br>🎲 補位結果：<b>' + escHtml(rf.message) + '</b>') : '');
+          showNextStepModal({
+            title: cooldownMode === 'BLACKLIST' ? '🚫 已列入永不聯絡黑名單並通報劉總' : '❄️ 已丟回公海並啟動全域冷凍！',
+            desc: res.message || '已釋出水位並完成設定。',
+            extraTone: 'ok',
+            extraHtml: extraHtml,
+            actions: [{ label: '🌊 返回「我的水位」查看新單', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
+          });
+          reloadDashboard(null, { silent: true, forceRefresh: false });
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
+          setLoading(false);
+          showToast('連線異常：' + err.message);
+        })
+        .Dept04_apiReturnCaseToPublicPool(retPayload);
+    }
     function v9FallbackGasCancelRequest(caseId, reqType, tag, reason, reqPayload) {
       setLoading(true, '正在送交總部審批並發送推播...');
       google.script.run
@@ -3311,7 +3554,7 @@
         .Dept04_apiListMyClosedCases({ lineUid: APP.lineUid, phone: APP.phone, staffCode: APP.staffCode, keyword: kw });
     }
     var STAFF_QA_ITEMS = [
-      { q: '剛打完丟回公海的客戶，為什麼不會再馬上跳回自己的水單？可以設永不回頭嗎？', a: 'V9.2.7 已啟用「公海防回抽冷卻鎖」！點擊卡片上的【🌊 丟回公海 / ⚠️ 撤銷轉派】，可自行選擇「⏳ 30 天內不回抽（預設）」或「🚫 永不回頭」，系統會立即釋出水位、自動補派其他新單，且鎖定期內（或永久）絕不再抽回給您本人！' },
+      { q: '剛打完丟回公海的客戶會如何冷凍？可以設半年後再聯絡或永不聯絡嗎？', a: 'V9.2.8 已升級「公海全域冷凍鎖＋永不聯絡黑名單」！點擊卡片【🌊 丟回公海 / ⚠️ 撤銷轉派】，可選擇「⏳ 全域冷凍 30 天（全公司不重派）」、「📅 半年後再聯絡（冷凍 180 天）」或「🚫 永不聯絡（直接列黑名單並通報劉總）」；解凍重派時卡片會保留上次聯繫時間、前手姓名與通話摘要，並支援一鍵快選常用語！' },
       { q: '為什麼我的水位會超過 30 位（破頂 +N），消化後卻沒馬上補公海？', a: '您自己分享連結引流或自行新增的客戶可以破頂 +1 直進水位（例如到 33 位）；當您消化退回 30 位時仍屬滿水位，不會補公海；只要一降到 29 位，系統就會自動純隨機補 1 位回 30 位！' },
       { q: '結案後我的水位會怎麼變化？', a: '案件推進到節點 10「結案／已結案」或報件雙審結案後，會立即釋出 1 員水位並移出「我的水位」；若釋出後低於 30 位，系統會自動純隨機補派新單。' },
       { q: '已結案的客戶要去哪裡查？為什麼電話有遮罩？', a: '在「我的水位」下方「📂 我的已結案查詢」即可隨時查專案、摘要與核銷狀態；為落實防飛單資安規範，已結案名單採純唯讀且門號強制遮罩為 09XX-***-XXX。' },
