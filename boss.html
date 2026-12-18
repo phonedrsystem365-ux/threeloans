@@ -3376,7 +3376,7 @@
           '<div style="font-size:12.5px;font-weight:900;color:#145C41;margin-bottom:6px;">📣 會計／劉總引流調整（公司原有舊客可免退件直接改「無」，不動表 1 水庫水位）</div>' +
           '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">' +
             '<select id="abRefOverrideSelect" style="flex:1;min-width:200px;padding:7px 9px;border-radius:8px;border:1.5px solid #B7DEC9;font-size:13px;font-weight:800;background:#FFF;">' + refOptsHtml + '</select>' +
-            '<button type="button" id="btnSaveAbReferral" class="btn btn-success btn-sm" style="flex:0 0 auto;" onclick="saveAuditDrawerReferral('' + esc(d.dealNo) + '')">💾 儲存引流調整</button>' +
+            '<button type="button" id="btnSaveAbReferral" class="btn btn-success btn-sm" style="flex:0 0 auto;" onclick="saveAuditDrawerReferral(\'' + esc(d.dealNo) + '\')">💾 儲存引流調整</button>' +
           '</div>' +
         '</div>';
       }
@@ -3474,7 +3474,7 @@
           if (!r || !r.success) return showToast((r && r.message) || '調整引流失敗');
           showToast(r.message || '✅ 引流設定已更新');
           clearAllBossSwrCache();
-          openDealAuditDrawer(dealNo, AUDIT_BUNDLE_STATE.stage);
+          openAuditBundleModal(dealNo, AUDIT_BUNDLE_STATE.stage);
           if (typeof reloadWarRoom === 'function') reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) {
