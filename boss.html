@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.6 劉總決策戰情室・介紹費引流互斥＋雙審順序鎖＋一鍵健檢</title>
+  <title>三貸同堂｜V9.2.7 劉總決策戰情室・公海防回抽鎖＋介紹費引流互斥＋一鍵健檢</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -186,6 +186,7 @@
     }
     /* ==================== V9.2.4 雙審一鍵全覽核帳抽屜樣式 ==================== */
     .btn-audit-inspect { background: linear-gradient(135deg, #3E3024 0%, #7C4D16 100%); color: #FFF8EE; box-shadow: 0 3px 10px rgba(62,48,36,0.22); }
+    #modalTimeline { z-index: 95; }
     #modalAuditReject { z-index: 92; }
     #modalAuditBundle { z-index: 88; align-items: flex-end; }
     .ab-sheet { background: #FAF7F2; width: 100%; max-width: 780px; height: 93vh; max-height: 93vh; border-radius: 20px 20px 0 0; border-top: 4px solid var(--caramel); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -10px 34px rgba(62,48,36,0.28); }
@@ -919,9 +920,9 @@
             <div id="v9BackfillReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
           <div style="background:#EDF9F3;border:2px solid #1E7E5A;border-radius:12px;padding:12px;margin-bottom:12px;">
-            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.2.6 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
+            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.2.7 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
             <div style="font-size:12.5px;color:#145C41;margin-bottom:9px;line-height:1.55;">
-              不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 9 大關鍵項目（V9.2.6 版號路由、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 類別、三大排程與表 5 介紹費／引流重疊稽核）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
+              不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 10 大關鍵項目（V9.2.7 版號路由、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 類別、三大排程、表 5 介紹費／引流重疊與公海防回抽冷卻鎖）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
             </div>
             <div class="grid-2">
               <button type="button" id="btnRunV925HealthCheck" class="btn btn-success acct-perm" onclick="execV925HealthCheck()">🩺 1. 一鍵系統健檢</button>
@@ -1273,17 +1274,21 @@
         .withSuccessHandler(function(res) {
           var body = document.getElementById('tlBody');
           if (!res || !res.success) { body.innerHTML = '<div style="text-align:center;padding:18px;color:#9B1C1C;font-weight:700;">⚠️ ' + esc((res && res.message) || '查無軌跡資料或權限不足') + '</div>'; return; }
-          var items = res.timeline || res.logs || res.records || res.items || [];
+          if (!c && res.caseSummary) {
+            var cs = res.caseSummary;
+            document.getElementById('tlCaseBanner').innerHTML = '📋 <b>' + esc(cs.clientName || '') + '</b>（' + esc(cs.caseId || caseId) + '）｜經辦：<b>' + esc(cs.handlerLabel || '公海待派') + '</b>｜狀態：' + esc((cs.currentNode || '') + '・' + (cs.status || ''));
+          }
+          var items = res.events || res.timeline || res.logs || res.records || res.items || [];
           if (!items.length) { body.innerHTML = '<div style="text-align:center;padding:20px;color:#7A6A5B;">此案件目前尚無歷史異動封存紀錄。</div>'; return; }
           var html = '<div style="font-size:12.5px;color:#7A6A5B;margin-bottom:8px;font-weight:700;">共查獲 ' + items.length + ' 筆不可竄改封存軌跡（依最新優先排序）：</div><div class="timeline-wrap">';
           html += items.map(function(it) {
             var timeVal = it.time || it.timestamp || it.createdAt || it['異動時間'] || it['封存時間'] || '-';
-            var fieldVal = it.field || it.fieldName || it.title || it['變更欄位名稱'] || '紀錄更新';
-            var oldVal = it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || '');
-            var newVal = it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || '');
+            var fieldVal = it.fieldName || it.field || it.title || it['變更欄位名稱'] || '紀錄更新';
+            var oldVal = it.oldValue !== undefined ? it.oldValue : (it.oldVal !== undefined ? it.oldVal : (it['修改前舊資料'] || ''));
+            var newVal = it.newValue !== undefined ? it.newValue : (it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || ''));
             var detailVal = it.detail || it.summary || it.text || '';
-            var opVal = it.operator || it.operatorName || it['操作人代碼或UID'] || it['操作人員代碼'] || '';
-            var srcVal = it.source || it.reason || it['操作人身分'] || it['變更來源'] || '';
+            var opVal = it.operatorId || it.operator || it.operatorName || it['操作人代碼或UID'] || it['操作人員代碼'] || '';
+            var srcVal = it.operatorRole || it.source || it.reason || it['操作人身分'] || it['變更來源'] || '';
             var diffHtml = detailVal ? esc(detailVal) : ('舊值：<b>' + esc(oldVal || '(空)') + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + esc(newVal || '(空)') + '</b>');
             return '<div class="timeline-item"><div class="timeline-time">🕒 ' + esc(timeVal) + '</div><div class="timeline-field">📌 ' + esc(fieldVal) + '</div><div class="timeline-diff">' + diffHtml + '</div>' + ((opVal || srcVal) ? ('<div class="timeline-meta">操作：' + esc(opVal || '-') + (srcVal ? ('｜來源：' + esc(srcVal)) : '') + '</div>') : '') + '</div>';
           }).join('') + '</div>';
@@ -3042,6 +3047,7 @@
         .Dept06_apiGetStaffPerfDetail({ operatorCode: BOSS.staffCode, targetStaffCode: staffCode, period: BOSS.period });
     }
     var BOSS_QA_ITEMS = [
+      { q: '業務丟回公海的客戶為什麼不會立刻又跳回同一位業務水單？', a: 'V9.2.7 已導入「公海防回抽冷卻鎖」與「同門號全域防重鎖」：業務點擊【🌊 丟回公海重派】時可自選「⏳ 30 天內不回抽」或「🚫 永不回頭」，系統會將鎖定紀錄寫入《表 2》且不動表 1 結構，自動補位時會嚴格避開原業務（但其他業務可正常抽單，劉總亦可用「👑 強制破頂特派」破例指派）。' },
       { q: '會計初審或劉總終審時，怎麼一次看完該客戶所有資料不用兩邊跑？', a: 'V9.2.4 起，於「分潤算獎」任一張待審卡片點擊【🔎 一鍵核對全案資料】，原地即展開一頁式核帳抽屜，整合《表 5》報件拆帳、《表 6》私密簽約與存封預覽、《表 4》完整客戶資料表、《表 1》水庫進度、六節點預估分潤與《表 2》軌跡；核對完畢直接於視窗最下方點【✅ 通過】或【↩️ 退件】即可完成！' },
       { q: 'A 區業績母數與「介紹費／後佣」怎麼計算？有介紹費還有引流 5% 嗎？', a: '依 V9.2.6 定案規則，A 區業績母數＝服務費－介紹費＋前佣（汽機車後佣與 B 區 7 項代收不計業績）。只要案件有介紹費（＞$0），系統會自動移除引流 5% 獎金並將引流鎖為「無」，該 5% 歸入公司淨留存。' },
       { q: '公司原有舊客（無介紹費、也非業務自開發）如何取消引流 5%？業務可以自己改嗎？', a: '一般業務在表單端一律鎖定不可修改引流人員。若案件為公司原有舊客，請會計或劉總於「🔎 一鍵核對全案資料」抽屜第 5 區（六節點分潤試算）直接將引流改選為「無（公司原有舊客／無引流・0%）」並點【💾 儲存引流調整】，免退件且不動表 1 業務水位，異動全程留痕表 2。' },
@@ -3498,9 +3504,9 @@
       var box = document.getElementById('v925HealthReportBox');
       if (box) {
         box.classList.remove('hidden');
-        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.2.6 九大核心健康指標（版號、A區與介紹費引流互斥回歸、雙審鎖、全庫防吃 0、表 5/表 7 一致性與排程）...</div>';
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.2.7 十大核心健康指標（版號、A區與介紹費引流互斥、雙審鎖、全庫防吃 0、表 5/表 7 一致性、排程與公海防回抽冷卻鎖）...</div>';
       }
-      setLoading(true, '🩺 正在執行 V9.2.6 全系統一鍵健康診斷...');
+      setLoading(true, '🩺 正在執行 V9.2.7 全系統一鍵健康診斷...');
       google.script.run
         .withSuccessHandler(function(r) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
@@ -3511,7 +3517,7 @@
           }
           var headCls = r.hasFailure ? 'fail' : 'pass';
           var headIcon = r.allPassed
-            ? '🎉 全部 9 大項綠燈滿分！系統無漏 0、無介紹費引流重疊、規則完全對齊 V9.2.6'
+            ? '🎉 全部 10 大項綠燈滿分！系統無漏 0、防回抽鎖與規則完全對齊 V9.2.7'
             : (r.hasFailure ? ('❌ 偵測到 ' + r.failCount + ' 項異常與 ' + r.warnCount + ' 項提醒，請見下方逐項修復建議') : ('✅ 核心正常｜另有 ' + r.warnCount + ' 項待處理提醒，請見下方建議'));
           var rowsHtml = (r.checks || []).map(function(ck) {
             var isPass = ck.status === 'PASS', isWarn = ck.status === 'WARN';
@@ -3541,7 +3547,7 @@
               '</div>' +
               rowsHtml;
           }
-          showToast(r.allPassed ? '🎉 V9.2.6 九大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
+          showToast(r.allPassed ? '🎉 V9.2.7 十大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
         })
         .withFailureHandler(function(err) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
