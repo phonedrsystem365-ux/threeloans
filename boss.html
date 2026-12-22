@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.8 劉總決策戰情室・極速加速＋自選期間＋公海全域冷凍鎖</title>
+  <title>三貸同堂｜V9.3.0 劉總決策戰情室・顧問自動巡檢寄信＋機房隔離</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -905,8 +905,46 @@
         <div id="csvPreviewInfo" style="font-size:13.5px;font-weight:700;color:#145C41;margin-bottom:10px;"></div>
         <button class="btn btn-navy boss-only" id="btnRunImport" disabled onclick="execBatchImport()">📤 確認批次匯入總水庫</button>
       </div>
-      <div class="card" id="opsCronCard">
-        <div class="section-title">⏰ 每日自動化巡檢（逾時紅燈督導 ＋ 舊客到期喚醒）</div>
+      <div class="card hidden" id="opsCronCard" style="border:2px solid #7C4D16;background:#FFFDF9;">
+        <div class="section-title" style="border-left-color:#7C4D16;color:#4A3728;">
+          <span>🛠️ 顧問專用機房：自動化巡檢與全系統維護中樞</span>
+          <span class="badge badge-gold">🔐 僅 S000 顧問可見</span>
+        </div>
+        <div style="background:#F0F7FB;border:2px solid #1E5F74;border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+            <span style="font-size:14.5px;font-weight:900;color:#164A5C;">📧 V9.3.0 顧問自動巡檢寄信中樞（免手動按按鈕）</span>
+            <span id="advCronStatusBadge" class="badge badge-gray">讀取排程狀態中...</span>
+          </div>
+          <div style="font-size:12.5px;color:#3E5C6E;margin-bottom:9px;line-height:1.55;">
+            開啟後由系統每日 <b>08:30</b> 背景自動跑完 10 大項健檢並自動修復漏開頭 0；信件開頭直接給「<b>🟢 維持現狀即可 / 🟡 建議抽空微調 / 🔴 需立即檢修</b>」結論，業主與會計端已完全隱藏本機房區塊。
+          </div>
+          <div class="grid-2">
+            <div class="form-group" style="margin-bottom:8px;">
+              <label style="color:#164A5C;">📬 顧問收件信箱 *</label>
+              <input type="email" id="advHealthEmail" class="advisor-only" value="jxh611@gmail.com" placeholder="jxh611@gmail.com">
+            </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label style="color:#164A5C;">📅 寄信頻率規則</label>
+              <select id="advHealthMode" class="advisor-only">
+                <option value="DUAL_SMART">雙軌聰明寄信（每週一 08:30 平安週報＋有異常當天 08:30 告警）</option>
+                <option value="DAILY">每日皆寄（每天 08:30 都寄完整健康報告）</option>
+              </select>
+            </div>
+          </div>
+          <label class="chk-pill" style="width:100%;font-size:12.5px;margin-bottom:9px;">
+            <input type="checkbox" id="advAutoFixZero" class="advisor-only" checked>
+            <span>🧹 掃到手機漏開頭 0 時，自動順手執行清洗修復並寫進信件回報</span>
+          </label>
+          <div id="advLastRunInfo" style="font-size:12px;color:#5C4735;background:#FFFFFF;border:1px solid #C6DCE8;border-radius:8px;padding:7px 10px;margin-bottom:9px;line-height:1.5;">
+            尚未取得上次自動巡檢紀錄（安裝排程後每日 08:30 自動更新）。
+          </div>
+          <div class="grid-2" style="margin-bottom:7px;">
+            <button type="button" id="btnInstallAdvisorCron" class="btn btn-vault advisor-only" onclick="execInstallAdvisorHealthCron()">⏰ 儲存並啟用 08:30 自動寄信</button>
+            <button type="button" id="btnSendAdvisorMailNow" class="btn btn-gold advisor-only" onclick="execSendAdvisorHealthEmailNow()">📧 立即試跑並寄一封信給我</button>
+          </div>
+          <button type="button" id="btnRemoveAdvisorCron" class="btn btn-outline btn-sm advisor-only" style="width:100%;color:#7A6A5B;" onclick="execRemoveAdvisorHealthCron()">⏹️ 暫停自動巡檢寄信排程</button>
+        </div>
+        <div style="font-size:13.5px;font-weight:900;color:#4A3728;margin:4px 0 6px;">⏰ 既有背景排程與維運按鈕（僅供顧問巡查與應急備用）</div>
         <p style="font-size:13.5px;color:#7A6A5B;margin-top:0;">系統每日 09:00 自動巡檢全水庫逾時未回報案件並推播主管，同時針對「再追蹤年月」到期舊客自動重新入水庫喚醒二次增貸開發。</p>
         <div class="grid-2" style="margin-bottom:8px;">
           <button id="btnInstallCron" class="btn btn-success boss-only" onclick="installDailyCron()">⏰ 安裝每日 09:00 自動排程</button>
@@ -1741,11 +1779,24 @@
       envBadge.className = 'env-badge' + (isProd ? ' prod' : '');
       document.getElementById('opsCurrEnv').textContent = p.activeEnvMode + ' (' + p.lineBasicId + ')';
 
+      var isAdvisorAccount = isAdvisorConsoleAllowed(u);
       document.querySelectorAll('.boss-only').forEach(function(el) { el.disabled = !u.isBoss; if (!u.isBoss) el.title = '僅劉總最高權限可異動'; });
       var canHr = Boolean(u.isBoss || caps.canManageHr), canLegal = Boolean(u.isBoss || caps.canManageLegal), canAcct = Boolean(u.isBoss || caps.canAuditAccounting);
       document.querySelectorAll('.hr-perm').forEach(function(el) { el.disabled = !canHr; if (!canHr) el.title = '僅劉總或人事職掌可操作'; });
       document.querySelectorAll('.legal-perm').forEach(function(el) { el.disabled = !canLegal; if (!canLegal) el.title = '僅劉總或法務職掌可操作'; });
       document.querySelectorAll('.acct-perm').forEach(function(el) { el.disabled = !canAcct; if (!canAcct) el.title = '僅劉總或會計職掌可操作'; });
+      // V9.3.0 顧問機房門禁：僅 S000 顧問帳號（或網址帶 &advisor=1）顯示 #opsCronCard，業主與會計端完全隱藏免誤按
+      var opsCronEl = document.getElementById('opsCronCard');
+      if (opsCronEl) {
+        opsCronEl.classList.toggle('hidden', !isAdvisorAccount);
+        if (isAdvisorAccount) {
+          opsCronEl.querySelectorAll('button, input, select, textarea').forEach(function(el) { el.disabled = false; });
+          if (!BOSS._advisorCfgLoaded) {
+            BOSS._advisorCfgLoaded = true;
+            loadAdvisorAutoHealthConfig(true);
+          }
+        }
+      }
 
       document.getElementById('kTotal').textContent = k.totalCases; document.getElementById('kPeriodTag').textContent = (res.period && res.period.label) || '全期累計';
       document.getElementById('kActive').textContent = k.activeCount; document.getElementById('kSuppTag').textContent = '補件中 ' + (k.supplementCount || 0) + ' 件';
@@ -2684,15 +2735,15 @@
         handlingSummary: document.getElementById('v9HintSummary').value.trim()
       };
 
+      var quickSummaryTags = {
+        contact: splitList((document.getElementById('v9QuickContactTags') || {}).value || '未接,打不通／轉語音,通話中,已傳簡訊,已加 LINE 聯繫,空號／停話'),
+        laterTimes: splitList((document.getElementById('v9QuickLaterTags') || {}).value || '今日稍晚,上午 (09-12),下午 (13-17),晚上 (18-21),明日再聯繫,週末方便'),
+        intent: splitList((document.getElementById('v9QuickIntentTags') || {}).value || '無資需／暫不需要,資金充沛,考慮中／與家人討論,先傳方案參考')
+      };
       var writeToFirestore = function() {
         if (!V9_BOSS_FB.ready || !V9_BOSS_FB.db || !V9_BOSS_FB.signedInUid) {
           return Promise.reject(new Error('Firebase 熱庫尚未完成白名單驗證連線，請先按「🔄 刷新」重試。'));
         }
-        var quickSummaryTags = {
-          contact: splitList((document.getElementById('v9QuickContactTags') || {}).value || '未接,打不通／轉語音,通話中,已傳簡訊,已加 LINE 聯繫,空號／停話'),
-          laterTimes: splitList((document.getElementById('v9QuickLaterTags') || {}).value || '今日稍晚,上午 (09-12),下午 (13-17),晚上 (18-21),明日再聯繫,週末方便'),
-          intent: splitList((document.getElementById('v9QuickIntentTags') || {}).value || '無資需／暫不需要,資金充沛,考慮中／與家人討論,先傳方案參考')
-        };
         return V9_BOSS_FB.db.collection('system_config').doc('main').set({
           baseWaterCap: baseCap,
           selfReferralOverflowEnabled: selfOv,
@@ -2708,11 +2759,19 @@
         .then(function() {
           releaseActionLock('saveV9DynamicConfig', 'btnSaveV9DynamicConfig');
           document.getElementById('pWaterLimit').value = baseCap;
-          // 背景同步基礎水位至表 8 保持雙邊一致
+          // V9.3.0：背景同步全組 V9 動態參數（含 10 大業務類別 LOAN_CATEGORIES_JSON）寫回《表 8》，讓 CHK-07 即時全綠燈
           try {
-            google.script.run.Dept06_apiSaveBossParams({
-              bossCode: BOSS.staffCode,
-              params: { defaultWaterLimit: String(baseCap) }
+            google.script.run.Phase3_apiRunV925HealthCheck({
+              op: 'SYNC_V9_DYNAMIC_TO_SHEET8',
+              operatorCode: BOSS.staffCode,
+              lineUid: BOSS.lineUid,
+              phone: BOSS.phone,
+              baseWaterCap: baseCap,
+              selfReferralOverflowEnabled: selfOv,
+              clientSources: sources,
+              loanCategories: loanCats,
+              formHints: formHints,
+              quickSummaryTags: quickSummaryTags
             });
           } catch (bgErr) {}
           showNextStepModal({
@@ -3673,6 +3732,162 @@
           showToast('清洗異常：' + err.message);
         })
         .Step3D_V925全庫電話與帳號防吃0清洗與純文字鎖定();
+    }
+
+    // ==================== V9.3.0 顧問機房門禁（僅 S000 可見）＆ 自動巡檢雙軌寄信控制 ====================
+    function isAdvisorConsoleAllowed(userObj) {
+      var code = String((userObj && userObj.code) || BOSS.staffCode || '').trim().toUpperCase();
+      if (code === 'S000') return true;
+      if (String(RAW_PARAMS.advisor || '') === '1') return true;
+      return false;
+    }
+
+    function applyAdvisorConfigToUI(cfg) {
+      if (!cfg) return;
+      var emailEl = document.getElementById('advHealthEmail');
+      var modeEl = document.getElementById('advHealthMode');
+      var fixEl = document.getElementById('advAutoFixZero');
+      var badgeEl = document.getElementById('advCronStatusBadge');
+      var infoEl = document.getElementById('advLastRunInfo');
+      if (emailEl && cfg.email) emailEl.value = cfg.email;
+      if (modeEl && cfg.mode) modeEl.value = cfg.mode;
+      if (fixEl && cfg.autoFixZero !== undefined) fixEl.checked = Boolean(cfg.autoFixZero);
+      if (badgeEl) {
+        badgeEl.textContent = cfg.triggerInstalled ? '🟢 自動排程運作中（08:30）' : '⚪ 尚未安裝自動排程';
+        badgeEl.className = 'badge ' + (cfg.triggerInstalled ? 'badge-ok' : 'badge-gray');
+      }
+      if (infoEl) {
+        if (cfg.lastRun && cfg.lastRun.time) {
+          var lr = cfg.lastRun;
+          var lvIco = lr.level === 'RED' ? '🔴' : (lr.level === 'YELLOW' ? '🟡' : '🟢');
+          infoEl.innerHTML =
+            '🕒 上次巡檢：<b>' + esc(lr.time) + '</b>｜判定：<b>' + lvIco + ' ' + esc(lr.decision || '') + '</b>（通過 ' + Number(lr.passCount || 0) + ' / 提醒 ' + Number(lr.warnCount || 0) + ' / 異常 ' + Number(lr.failCount || 0) + '）<br>' +
+            (Number(lr.autoHealedCells || 0) > 0 ? ('🧹 自動修復漏 0：<b>' + Number(lr.autoHealedCells) + ' 格</b>｜') : '') +
+            '📬 寄信狀態：' + esc(lr.note || (lr.mailSent ? ('已寄送至 ' + (lr.email || '')) : '未寄出'));
+        } else {
+          infoEl.textContent = cfg.triggerInstalled
+            ? '✅ 已啟用每日 08:30 自動巡檢，尚待下次排程執行（也可立即點右側按鈕試寄一封測試信）。'
+            : '尚未安裝自動巡檢寄信排程；請確認上方信箱與模式後，點擊「⏰ 儲存並啟用 08:30 自動寄信」。';
+        }
+      }
+    }
+
+    function loadAdvisorAutoHealthConfig(silent) {
+      google.script.run
+        .withSuccessHandler(function(r) {
+          if (r && r.success && r.config) applyAdvisorConfigToUI(r.config);
+        })
+        .withFailureHandler(function(err) {
+          if (!silent) showToast('讀取顧問寄信設定失敗：' + err.message);
+        })
+        .Phase3_apiRunV925HealthCheck({
+          op: 'GET_ADVISOR_CONFIG',
+          operatorCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone
+        });
+    }
+
+    function execInstallAdvisorHealthCron() {
+      var email = String((document.getElementById('advHealthEmail') || {}).value || '').trim();
+      var mode = String((document.getElementById('advHealthMode') || {}).value || 'DUAL_SMART');
+      var autoFixZero = Boolean((document.getElementById('advAutoFixZero') || {}).checked);
+      if (!email || email.indexOf('@') === -1) return showToast('請輸入有效的收件 Email 信箱');
+      if (!acquireActionLock('installAdvCron', 'btnInstallAdvisorCron')) return;
+      setLoading(true, '⏰ 正在儲存設定並安裝每日 08:30 顧問自動巡檢寄信排程...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('installAdvCron', 'btnInstallAdvisorCron');
+          setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '安裝排程失敗');
+          if (r.config) applyAdvisorConfigToUI(r.config);
+          showNextStepModal({
+            title: '⏰ 顧問自動巡檢寄信排程已啟用！',
+            desc: r.message || '已完成每日 08:30 自動巡檢寄信排程安裝。',
+            extraTone: 'ok',
+            extraHtml: '💡 建議現在直接按下方按鈕「<b>立即試寄一封測試報告信</b>」，確認您的信箱 <b>' + esc(email) + '</b> 能正常收到且沒進垃圾信件匣！',
+            actions: [
+              { label: '📧 立即試寄一封健康報告信', btnClass: 'btn-gold', onClick: function() { execSendAdvisorHealthEmailNow(); } },
+              { label: '✅ 留在顧問機房', btnClass: 'btn-outline', onClick: function() {} }
+            ]
+          });
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('installAdvCron', 'btnInstallAdvisorCron');
+          setLoading(false);
+          showToast('安裝排程異常：' + err.message);
+        })
+        .Phase3_apiRunV925HealthCheck({
+          op: 'INSTALL_ADVISOR_CRON',
+          operatorCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          email: email,
+          mode: mode,
+          autoFixZero: autoFixZero
+        });
+    }
+
+    function execSendAdvisorHealthEmailNow() {
+      var email = String((document.getElementById('advHealthEmail') || {}).value || '').trim();
+      var mode = String((document.getElementById('advHealthMode') || {}).value || 'DUAL_SMART');
+      var autoFixZero = Boolean((document.getElementById('advAutoFixZero') || {}).checked);
+      if (!email || email.indexOf('@') === -1) return showToast('請輸入有效的收件 Email 信箱');
+      if (!acquireActionLock('sendAdvMailNow', 'btnSendAdvisorMailNow')) return;
+      setLoading(true, '📧 正在執行 10 大項全系統健檢並寄出報告信至 ' + email + '...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('sendAdvMailNow', 'btnSendAdvisorMailNow');
+          setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '試寄報告信失敗');
+          loadAdvisorAutoHealthConfig(true);
+          showNextStepModal({
+            title: '📧 健康報告信已寄出！',
+            desc: r.message || ('已成功寄出報告信至 ' + email),
+            extraTone: 'ok',
+            extraHtml: '📬 收件信箱：<b>' + esc(r.email || email) + '</b><br>📌 信件主旨：<b>' + esc(r.subject || '') + '</b>',
+            actions: [{ label: '✅ 完成', btnClass: 'btn-gold', onClick: function() {} }]
+          });
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('sendAdvMailNow', 'btnSendAdvisorMailNow');
+          setLoading(false);
+          showToast('寄信異常：' + err.message);
+        })
+        .Phase3_apiRunV925HealthCheck({
+          op: 'SEND_ADVISOR_EMAIL_NOW',
+          operatorCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone,
+          email: email,
+          mode: mode,
+          autoFixZero: autoFixZero
+        });
+    }
+
+    function execRemoveAdvisorHealthCron() {
+      if (!confirm('⏹️ 確定暫停並移除「每日 08:30 顧問自動巡檢寄信排程」？（日後可隨時重新點啟用）')) return;
+      if (!acquireActionLock('removeAdvCron', 'btnRemoveAdvisorCron')) return;
+      setLoading(true, '正在移除顧問自動巡檢寄信排程...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('removeAdvCron', 'btnRemoveAdvisorCron');
+          setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '移除排程失敗');
+          if (r.config) applyAdvisorConfigToUI(r.config);
+          showToast(r.message || '⏹️ 已暫停自動寄信排程');
+        })
+        .withFailureHandler(function(err) {
+          releaseActionLock('removeAdvCron', 'btnRemoveAdvisorCron');
+          setLoading(false);
+          showToast('移除排程異常：' + err.message);
+        })
+        .Phase3_apiRunV925HealthCheck({
+          op: 'REMOVE_ADVISOR_CRON',
+          operatorCode: BOSS.staffCode,
+          lineUid: BOSS.lineUid,
+          phone: BOSS.phone
+        });
     }
   </script>
 </body>
