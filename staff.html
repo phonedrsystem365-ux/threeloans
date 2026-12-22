@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.8 極速行動工作台・全域冷凍鎖與快選摘要</title>
+  <title>三貸同堂｜V9.2.9 極速行動工作台・水位秒釋出與全域冷凍鎖</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -818,7 +818,63 @@
     var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzofnwdYqJprOQIu_4vXmtqoWT_uyfnxg27otb9u_CxHX8m_0D2qYTTX8NBqTMxlQNzZg/exec';
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
     var STAFF_SWR_PREFIX = 'THREELOANS_STAFF_SWR_V900_';
+    var V9_RELEASED_GUARD_KEY = 'THREELOANS_RELEASED_GUARD_V929';
+    var V9_RELEASED_GUARD_TTL_MS = 120 * 1000;
     var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 24;
+
+    // V9.2.9：本機剛釋出案號保護盾（120 秒內防 SWR／舊快照／熱庫未落地回魂）
+    function v9ReadReleasedGuardMap() {
+      try {
+        var raw = localStorage.getItem(V9_RELEASED_GUARD_KEY);
+        if (!raw) return {};
+        var map = JSON.parse(raw) || {};
+        var now = Date.now(), cleaned = {}, changed = false;
+        Object.keys(map).forEach(function(k) {
+          if (now - Number(map[k] || 0) <= V9_RELEASED_GUARD_TTL_MS) cleaned[k] = map[k];
+          else changed = true;
+        });
+        if (changed) localStorage.setItem(V9_RELEASED_GUARD_KEY, JSON.stringify(cleaned));
+        return cleaned;
+      } catch (e) { return {}; }
+    }
+    function v9MarkCaseReleased(caseIds) {
+      try {
+        var ids = Array.isArray(caseIds) ? caseIds : [caseIds];
+        var map = v9ReadReleasedGuardMap();
+        var now = Date.now();
+        ids.forEach(function(id) {
+          var cid = String(id || '').trim();
+          if (cid) map[cid] = now;
+        });
+        localStorage.setItem(V9_RELEASED_GUARD_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+    function v9IsCaseInReleasedGuard(caseId) {
+      var cid = String(caseId || '').trim();
+      if (!cid) return false;
+      var map = v9ReadReleasedGuardMap();
+      return Boolean(map[cid] && (Date.now() - Number(map[cid])) <= V9_RELEASED_GUARD_TTL_MS);
+    }
+    function v9HasActiveReleasedGuard() {
+      return Object.keys(v9ReadReleasedGuardMap()).length > 0;
+    }
+    function v9ClearReleasedGuard() {
+      try { localStorage.removeItem(V9_RELEASED_GUARD_KEY); } catch (e) {}
+    }
+    // V9.2.9：我的水位硬過濾（凡已結案／撤銷／空號／黑名單／非 in_pool／剛釋出保護中，一律絕不顯示）
+    function v9IsCaseActiveInMyPool(c) {
+      if (!c || !c.caseId) return false;
+      if (v9IsCaseInReleasedGuard(c.caseId)) return false;
+      if (c.poolStatus && c.poolStatus !== 'in_pool') return false;
+      if (c.isMasked === true || c.isDeadPhone === true) return false;
+      var st = String(c.status || c.currentStatus || '').trim();
+      var nd = normalizeV9Node(c.currentNode || c.legacyNode || '');
+      if (st === '已結案' || st === '結案' || st === '撤銷' || st === '黑名單封鎖') return false;
+      if (st.indexOf('空號') !== -1 || st.indexOf('無效') !== -1 || st.indexOf('停話') !== -1) return false;
+      if (nd === '結案') return false;
+      if (c.isBlacklisted && !(typeof getMyCapabilities === 'function' && getMyCapabilities().canManageBlacklist)) return false;
+      return true;
+    }
     var POOL_PAGE_STEP = 50;
     var TEN_NODES = ['接單', '經辦', '收件', '送件', '照會', '核准', '對保', '撥款', '完成', '結案'];
     var TEN_STATUSES = ['持續追蹤', '補件', '已結案', '撤銷', '黑名單封鎖', '無效門號(空號/停話)'];
@@ -1040,6 +1096,12 @@
         document.getElementById('loginWall').classList.add('hidden');
         document.getElementById('mainApp').classList.remove('hidden');
         if (cached && (!APP.lineUid || !cached.staff.lineUid || cached.staff.lineUid === APP.lineUid)) {
+          if (Array.isArray(cached.myActiveCases)) {
+            cached.myActiveCases = cached.myActiveCases.filter(v9IsCaseActiveInMyPool);
+            if (cached.staff && !cached.staff.isBoss && !canViewPublicPool()) {
+              cached.staff.activeCount = cached.myActiveCases.length;
+            }
+          }
           APP.data = cached;
           renderAllSections();
           var cacheAgeMs = Date.now() - Number(cached._swrSavedAt || 0);
@@ -1451,7 +1513,7 @@
     }
     function clearStaffSession() { try { localStorage.removeItem(STAFF_STORAGE_KEY); } catch (e) {} clearAllSwrCache(); }
     function logoutStaffSession() {
-      v9DisconnectRealtime(true); clearStaffSession(); APP.lineUid = ''; APP.phone = ''; APP.staffCode = ''; APP.data = null; APP.phase2Meta = null; APP.pendingSelected = {}; APP.mySelected = {}; APP.myBatchMode = false; APP.pendingBatchIds = []; setSwrStatus(null);
+      v9DisconnectRealtime(true); clearStaffSession(); v9ClearReleasedGuard(); APP.lineUid = ''; APP.phone = ''; APP.staffCode = ''; APP.data = null; APP.phase2Meta = null; APP.pendingSelected = {}; APP.mySelected = {}; APP.myBatchMode = false; APP.pendingBatchIds = []; setSwrStatus(null);
       document.getElementById('mainApp').classList.add('hidden'); document.getElementById('waterBarBox').classList.add('hidden');
       document.getElementById('hdrLineShareBtn').classList.add('hidden'); document.getElementById('hdrStaffInfo').textContent = '請輸入實名資料重新驗證';
       document.getElementById('hdrRoleBadge').textContent = '未驗證'; document.getElementById('inpStaffPhone').value = ''; document.getElementById('inpStaffCode').value = '';
@@ -1487,6 +1549,7 @@
       reloadDashboard(function() { releaseActionLock('staffLogin', 'btnDoStaffLogin'); }, { silent: false, forceRefresh: false });
     }
     function manualHardRefresh() {
+      clearAllSwrCache();
       setSwrStatus('syncing', '🔄 正在強制同步雲端最新水位資料...');
       reloadDashboard(function() { showToast('✅ 已同步雲端最新水位與法務合約'); }, { silent: true, forceRefresh: true });
     }
@@ -1505,6 +1568,14 @@
             document.getElementById('loginWall').classList.remove('hidden');
             if (res && res.message) showToast(res.message);
             return;
+          }
+          if (Array.isArray(res.myActiveCases)) {
+            var beforeCnt = res.myActiveCases.length;
+            res.myActiveCases = res.myActiveCases.filter(v9IsCaseActiveInMyPool);
+            var droppedCnt = beforeCnt - res.myActiveCases.length;
+            if (droppedCnt > 0 && res.staff && !res.staff.isBoss) {
+              res.staff.activeCount = Math.max(0, Number(res.staff.activeCount || res.myActiveCases.length) - droppedCnt);
+            }
           }
           APP.data = res; APP.data._swrTotalPublicCount = (res.publicPoolCases || []).length;
           APP.staffCode = res.staff.staffCode; APP.phone = res.staff.phone; APP.lineUid = res.staff.lineUid || APP.lineUid;
@@ -1658,6 +1729,7 @@
     function renderMyActiveCases() {
       var q = (document.getElementById('searchMyInput').value || '').trim().toLowerCase();
       var list = (APP.data.myActiveCases || []).filter(function(c) {
+        if (!v9IsCaseActiveInMyPool(c)) return false;
         if (!q) return true;
         var hay = [c.clientName, c.caseId, normalizeV9Node(c.currentNode), c.status, c.loanType, c.phone, c.handlingSummary, c.lastSummary, c.collectorStaffCode, c.source].join(' ').toLowerCase();
         return hay.indexOf(q) !== -1;
@@ -2026,7 +2098,13 @@
               APP.data.pendingApprovals = APP.data.pendingApprovals.filter(function(c) { return !processedSet[c.caseId]; });
             }
             if ((actionType === 'CLOSE' || (actionType === 'CANCEL' && !res.isPendingApproval)) && Array.isArray(APP.data.myActiveCases)) {
+              var beforeBatchLen = APP.data.myActiveCases.length;
               APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return !processedSet[c.caseId]; });
+              v9MarkCaseReleased(Object.keys(processedSet));
+              var removedBatchLen = beforeBatchLen - APP.data.myActiveCases.length;
+              if (removedBatchLen > 0 && APP.data.staff && !APP.data.staff.isBoss) {
+                APP.data.staff.activeCount = Math.max(0, Number(APP.data.staff.activeCount || 0) - removedBatchLen);
+              }
             }
             saveSwrCache(APP.data);
             renderAllSections();
@@ -2349,7 +2427,11 @@
     }
     function onRepStatusChange() {
       var st = document.getElementById('repStatus').value;
-      if (st === '已結案' || st === '結案') document.getElementById('repNode').value = '結案';
+      if (st === '已結案' || st === '結案') {
+        document.getElementById('repNode').value = '結案';
+      } else if (st === '撤銷' && !canApprovePool() && document.getElementById('repNode').value === '結案') {
+        showToast('💡 提醒：直接結案釋出水位請選狀態「已結案」；選「撤銷」會送主管審批（審核通過後才釋出水位）。');
+      }
       updateRepCooldownVisibility();
     }
     function openReportModal(caseId) {
@@ -2389,10 +2471,12 @@
         ? ('<br>🌊 <b>已釋出 1 水位｜補位結果：</b>' + escHtml(rf.message))
         : (isClosingNotice ? '<br>🌊 <b>已釋出 1 水位：</b>系統已依雙軌水位規則處理（未滿 30 位將自動純隨機補入新單；破頂消化退回 30 位則不補公海）。' : '');
       if (APP.data && Array.isArray(APP.data.myActiveCases)) {
-        var shouldRemove = (finalStatus === '已結案' || finalStatus === '結案' || (finalStatus === '撤銷' && canApprovePool()) || finalStatus.indexOf('無效門號') !== -1 || finalStatus === '黑名單封鎖');
+        var shouldRemove = (finalNode === '結案' || finalStatus === '已結案' || finalStatus === '結案' || (finalStatus === '撤銷' && canApprovePool()) || finalStatus.indexOf('無效門號') !== -1 || finalStatus === '黑名單封鎖');
         if (shouldRemove) {
+          v9MarkCaseReleased(caseId);
+          var prevLen = APP.data.myActiveCases.length;
           APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
-          if (APP.data.staff && !APP.data.staff.isBoss) {
+          if (APP.data.staff && !APP.data.staff.isBoss && APP.data.myActiveCases.length < prevLen) {
             APP.data.staff.activeCount = Math.max(0, Number(APP.data.staff.activeCount || 1) - 1);
           }
         } else {
@@ -2452,19 +2536,32 @@
         cooldownMode: repCooldownMode, contactTime: repContactTime
       };
 
-      // V9.1 終極提速 #1：一般節點回報／結案直寫 Firestore (<0.15s) ＋ async_jobs 防掉單，零轉圈等待！
+      // V9.2.9 防誤操作：非主管同時選了「結案」＋「撤銷」時先防呆提醒，避免誤送待審批卻以為已結案
+      if (!canApprovePool() && node === '結案' && status === '撤銷') {
+        releaseActionLock('report_' + caseId, 'btnSubmitReport');
+        if (confirm('⚠️ 您同時選了「10.結案」與狀態「撤銷」：\n\n• 按【確定】：改以「結案・已結案」0.1 秒直接結案並立即釋出水位！\n• 按【取消】：返回調整（若需申請撤銷遮罩，請改點卡片下方「🌊 丟回公海 / ⚠️ 撤銷轉派」）。')) {
+          document.getElementById('repStatus').value = '已結案';
+          return submitNodeReport();
+        }
+        return;
+      }
+
+      // V9.2.9 極速秒釋出：一般節點回報／結案直寫 Firestore (<0.15s) 改 merge:true 防舊案報錯，並同步清空 ownerStaffCode 與扣減 staff_profiles 水位
       var canFastHotWrite = Boolean(V9_FB.ready && V9_FB.db && V9_FB.signedInUid && status !== '黑名單封鎖' && status !== '撤銷');
       if (canFastHotWrite) {
         var isClosing = rejectUnsuitable || status === '已結案' || status === '結案' || node === '結案';
         var finalNode = isClosing ? '結案' : node;
         var finalStatus = isClosing ? '已結案' : status;
+        var isReleasing = Boolean(isClosing || finalStatus.indexOf('無效門號') !== -1);
         var myName = (APP.data && APP.data.staff && APP.data.staff.staffName) || APP.staffCode;
         var sumFmt = '【' + finalNode + '｜' + (rejectUnsuitable ? '經辦婉拒結案' : finalStatus) + '】' + note + '（' + myName + '）';
         var tsNow = firebase.firestore.Timestamp.now();
         var fbUpd = {
+          caseId: caseId,
           currentNode: finalNode,
           currentStatus: finalStatus,
           handlingSummary: sumFmt,
+          lastReportSummary: sumFmt,
           clientSource: repSource || cObj.source || '自行新增',
           retrackMonth: repRetrackYm,
           sheetsSyncStatus: 'PENDING_ASYNC',
@@ -2472,11 +2569,24 @@
         };
         if (collectorCode) fbUpd.collectorStaffCode = collectorCode;
         if (rejectUnsuitable) fbUpd.formalSignStatus = '經辦婉拒不簽';
-        if (isClosing || finalStatus.indexOf('無效門號') !== -1) fbUpd.poolStatus = 'out_of_pool';
+        if (isReleasing) {
+          fbUpd.poolStatus = 'out_of_pool';
+          fbUpd.ownerStaffCode = '';
+          v9MarkCaseReleased(caseId);
+        }
 
         var batch = V9_FB.db.batch();
         var safeId = String(caseId).replace(/\//g, '_');
-        batch.update(V9_FB.db.collection('clients').doc(safeId), fbUpd);
+        batch.set(V9_FB.db.collection('clients').doc(safeId), fbUpd, { merge: true });
+        if (isReleasing && V9_FB.liveProfile && !(APP.data && APP.data.staff && APP.data.staff.isBoss)) {
+          var nextActiveRep = Math.max(0, Number((APP.data && APP.data.staff && APP.data.staff.activeCount) || V9_FB.liveProfile.activeTotalCount || 1) - 1);
+          var baseCapRep = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || 30);
+          batch.set(V9_FB.db.collection('staff_profiles').doc(V9_FB.signedInUid), {
+            activeTotalCount: nextActiveRep,
+            selfOverflowCount: Math.max(0, nextActiveRep - baseCapRep),
+            updatedAt: tsNow
+          }, { merge: true });
+        }
         var jid = 'JOB-REP-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
         batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
           jobId: jid, jobType: 'NODE_REPORT_SYNC', caseId: caseId,
@@ -2501,11 +2611,33 @@
     }
 
     function v9FallbackGasNodeReport(caseId, node, status, note, collectorCode, clientPhone, reqPayload) {
-      setLoading(true, '正在回報 V9.1 十節點進度並同步熱庫...');
+      setLoading(true, '正在回報 V9.2.9 十節點進度並同步熱庫...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); closeModal('modalReport');
           if (!res || !res.success) return showToast(res ? res.message : '回報失敗');
+          // V9.2.9：若後端判定轉為「待主管核准撤銷」，忠實顯示待審狀態，絕不誤寫為「結案・撤銷」
+          if (res.isPendingApproval) {
+            if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+              APP.data.myActiveCases.forEach(function(c) {
+                if (c.caseId === caseId) {
+                  if (res.node) c.currentNode = res.node;
+                  if (res.status) c.status = res.status;
+                  if (res.summaryText) { c.handlingSummary = res.summaryText; c.lastSummary = res.summaryText; }
+                }
+              });
+              saveSwrCache(APP.data);
+              renderMyActiveCases();
+            }
+            showNextStepModal({
+              title: '📩 已送交主管審批撤銷（尚待核准）',
+              desc: res.message || '撤銷申請已送交主管審批，核准後將自動遮罩電話並釋出水位。',
+              extraTone: 'gold',
+              extraHtml: '💡 若此客戶不需要主管撤銷遮罩、想立刻直接結案釋出水位，請在十節點回報將狀態選擇為「<b>已結案</b>」即可 0.1 秒秒移出水位。',
+              actions: [{ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
+            });
+            return;
+          }
           v9AfterNodeReportUi(caseId, res.node || node, res.status || status, note, collectorCode, clientPhone, res.message || '進度回報已完成！', res.refillResult || null);
           if (canViewPublicPool()) reloadDashboard(null, { silent: true, forceRefresh: false });
         })
@@ -2561,11 +2693,24 @@
           var myName = (APP.data && APP.data.staff && APP.data.staff.staffName) || APP.staffCode;
           var tsNow = firebase.firestore.Timestamp.now();
           var safeId = String(caseId).replace(/\//g, '_');
+          var retSumTxt = (cooldownMode === 'BLACKLIST')
+            ? ('🚫【永不聯絡・黑名單封鎖】' + myName + '｜' + reason)
+            : ('📞【上次聯繫｜' + myName + '】' + reason + '（' + cdTxt + '）');
           var fbUpd = (cooldownMode === 'BLACKLIST')
-            ? { ownerStaffCode: '', handlerCode: '', intakeCode: '', isBlacklisted: true, currentStatus: '黑名單封鎖', poolStatus: 'out_of_pool', handlingSummary: '🚫【永不聯絡・黑名單封鎖】' + myName + '｜' + reason, sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow }
-            : { ownerStaffCode: '', handlerCode: '', intakeCode: '', poolStatus: 'public_pool', handlingSummary: '📞【上次聯繫｜' + myName + '】' + reason + '（' + cdTxt + '）', sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow };
+            ? { caseId: caseId, ownerStaffCode: '', handlerStaffCode: '', intakeStaffCode: '', blacklistStatus: '黑名單', isRevokedMask: 'TRUE', currentStatus: '黑名單封鎖', poolStatus: 'out_of_pool', handlingSummary: retSumTxt, lastReportSummary: retSumTxt, sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow }
+            : { caseId: caseId, ownerStaffCode: '', handlerStaffCode: '', intakeStaffCode: '', poolStatus: 'public_pool', handlingSummary: retSumTxt, lastReportSummary: retSumTxt, sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow };
+          v9MarkCaseReleased(caseId);
           var batch = V9_FB.db.batch();
-          batch.update(V9_FB.db.collection('clients').doc(safeId), fbUpd);
+          batch.set(V9_FB.db.collection('clients').doc(safeId), fbUpd, { merge: true });
+          if (V9_FB.liveProfile && !(APP.data && APP.data.staff && APP.data.staff.isBoss)) {
+            var nextActiveRet = Math.max(0, Number((APP.data && APP.data.staff && APP.data.staff.activeCount) || V9_FB.liveProfile.activeTotalCount || 1) - 1);
+            var baseCapRet = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || 30);
+            batch.set(V9_FB.db.collection('staff_profiles').doc(V9_FB.signedInUid), {
+              activeTotalCount: nextActiveRet,
+              selfOverflowCount: Math.max(0, nextActiveRet - baseCapRet),
+              updatedAt: tsNow
+            }, { merge: true });
+          }
           var jid = 'JOB-RET-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
           batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
             jobId: jid, jobType: 'RETURN_POOL_SYNC', caseId: caseId,
@@ -2577,7 +2722,11 @@
               releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
               closeModal('modalCancel');
               if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+                var prevRetLen = APP.data.myActiveCases.length;
                 APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
+                if (APP.data.staff && !APP.data.staff.isBoss && APP.data.myActiveCases.length < prevRetLen) {
+                  APP.data.staff.activeCount = Math.max(0, Number(APP.data.staff.activeCount || 1) - 1);
+                }
                 saveSwrCache(APP.data);
                 renderAllSections();
               }
@@ -2612,11 +2761,13 @@
         var tsNow = firebase.firestore.Timestamp.now();
         var batch = V9_FB.db.batch();
         var safeId = String(caseId).replace(/\//g, '_');
-        batch.update(V9_FB.db.collection('clients').doc(safeId), {
+        batch.set(V9_FB.db.collection('clients').doc(safeId), {
+          caseId: caseId,
           handlingSummary: tag + ' 原因：' + reason,
+          lastReportSummary: tag + ' 原因：' + reason,
           sheetsSyncStatus: 'PENDING_ASYNC',
           updatedAt: tsNow
-        });
+        }, { merge: true });
         var jid = 'JOB-CAN-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
         batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
           jobId: jid, jobType: 'CANCEL_REQUEST_SYNC', caseId: caseId,
@@ -2652,8 +2803,13 @@
           setLoading(false);
           closeModal('modalCancel');
           if (!res || !res.success) return showToast((res && res.message) || '操作失敗');
+          v9MarkCaseReleased(caseId);
           if (APP.data && Array.isArray(APP.data.myActiveCases)) {
+            var prevFbRetLen = APP.data.myActiveCases.length;
             APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
+            if (APP.data.staff && !APP.data.staff.isBoss && APP.data.myActiveCases.length < prevFbRetLen) {
+              APP.data.staff.activeCount = Math.max(0, Number(APP.data.staff.activeCount || 1) - 1);
+            }
             saveSwrCache(APP.data);
             renderAllSections();
           }
@@ -3395,6 +3551,7 @@
         lastSummary: d.handlingSummary || d.initialNote || '',
         initialIntakeAt: d.initialIntakeAt || '',
         formalSignStatus: d.formalSignStatus || '未觸發',
+        poolStatus: d.poolStatus || 'in_pool',
         currentNode: curNode,
         nodeIndex: Math.max(0, TEN_NODES.indexOf(curNode)),
         status: d.currentStatus || '持續追蹤',
@@ -3448,13 +3605,18 @@
             return;
           }
           if (APP.data && APP.data.staff) {
-            if (typeof prof.activeTotalCount === 'number') APP.data.staff.activeCount = prof.activeTotalCount;
+            // V9.2.9：若剛釋出水位保護中，不讓尚未消化完畢的舊 staff_profiles 數值把剛扣減的水位蓋回舊數字
+            if (typeof prof.activeTotalCount === 'number') {
+              if (!v9HasActiveReleasedGuard() || prof.activeTotalCount <= Number(APP.data.staff.activeCount || 0)) {
+                APP.data.staff.activeCount = prof.activeTotalCount;
+              }
+            }
             if (typeof prof.baseWaterCap === 'number') APP.data.staff.baseWaterCap = prof.baseWaterCap;
             renderAllSections();
           }
         }, function() {});
 
-        // 3. 即時監聽個人水位 clients（T-12：出水庫 <0.5 秒內自畫面與快取徹底移除）
+        // 3. 即時監聽個人水位 clients（V9.2.9：出水庫 0.1 秒移除＋硬過濾排除已結案／撤銷／空號／黑名單／剛釋出保護案）
         var q = V9_FB.db.collection('clients')
           .where('poolStatus', '==', 'in_pool')
           .where('ownerStaffCode', '==', code)
@@ -3466,7 +3628,10 @@
           if (!isWl) {
             var liveCases = [];
             qs.forEach(function(doc) {
-              liveCases.push(v9MapFirestoreDocToUiCase(doc.data() || {}));
+              var mapped = v9MapFirestoreDocToUiCase(doc.data() || {});
+              if (v9IsCaseActiveInMyPool(mapped)) {
+                liveCases.push(mapped);
+              }
             });
             APP.data.myActiveCases = liveCases;
             if (APP.data.staff) {
