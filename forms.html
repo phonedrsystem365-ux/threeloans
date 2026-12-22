@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.8 兩大數位表單（歷史即時搜尋＋極速單筆定位）</title>
+  <title>三貸同堂｜V9.2.9 兩大數位表單（自建新客引流本人＋身分證選填＋語法修復）</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -474,7 +474,7 @@
         <div class="form-group"><label>填表日期</label><input type="date" id="cfDate"></div>
         <div class="grid-3">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="cfName" placeholder="真實姓名"></div>
-          <div class="form-group"><label>身分證 ID *</label><input type="text" id="cfIdCard" maxlength="10" placeholder="A123456789" style="text-transform:uppercase;"></div>
+          <div class="form-group"><label>身分證 ID（選填）</label><input type="text" id="cfIdCard" maxlength="10" placeholder="A123456789（選填）" style="text-transform:uppercase;"></div>
           <div class="form-group"><label>聯絡手機 *</label><input type="tel" id="cfPhone" maxlength="14" placeholder="09xxxxxxxx" onblur="this.value=normalizeTwPhone(this.value)"></div>
         </div>
         <div class="grid-3">
@@ -1828,18 +1828,21 @@
       if (!keep || !document.getElementById('dfUnitName').value) setDealUnitNameValue('', res.staff.unitName || '');
       if (!keep || !document.getElementById('dfWeek').value) setDealWeekFromText(res.config.defaultWeek || getCurrentReportWeekStr());
       setVal('dfSubmitDate', res.config.todayStr || getLocalTodayStr(), keep);
-      // V9.2.3 修正：客戶資料表四欄主管／承辦維持預設劉學龍，唯「引流人員」預設無／未指定，避免無引流誤跳劉總
+      // V9.2.9 方案 B：未關聯舊案之空白新建表單，一般業務自動帶入填表人本人為引流人員（不可改掛他人）；會計／劉總預設無（可自由改選）
+      var isNewUnlinked = !(document.getElementById('globalCaseSelect') && document.getElementById('globalCaseSelect').value);
+      var canEditRef = canUserEditReferral();
       setVal('cfBindDeptMgr', liuCode, keep);
       setVal('cfBindUnitMgr', liuCode, keep);
-      setVal('cfBindHandler', liuCode, keep);
-      setVal('cfBindIntake', liuCode, keep);
-      if (!keep) setVal('cfBindRef', '', false);
+      setVal('cfBindHandler', isNewUnlinked && !canEditRef ? (res.staff.code || liuCode) : liuCode, keep);
+      setVal('cfBindIntake', isNewUnlinked && !canEditRef ? (res.staff.code || liuCode) : liuCode, keep);
+      if (!keep) setVal('cfBindRef', (isNewUnlinked && !canEditRef) ? (res.staff.code || '') : '', false);
       if (!keep) setVal('dfBindRef', '', false);
       setVal('dfBindIntake', res.staff.code || '', keep);
       setVal('dfBindHandler', res.staff.code || '', keep);
       setVal('dfBindUnitMgr', res.staff.unitMgrCode || '', keep);
       setVal('dfBindDeptMgr', res.staff.deptMgrCode || '', keep);
       setVal('dfBindBoss', bossCode, keep);
+      applyReferralFieldLocks();
       recalcDealSummary();
     }
     function canUserEditReferral() {
@@ -1852,13 +1855,24 @@
       var canEdit = canUserEditReferral();
       var cfRefSel = document.getElementById('cfBindRef');
       var cfHint = document.getElementById('cfBindRefHint');
+      var selCaseVal = (document.getElementById('globalCaseSelect') && document.getElementById('globalCaseSelect').value) || '';
+      var curFormNoVal = (document.getElementById('cfFormNo') && document.getElementById('cfFormNo').value) || '';
+      var isNewUnlinkedCf = (!selCaseVal && !curFormNoVal);
       if (cfRefSel) {
         if (!canEdit) {
+          if (isNewUnlinkedCf && STATE.staffCode) {
+            cfRefSel.value = STATE.staffCode;
+          }
           cfRefSel.disabled = true;
           cfRefSel.classList.add('locked-field');
           if (cfHint) {
-            cfHint.style.color = '#7A6A5B';
-            cfHint.textContent = '🔒 一般業務不可手動修改引流人員（由系統依進件管道帶入；若為公司原有舊客或需調整，由會計／劉總審核處理）。';
+            if (isNewUnlinkedCf && STATE.staffCode) {
+              cfHint.style.color = '#145C41';
+              cfHint.textContent = '✅ 自建新客自動歸屬（方案 B）：未關聯舊案之全新手打建單，系統已自動鎖定填表人本人（' + STATE.staffCode + '）為引流人員（不可改掛他人；已有案號之舊案一律唯讀鎖定）。';
+            } else {
+              cfHint.style.color = '#7A6A5B';
+              cfHint.textContent = '🔒 一般業務不可手動修改既有案件引流人員（由系統依進件管道帶入；若為公司原有舊客或需調整，由會計／劉總審核處理）。';
+            }
           }
         } else {
           cfRefSel.disabled = false;
