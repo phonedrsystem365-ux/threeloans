@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.9 極速行動工作台・水位秒釋出與全域冷凍鎖</title>
+  <title>三貸同堂｜V9.3.1 極速行動工作台・同步直寫防輪迴與全域冷凍鎖</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -819,7 +819,7 @@
     var STAFF_STORAGE_KEY = 'THREELOANS_STAFF_SESSION_V7';
     var STAFF_SWR_PREFIX = 'THREELOANS_STAFF_SWR_V900_';
     var V9_RELEASED_GUARD_KEY = 'THREELOANS_RELEASED_GUARD_V929';
-    var V9_RELEASED_GUARD_TTL_MS = 120 * 1000;
+    var V9_RELEASED_GUARD_TTL_MS = 300 * 1000;
     var SWR_MAX_AGE_MS = 1000 * 60 * 60 * 24;
 
     // V9.2.9：本機剛釋出案號保護盾（120 秒內防 SWR／舊快照／熱庫未落地回魂）
@@ -1105,7 +1105,7 @@
           APP.data = cached;
           renderAllSections();
           var cacheAgeMs = Date.now() - Number(cached._swrSavedAt || 0);
-          var isRegularPureHot = (!canViewPublicPool() && V9_FB.ready && cacheAgeMs < (1000 * 60 * 60 * 6) && cached.refPackage);
+          var isRegularPureHot = (!canViewPublicPool() && V9_FB.ready && cacheAgeMs < (1000 * 60 * 60 * 6) && cached.refPackage && !v9HasActiveReleasedGuard());
           v9ConnectRealtimeForStaff(cached.staff, function(connectedOk) {
             if (!connectedOk && isRegularPureHot) {
               setSwrStatus('syncing', '⚡ 快取秒開・背景同步雲端水位中...');
@@ -2130,7 +2130,8 @@
             extraHtml: extraLines.join('<br>'),
             actions: acts
           });
-          reloadDashboard(null, { silent: true, forceRefresh: false });
+          clearAllSwrCache();
+          reloadDashboard(null, { silent: true, forceRefresh: true });
         })
         .withFailureHandler(function(err) {
           releaseActionLock(lockKey, 'btnConfirmBatchAction');
@@ -2546,18 +2547,24 @@
         return;
       }
 
-      // V9.2.9 極速秒釋出：一般節點回報／結案直寫 Firestore (<0.15s) 改 merge:true 防舊案報錯，並同步清空 ownerStaffCode 與扣減 staff_profiles 水位
-      var canFastHotWrite = Boolean(V9_FB.ready && V9_FB.db && V9_FB.signedInUid && status !== '黑名單封鎖' && status !== '撤銷');
+      // V9.3.1 徹底根治「結案輪迴復活」：
+      // 凡涉及釋出水位（結案／已結案／婉拒結案／無效門號空號停話／黑名單／撤銷），一律走 GAS 同步直寫確認落庫（表1＋表2＋熱庫＋補位一次寫定），絕不走射後不理背景排隊！
+      var isClosingAction = Boolean(rejectUnsuitable || status === '已結案' || status === '結案' || node === '結案');
+      var isReleasingAction = Boolean(isClosingAction || status.indexOf('無效門號') !== -1 || status === '黑名單封鎖' || status === '撤銷');
+      if (isReleasingAction) {
+        v9FallbackGasNodeReport(caseId, isClosingAction ? '結案' : node, isClosingAction ? '已結案' : status, note, collectorCode, clientPhone, reqPayload);
+        return;
+      }
+
+      // 一般非釋出水位進度回報（如接單・持續追蹤／補件／送件）：維持 0.1 秒熱庫秒存（不寫 staff_profiles 避免權限衝突）
+      var canFastHotWrite = Boolean(V9_FB.ready && V9_FB.db && V9_FB.signedInUid);
       if (canFastHotWrite) {
-        var isClosing = rejectUnsuitable || status === '已結案' || status === '結案' || node === '結案';
-        var finalNode = isClosing ? '結案' : node;
-        var finalStatus = isClosing ? '已結案' : status;
-        var isReleasing = Boolean(isClosing || finalStatus.indexOf('無效門號') !== -1);
+        var finalNode = node;
+        var finalStatus = status;
         var myName = (APP.data && APP.data.staff && APP.data.staff.staffName) || APP.staffCode;
-        var sumFmt = '【' + finalNode + '｜' + (rejectUnsuitable ? '經辦婉拒結案' : finalStatus) + '】' + note + '（' + myName + '）';
+        var sumFmt = '【' + finalNode + '｜' + finalStatus + '】' + note + '（' + myName + '）';
         var tsNow = firebase.firestore.Timestamp.now();
         var fbUpd = {
-          caseId: caseId,
           currentNode: finalNode,
           currentStatus: finalStatus,
           handlingSummary: sumFmt,
@@ -2568,25 +2575,10 @@
           updatedAt: tsNow
         };
         if (collectorCode) fbUpd.collectorStaffCode = collectorCode;
-        if (rejectUnsuitable) fbUpd.formalSignStatus = '經辦婉拒不簽';
-        if (isReleasing) {
-          fbUpd.poolStatus = 'out_of_pool';
-          fbUpd.ownerStaffCode = '';
-          v9MarkCaseReleased(caseId);
-        }
 
         var batch = V9_FB.db.batch();
         var safeId = String(caseId).replace(/\//g, '_');
-        batch.set(V9_FB.db.collection('clients').doc(safeId), fbUpd, { merge: true });
-        if (isReleasing && V9_FB.liveProfile && !(APP.data && APP.data.staff && APP.data.staff.isBoss)) {
-          var nextActiveRep = Math.max(0, Number((APP.data && APP.data.staff && APP.data.staff.activeCount) || V9_FB.liveProfile.activeTotalCount || 1) - 1);
-          var baseCapRep = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || 30);
-          batch.set(V9_FB.db.collection('staff_profiles').doc(V9_FB.signedInUid), {
-            activeTotalCount: nextActiveRep,
-            selfOverflowCount: Math.max(0, nextActiveRep - baseCapRep),
-            updatedAt: tsNow
-          }, { merge: true });
-        }
+        batch.update(V9_FB.db.collection('clients').doc(safeId), fbUpd);
         var jid = 'JOB-REP-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
         batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
           jobId: jid, jobType: 'NODE_REPORT_SYNC', caseId: caseId,
@@ -2597,8 +2589,8 @@
           .then(function() {
             releaseActionLock('report_' + caseId, 'btnSubmitReport');
             closeModal('modalReport');
-            showToast('⚡ 0.1秒已即時落庫！背景同步試算表與水位中');
-            v9AfterNodeReportUi(caseId, finalNode, finalStatus, note, collectorCode, clientPhone, '⚡ 進度已於 0.1 秒極速落庫，後端正於背景同步表 1、雙軌水位與主管通知！', null);
+            showToast('⚡ 0.1秒已即時落庫！背景同步試算表中');
+            v9AfterNodeReportUi(caseId, finalNode, finalStatus, note, collectorCode, clientPhone, '⚡ 進度已於 0.1 秒極速落庫，後端正於背景同步表 1 與主管通知！', null);
             try { google.script.run.V9_apiProcessAsyncJobs({ limit: 15 }); } catch (bgErr) {}
           })
           .catch(function() {
@@ -2611,7 +2603,8 @@
     }
 
     function v9FallbackGasNodeReport(caseId, node, status, note, collectorCode, clientPhone, reqPayload) {
-      setLoading(true, '正在回報 V9.2.9 十節點進度並同步熱庫...');
+      var isRelMsg = (node === '結案' || status === '已結案' || status === '結案' || status.indexOf('無效門號') !== -1 || status === '黑名單封鎖');
+      setLoading(true, isRelMsg ? '⚡ 正在同步寫入雲端水庫、釋出水位並自動補新單...' : '正在回報 V9.3.1 十節點進度並同步熱庫...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); closeModal('modalReport');
@@ -2633,13 +2626,16 @@
               title: '📩 已送交主管審批撤銷（尚待核准）',
               desc: res.message || '撤銷申請已送交主管審批，核准後將自動遮罩電話並釋出水位。',
               extraTone: 'gold',
-              extraHtml: '💡 若此客戶不需要主管撤銷遮罩、想立刻直接結案釋出水位，請在十節點回報將狀態選擇為「<b>已結案</b>」即可 0.1 秒秒移出水位。',
+              extraHtml: '💡 若此客戶不需要主管撤銷遮罩、想立刻直接結案釋出水位，請在十節點回報將狀態選擇為「<b>已結案</b>」即可直接結案釋出水位。',
               actions: [{ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
             });
             return;
           }
           v9AfterNodeReportUi(caseId, res.node || node, res.status || status, note, collectorCode, clientPhone, res.message || '進度回報已完成！', res.refillResult || null);
-          if (canViewPublicPool()) reloadDashboard(null, { silent: true, forceRefresh: false });
+          if (res.waterReleased || isRelMsg || canViewPublicPool()) {
+            clearAllSwrCache();
+            reloadDashboard(null, { silent: true, forceRefresh: true });
+          }
         })
         .withFailureHandler(function(err) { releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); showToast('回報失敗：' + err.message); })
         .Dept04_apiUpdateCaseNode(reqPayload);
@@ -2678,7 +2674,8 @@
       var cooldownMode = (document.getElementById('canCooldownMode') ? document.getElementById('canCooldownMode').value : 'FREEZE_30D');
       if (!acquireActionLock('cancel_' + caseId, 'btnSubmitCancel')) return;
 
-      // V9.2.8：丟回公海冷凍／半年後再聯絡／永不聯絡黑名單（0.1 秒熱庫秒移卡片＋背景極速寫表補位！）
+      // V9.3.1 徹底根治「丟回公海／黑名單輪迴復活」：
+      // 一律採 GAS 同步直寫確認落庫（表1＋表2全域冷凍鎖＋熱庫移除＋自動補新單一次寫定），絕不走背景排隊造成重整回彈！
       if (reqType === 'RETURN_POOL') {
         var cdTxt = (cooldownMode === 'BLACKLIST') ? '永不聯絡（黑名單封鎖）' : ((cooldownMode === 'FREEZE_180D') ? '半年後再聯絡（全域冷凍 180 天）' : '公海全域冷凍 30 天');
         var retPayload = {
@@ -2689,62 +2686,6 @@
           cooldownMode: cooldownMode,
           reason: reason
         };
-        if (V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
-          var myName = (APP.data && APP.data.staff && APP.data.staff.staffName) || APP.staffCode;
-          var tsNow = firebase.firestore.Timestamp.now();
-          var safeId = String(caseId).replace(/\//g, '_');
-          var retSumTxt = (cooldownMode === 'BLACKLIST')
-            ? ('🚫【永不聯絡・黑名單封鎖】' + myName + '｜' + reason)
-            : ('📞【上次聯繫｜' + myName + '】' + reason + '（' + cdTxt + '）');
-          var fbUpd = (cooldownMode === 'BLACKLIST')
-            ? { caseId: caseId, ownerStaffCode: '', handlerStaffCode: '', intakeStaffCode: '', blacklistStatus: '黑名單', isRevokedMask: 'TRUE', currentStatus: '黑名單封鎖', poolStatus: 'out_of_pool', handlingSummary: retSumTxt, lastReportSummary: retSumTxt, sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow }
-            : { caseId: caseId, ownerStaffCode: '', handlerStaffCode: '', intakeStaffCode: '', poolStatus: 'public_pool', handlingSummary: retSumTxt, lastReportSummary: retSumTxt, sheetsSyncStatus: 'PENDING_ASYNC', updatedAt: tsNow };
-          v9MarkCaseReleased(caseId);
-          var batch = V9_FB.db.batch();
-          batch.set(V9_FB.db.collection('clients').doc(safeId), fbUpd, { merge: true });
-          if (V9_FB.liveProfile && !(APP.data && APP.data.staff && APP.data.staff.isBoss)) {
-            var nextActiveRet = Math.max(0, Number((APP.data && APP.data.staff && APP.data.staff.activeCount) || V9_FB.liveProfile.activeTotalCount || 1) - 1);
-            var baseCapRet = Number((V9_FB.sysConfig && V9_FB.sysConfig.baseWaterCap) || 30);
-            batch.set(V9_FB.db.collection('staff_profiles').doc(V9_FB.signedInUid), {
-              activeTotalCount: nextActiveRet,
-              selfOverflowCount: Math.max(0, nextActiveRet - baseCapRet),
-              updatedAt: tsNow
-            }, { merge: true });
-          }
-          var jid = 'JOB-RET-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100);
-          batch.set(V9_FB.db.collection('async_jobs').doc(jid), {
-            jobId: jid, jobType: 'RETURN_POOL_SYNC', caseId: caseId,
-            status: 'pending', retryCount: 0, createdByUid: V9_FB.signedInUid,
-            createdAt: tsNow, payload: retPayload
-          });
-          batch.commit()
-            .then(function() {
-              releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
-              closeModal('modalCancel');
-              if (APP.data && Array.isArray(APP.data.myActiveCases)) {
-                var prevRetLen = APP.data.myActiveCases.length;
-                APP.data.myActiveCases = APP.data.myActiveCases.filter(function(c) { return c.caseId !== caseId; });
-                if (APP.data.staff && !APP.data.staff.isBoss && APP.data.myActiveCases.length < prevRetLen) {
-                  APP.data.staff.activeCount = Math.max(0, Number(APP.data.staff.activeCount || 1) - 1);
-                }
-                saveSwrCache(APP.data);
-                renderAllSections();
-              }
-              showToast('⚡ 0.1 秒已完成「' + cdTxt + '」！背景自動補新單中');
-              showNextStepModal({
-                title: cooldownMode === 'BLACKLIST' ? '🚫 已列入永不聯絡黑名單（0.1秒完成）' : '❄️ 已完成公海全域冷凍（0.1秒完成）',
-                desc: '已即時從您的水位移除並寫入「' + cdTxt + '」保護，系統正在背景寫入試算表、通知相關窗口並自動補派新單。',
-                extraTone: 'ok',
-                extraHtml: '📞 <b>已留存通話內容：</b>' + escHtml(reason),
-                actions: [{ label: '🌊 返回「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
-              });
-              try { google.script.run.V9_apiProcessAsyncJobs({ limit: 15 }); } catch (bgErr) {}
-            })
-            .catch(function() {
-              v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload);
-            });
-          return;
-        }
         v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload);
         return;
       }
@@ -2824,7 +2765,8 @@
             extraHtml: extraHtml,
             actions: [{ label: '🌊 返回「我的水位」查看新單', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
           });
-          reloadDashboard(null, { silent: true, forceRefresh: false });
+          clearAllSwrCache();
+          reloadDashboard(null, { silent: true, forceRefresh: true });
         })
         .withFailureHandler(function(err) {
           releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
