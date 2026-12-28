@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.1 極速行動工作台・同步直寫防輪迴與全域冷凍鎖</title>
+  <title>三貸同堂｜V9.3.2 極速行動工作台・第一波止血提速＋背景自動補位版</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -2632,9 +2632,12 @@
             return;
           }
           v9AfterNodeReportUi(caseId, res.node || node, res.status || status, note, collectorCode, clientPhone, res.message || '進度回報已完成！', res.refillResult || null);
+          if (res.refillQueued) v9KickAsyncRefillWorker();
           if (res.waterReleased || isRelMsg || canViewPublicPool()) {
             clearAllSwrCache();
-            reloadDashboard(null, { silent: true, forceRefresh: true });
+            if (canViewPublicPool() || !V9_FB.ready) {
+              reloadDashboard(null, { silent: true, forceRefresh: true });
+            }
           }
         })
         .withFailureHandler(function(err) { releaseActionLock('report_' + caseId, 'btnSubmitReport'); setLoading(false); showToast('回報失敗：' + err.message); })
@@ -2736,6 +2739,19 @@
       v9FallbackGasCancelRequest(caseId, reqType, tag, reason, reqPayload);
     }
 
+    // V9.3.2 W1-01：非同步背景觸發補位佇列（完全不卡住業務畫面，補位新單於 2～5 秒內透過熱庫監聽秒現）
+    function v9KickAsyncRefillWorker() {
+      try {
+        setTimeout(function() {
+          google.script.run
+            .withSuccessHandler(function() {
+              if (!V9_FB.ready) reloadDashboard(null, { silent: true, forceRefresh: true });
+            })
+            .withFailureHandler(function() {})
+            .V9_apiProcessAsyncJobs({ limit: 8 });
+        }, 450);
+      } catch (e) {}
+    }
     function v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload) {
       setLoading(true, '❄️ 正在執行「' + cdTxt + '」並自動補派新單...');
       google.script.run
@@ -2765,8 +2781,11 @@
             extraHtml: extraHtml,
             actions: [{ label: '🌊 返回「我的水位」查看新單', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }]
           });
+          if (res.refillQueued) v9KickAsyncRefillWorker();
           clearAllSwrCache();
-          reloadDashboard(null, { silent: true, forceRefresh: true });
+          if (canViewPublicPool() || !V9_FB.ready) {
+            reloadDashboard(null, { silent: true, forceRefresh: true });
+          }
         })
         .withFailureHandler(function(err) {
           releaseActionLock('cancel_' + caseId, 'btnSubmitCancel');
