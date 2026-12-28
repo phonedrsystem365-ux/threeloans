@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.0 劉總決策戰情室・顧問自動巡檢寄信＋機房隔離</title>
+  <title>三貸同堂｜V9.3.2 劉總決策戰情室・第一波止血提速＋浮動總查＋黑名單解封</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -218,6 +218,56 @@
     .ab-ftr { flex-shrink: 0; background: #FFFFFF; border-top: 2px solid var(--milk-tea); padding: 10px 13px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: space-between; box-shadow: 0 -4px 14px rgba(62,48,36,0.08); }
     .ab-ftr-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; }
     .ab-ftr-actions .btn { flex: 1; min-width: 120px; padding: 10px 12px; font-size: 13.5px; }
+    /* ==================== V9.3.2 全庫總查可拖曳移動／縮放／全螢幕浮動視窗 ==================== */
+    #modalGlobalSearch { align-items: center; justify-content: center; padding: 14px; }
+    .gs-float-win {
+      background: #FFFFFF; width: min(94vw, 840px); height: min(84vh, 780px);
+      min-width: 320px; min-height: 360px; max-width: 98vw; max-height: 95vh;
+      border-radius: 16px; border: 2px solid var(--milk-tea);
+      box-shadow: 0 22px 54px rgba(62,48,36,0.34);
+      display: flex; flex-direction: column; overflow: hidden;
+      resize: both; position: relative; transition: width 0.16s ease, height 0.16s ease;
+    }
+    .gs-float-win.gs-maximized {
+      width: 97vw !important; height: 94vh !important; max-width: 1440px !important;
+      transform: none !important; border-radius: 12px;
+    }
+    .gs-drag-hdr {
+      background: linear-gradient(135deg, #FAF1E4 0%, #EFE0CB 100%);
+      color: var(--espresso); padding: 11px 14px; border-bottom: 2px solid var(--milk-tea);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      cursor: move; user-select: none; touch-action: none; flex-shrink: 0;
+    }
+    .gs-drag-title { font-size: 15.5px; font-weight: 900; display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .gs-win-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .gs-win-btn {
+      background: #FFFFFF; color: var(--espresso); border: 1.5px solid #CBB69D;
+      border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .gs-win-btn:hover { background: var(--cream-soft); border-color: var(--milk-tea-deep); }
+    .gs-search-bar {
+      display: flex; gap: 8px; padding: 10px 14px; background: #FFFDF9;
+      border-bottom: 1px solid #EFE5D8; flex-shrink: 0;
+    }
+    .gs-result-scroll {
+      flex: 1; overflow-y: auto; padding: 10px 14px 18px; -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin; scrollbar-color: #C8A882 #FAF7F2;
+    }
+    .gs-result-scroll::-webkit-scrollbar { width: 11px; }
+    .gs-result-scroll::-webkit-scrollbar-track { background: #FAF7F2; border-radius: 6px; }
+    .gs-result-scroll::-webkit-scrollbar-thumb { background: #C8A882; border-radius: 6px; border: 2px solid #FAF7F2; }
+    .gs-result-scroll::-webkit-scrollbar-thumb:hover { background: #A67F53; }
+    .gs-scroll-tip {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+      font-size: 12px; color: #7C5225; background: #FDF7EC; border: 1px solid #DFC4A3;
+      border-radius: 9px; padding: 6px 10px; margin-bottom: 9px; font-weight: 800;
+    }
+    .gs-resize-foot {
+      padding: 4px 12px; background: #FAF7F2; border-top: 1px solid #EFE5D8;
+      font-size: 11px; color: #8A7A6B; display: flex; justify-content: space-between; align-items: center;
+      flex-shrink: 0; user-select: none;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -307,6 +357,12 @@
         <label>封鎖／解鎖具體原因 *</label>
         <textarea id="blReason" rows="3" placeholder="例如：客戶明確拒絕往來、高風險婉拒，或經總裁核實解除封鎖..."></textarea>
       </div>
+      <div id="blUnblockPoolWrap" class="hidden" style="background:#EDF9F3;border:1.5px solid #68C39F;border-radius:10px;padding:9px 11px;margin-bottom:10px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#145C41;cursor:pointer;margin:0;">
+          <input type="checkbox" id="blReturnToPool" checked style="width:18px;height:18px;accent-color:#1E7E5A;">
+          <span>🌊 解除黑名單後同步解開全域永久冷凍鎖並「移回公海待派」</span>
+        </label>
+      </div>
       <div class="boss-tip-box" id="blImpactHint">🛡️ 封鎖生效後：此門號與 LINE 帳號於「官方 LINE」及「網頁 60 秒初評／電子簽單」將自動禮貌婉拒，並即刻從公海隱藏且寫入表 2 稽核軌跡。</div>
       <div class="grid-2">
         <button class="btn btn-outline" onclick="closeModal('modalBlacklist')">取消</button>
@@ -361,19 +417,30 @@
       </div>
     </div>
   </div>
-  <!-- V9.2.3 全庫客戶總查（不限 200 筆＋二訪時機） -->
+  <!-- V9.3.2 全庫客戶總查（可拖曳移動／一鍵放大全螢幕／右下角縮放／支援直接解除黑名單＆還原誤撤銷） -->
   <div id="modalGlobalSearch" class="modal-bg" onclick="if(event.target===this) closeModal('modalGlobalSearch');">
-    <div class="modal-sheet">
-      <div class="section-title">
-        <span>🔍 全庫客戶總查（含十節點進度、報件與二訪倒數）</span>
-        <button type="button" class="guide-close" onclick="closeModal('modalGlobalSearch')" aria-label="關閉">✕</button>
+    <div id="gsFloatWin" class="gs-float-win">
+      <div id="gsDragHandle" class="gs-drag-hdr" title="按住標題列可拖曳移動視窗位置">
+        <div class="gs-drag-title">
+          <span>🔍 全庫客戶總查</span>
+          <span style="font-size:11.5px;color:#7A6A5B;font-weight:700;">（可拖曳移動／縮放）</span>
+        </div>
+        <div class="gs-win-btns">
+          <button type="button" id="btnGsToggleMax" class="gs-win-btn" onclick="toggleGlobalSearchMaximize()">🗖 放大</button>
+          <button type="button" class="gs-win-btn" onclick="resetGlobalSearchWindow()" title="重設視窗位置與大小">↺ 重設</button>
+          <button type="button" class="guide-close" onclick="closeModal('modalGlobalSearch')" aria-label="關閉">✕</button>
+        </div>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <div class="gs-search-bar">
         <input type="text" id="gsKeyword" placeholder="輸入姓名、手機（或末四碼）、案號或身分證號..." onkeydown="if(event.key==='Enter') runGlobalClientSearch();">
         <button type="button" id="btnRunGlobalSearch" class="btn btn-gold btn-sm" style="white-space:nowrap;" onclick="runGlobalClientSearch()">🔍 全庫搜尋</button>
       </div>
-      <div id="gsResultBox" style="max-height:60vh;overflow-y:auto;">
-        <div style="text-align:center;color:#7A6A5B;padding:18px;font-size:13px;">不限 200 筆直接掃描永久《表 1》全庫，一站查看客戶進度、報件、簽約與二訪到期倒數。</div>
+      <div id="gsResultBox" class="gs-result-scroll">
+        <div style="text-align:center;color:#7A6A5B;padding:18px;font-size:13px;">不限 200 筆直接掃描永久《表 1》全庫，一站查看客戶進度、報件、簽約、黑名單解封與二訪倒數。<br><span style="font-size:12px;color:#8A7A6B;">💡 電腦版可拖曳標題列移動、拖曳右下角縮放，或點右上角「🗖 放大」一次看全部結果。</span></div>
+      </div>
+      <div class="gs-resize-foot">
+        <span>🖐️ 按住上方標題列可移動視窗</span>
+        <span>↘️ 右下角可拉曳調整大小</span>
       </div>
     </div>
   </div>
@@ -988,8 +1055,12 @@
               不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 10 大關鍵項目（V9.2.7 版號路由、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 類別、三大排程、表 5 介紹費／引流重疊與公海防回抽冷卻鎖）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
             </div>
             <div class="grid-2">
-              <button type="button" id="btnRunV925HealthCheck" class="btn btn-success acct-perm" onclick="execV925HealthCheck()">🩺 1. 一鍵系統健檢</button>
+              <button type="button" id="btnRunV925HealthCheck" class="btn btn-success acct-perm" onclick="execV925HealthCheck()">🩺 1. 一鍵系統健檢（13項）</button>
               <button type="button" id="btnRunZeroGuardClean" class="btn btn-vault boss-only" onclick="execStep3DZeroClean()">🧹 2. 一鍵清洗開頭 0</button>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <button type="button" id="btnAuditStalePool" class="btn btn-outline boss-only" onclick="execStalePoolClean(true)">🔍 3. 預覽歷史重複公海單（唯讀）</button>
+              <button type="button" id="btnCleanStalePool" class="btn btn-gold boss-only" onclick="execStalePoolClean(false)">🧹 4. 批次歸檔重複公海舊單</button>
             </div>
             <div id="v925HealthReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
@@ -1361,42 +1432,49 @@
         .Phase1_apiGetCaseTimeline({ lineUid: BOSS.lineUid, phone: BOSS.phone, staffCode: BOSS.staffCode, operatorCode: BOSS.staffCode, caseId: caseId });
     }
 
-    function openBossBlacklistModal(caseId, currentlyBlocked) {
-      var c = findBossCaseById(caseId);
+    function openBossBlacklistModal(caseId, currentlyBlocked, fallbackObj) {
+      var c = findBossCaseById(caseId) || fallbackObj || (window.__GS_CASE_CACHE && window.__GS_CASE_CACHE[caseId]);
       if (!c) return showToast('找不到案件資料');
       var targetAction = currentlyBlocked ? 'UNLOCK' : 'LOCK';
       document.getElementById('blCaseId').value = c.caseId;
       document.getElementById('blClientPhone').value = c.phone || '';
       document.getElementById('blTargetAction').value = targetAction;
       document.getElementById('blReason').value = '';
-      var titleEl = document.getElementById('blModalTitle'), bannerEl = document.getElementById('blCaseBanner'), btnEl = document.getElementById('btnSubmitBlacklist'), hintEl = document.getElementById('blImpactHint');
+      var titleEl = document.getElementById('blModalTitle'), bannerEl = document.getElementById('blCaseBanner'), btnEl = document.getElementById('btnSubmitBlacklist'), hintEl = document.getElementById('blImpactHint'), poolWrap = document.getElementById('blUnblockPoolWrap'), poolChk = document.getElementById('blReturnToPool');
       if (targetAction === 'LOCK') {
         titleEl.textContent = '🚫 列入公司黑名單封鎖'; titleEl.style.borderLeftColor = '#C53030';
         bannerEl.style.background = '#FFF5F5'; bannerEl.style.borderColor = '#F3A6A6'; bannerEl.style.color = '#9B1C1C';
         bannerEl.innerHTML = '🚫 封鎖對象：<b>' + esc(c.clientName) + '</b>（' + esc(c.phone || '無電話') + '）<br>案號：' + esc(c.caseId);
         btnEl.className = 'btn btn-danger'; btnEl.textContent = '🚫 確認加入黑名單封鎖';
         hintEl.textContent = '🛡️ 封鎖生效後：此門號與 LINE 帳號於「官方 LINE」及「網頁 60 秒初評／電子簽單」將自動禮貌婉拒，並即刻從公海隱藏且寫入表 2 稽核軌跡。';
+        if (poolWrap) poolWrap.classList.add('hidden');
       } else {
-        titleEl.textContent = '✅ 解除黑名單封鎖'; titleEl.style.borderLeftColor = '#1E7E5A';
+        titleEl.textContent = '✅ 解除黑名單封鎖（可重回公海）'; titleEl.style.borderLeftColor = '#1E7E5A';
         bannerEl.style.background = '#EDF9F3'; bannerEl.style.borderColor = '#7AD0AE'; bannerEl.style.color = '#145C41';
         bannerEl.innerHTML = '✅ 解鎖對象：<b>' + esc(c.clientName) + '</b>（' + esc(c.phone || '無電話') + '）<br>原封鎖原因：' + esc(c.blacklistReason || '未註明');
         btnEl.className = 'btn btn-success'; btnEl.textContent = '✅ 確認解除黑名單';
-        hintEl.textContent = '✅ 解鎖生效後：此客戶將恢復正常服務狀態，可重新透過官方 LINE 或網頁進線評估，異動紀錄留存於表 2。';
+        hintEl.textContent = '✅ 解鎖生效後：此客戶將恢復正常服務狀態並解開全域永久冷凍鎖，可重新回到公海待派或透過官方 LINE 進線評估，異動紀錄完整留存於表 2。';
+        if (poolWrap) poolWrap.classList.remove('hidden');
+        if (poolChk) poolChk.checked = true;
       }
       openModal('modalBlacklist');
     }
     function submitBossBlacklistToggle() {
       var caseId = document.getElementById('blCaseId').value, clientPhone = document.getElementById('blClientPhone').value;
       var isLock = (document.getElementById('blTargetAction').value === 'LOCK'), reason = document.getElementById('blReason').value.trim();
-      if (isLock && !reason) return showToast('列入黑名單請務必填寫具體封鎖原因');
+      var returnToPool = Boolean((document.getElementById('blReturnToPool') || {}).checked);
+      if (!reason) return showToast(isLock ? '列入黑名單請務必填寫具體封鎖原因' : '解除黑名單請務必填寫解除原因（例：測試解封重回公海）');
       if (!acquireActionLock('bl_' + caseId, 'btnSubmitBlacklist')) return;
-      setLoading(true, isLock ? '正在執行雙端黑名單封鎖與稽核寫入...' : '正在解除黑名單封鎖...');
+      setLoading(true, isLock ? '正在執行雙端黑名單封鎖與稽核寫入...' : '正在解除黑名單與全域冷凍鎖...');
       google.script.run
         .withSuccessHandler(function(res) {
           releaseActionLock('bl_' + caseId, 'btnSubmitBlacklist'); setLoading(false); closeModal('modalBlacklist');
           if (!res || !res.success) return showToast((res && res.message) || '黑名單狀態更新失敗');
           clearAllBossSwrCache();
-          showToast(res.message || (isLock ? '🚫 已列入黑名單並隱藏公海' : '✅ 已解除黑名單'));
+          showToast(res.message || (isLock ? '🚫 已列入黑名單並隱藏公海' : '✅ 已解除黑名單並移回公海'));
+          if (document.getElementById('modalGlobalSearch') && document.getElementById('modalGlobalSearch').classList.contains('show') && (document.getElementById('gsKeyword') || {}).value) {
+            runGlobalClientSearch();
+          }
           reloadWarRoom(null, { silent: true, forceRefresh: false });
         })
         .withFailureHandler(function(err) { releaseActionLock('bl_' + caseId, 'btnSubmitBlacklist'); setLoading(false); showToast('黑名單操作異常：' + err.message); })
@@ -1404,8 +1482,29 @@
           lineUid: BOSS.lineUid, phone: BOSS.phone, staffCode: BOSS.staffCode, operatorCode: BOSS.staffCode,
           caseId: caseId, clientPhone: clientPhone, targetPhone: clientPhone,
           isBlacklisted: isLock, block: isLock, action: isLock ? 'BLOCK' : 'UNBLOCK',
-          status: isLock ? '黑名單' : '正常', reason: reason || (isLock ? '管理端封鎖' : '管理端解除封鎖')
+          returnToPool: returnToPool,
+          status: isLock ? '黑名單' : '正常', reason: reason
         });
+    }
+    function execRestoreCancelledCase(caseId, clientName) {
+      var reason = prompt('🔓 確定還原【' + (clientName || caseId) + '】的撤銷遮罩狀態嗎？\n請輸入還原備註（系統將恢復為正常追蹤並歸位）：', '劉總核實還原誤撤銷案件');
+      if (reason === null) return;
+      var toPool = confirm('按「確定」➔ 歸位回原經辦水位；\n按「取消」➔ 清空經辦並移回公海待派。') ? false : true;
+      if (!acquireActionLock('restore_' + caseId)) return;
+      setLoading(true, '正在還原誤撤銷案件並同步熱庫...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('restore_' + caseId); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '還原失敗');
+          clearAllBossSwrCache();
+          showToast(r.message || '🔓 已還原誤撤銷案件');
+          if (document.getElementById('modalGlobalSearch') && document.getElementById('modalGlobalSearch').classList.contains('show') && (document.getElementById('gsKeyword') || {}).value) {
+            runGlobalClientSearch();
+          }
+          reloadWarRoom(null, { silent: true, forceRefresh: false });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('restore_' + caseId); setLoading(false); showToast('還原異常：' + err.message); })
+        .Dept04_apiRestoreCancelledCase({ operatorCode: BOSS.staffCode, caseId: caseId, reason: reason, returnToPool: toPool });
     }
 
     // ==================== V8.0 Phase 2：表 9 法務多版本合約庫 ====================
@@ -2019,9 +2118,10 @@
           ? '<button type="button" class="btn btn-force-boss btn-sm" onclick="openBossForceAssignModal(\'' + esc(c.caseId) + '\')">👑 強制破頂特派</button>'
           : '';
         var blBtn = canBl ? (c.isBlacklisted ? '<button type="button" class="btn btn-unblock btn-sm" onclick="openBossBlacklistModal(\'' + esc(c.caseId) + '\', true)">✅ 解除黑名單</button>' : '<button type="button" class="btn btn-blacklist btn-sm" onclick="openBossBlacklistModal(\'' + esc(c.caseId) + '\', false)">🚫 黑名單封鎖</button>') : '';
+        var restoreBtn = (canForceAssign && !c.isBlacklisted && c.status === '撤銷') ? '<button type="button" class="btn btn-success btn-sm" onclick="execRestoreCancelledCase(\'' + esc(c.caseId) + '\',\'' + esc(c.clientName) + '\')">🔓 還原誤撤銷</button>' : '';
         return '<div class="wf-card ' + cardCls + '"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;"><div><b style="color:#3E3024;">' + esc(c.clientName) + '</b> <span style="font-size:12.5px;color:#7A6A5B;">(' + esc(c.phone || '無電話') + ')</span>' + (c.isOverdue ? ' <span class="badge badge-red">逾時</span>' : '') + (c.isZombie ? ' <span class="badge badge-red">殭屍 ' + c.stagnantDays + '天</span>' : '') + '<div style="font-size:12px;color:#7A6A5B;">' + esc(c.caseId) + '｜' + esc(c.unitName) + '｜' + esc(c.source) + '</div></div><span class="badge ' + stBadge + '">' + (c.isBlacklisted ? '🚫 黑名單' : (esc(c.node) + '・' + esc(c.status))) + '</span></div>' + blBar + '<div class="wf-steps">' + stepHtml + '</div>' +
           '<div style="font-size:12.5px;color:#5C4735;line-height:1.65;">👨‍💼 經辦：<b>' + esc(c.handlerName) + '</b>｜📣 引流：<b>' + esc(c.refName) + '</b>｜停滯 <b>' + c.stagnantDays + '</b> 天' + (c.dealCommission > 0 ? ('｜💰 已完款 <b style="color:#145C41;">' + fmtMoney(c.dealCommission) + '</b>') : '') + '<br>📝 ' + esc(c.lastSummary || '尚無回報摘要') + ' <span style="color:#9A8B7C;">(' + esc(String(c.lastUpdate).substring(5, 16)) + ')</span></div>' +
-          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' + forceAssignBtn + '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 調閱簽約</button><button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=client&caseId=' + encodeURIComponent(c.caseId) + '\')">📋 數位表單</button><button type="button" class="btn btn-timeline btn-sm" onclick="openBossTimelineModal(\'' + esc(c.caseId) + '\')">🕒 經手軌跡</button>' + blBtn + '</div></div>';
+          '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' + forceAssignBtn + '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 調閱簽約</button><button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=client&caseId=' + encodeURIComponent(c.caseId) + '\')">📋 數位表單</button><button type="button" class="btn btn-timeline btn-sm" onclick="openBossTimelineModal(\'' + esc(c.caseId) + '\')">🕒 經手軌跡</button>' + restoreBtn + blBtn + '</div></div>';
       }).join('');
     }
 
@@ -2421,7 +2521,7 @@
           rejCard.classList.remove('hidden');
           if (rejBadge) rejBadge.textContent = rejList.length + ' 筆';
           rejBox.innerHTML = rejList.map(function(d) {
-            return '<div class="list-row"><div style="flex:1;"><b style="color:#9B1C1C;">' + esc(d.clientName) + ' (' + esc(d.dealNo) + ')</b><br><span style="font-size:12.5px;color:#8E2424;">退件／沖銷原因：' + esc(d.accountingRejectReason || d.bossFinalNote || '-') + '</span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;"><span class="badge badge-red">待修正重送</span><button type="button" class="btn btn-audit-inspect btn-sm" style="padding:4px 8px;font-size:12px;" onclick="openAuditBundleModal(\'' + esc(d.dealNo) + '\',\'VIEW\')">🔎 全覽</button></div></div>';
+            return '<div class="list-row"><div style="flex:1;"><b style="color:#9B1C1C;">' + esc(d.clientName) + ' (' + esc(d.dealNo) + ')</b><br><span style="font-size:12.5px;color:#8E2424;">退件／沖銷原因：' + esc(d.accountingRejectReason || d.bossFinalNote || '-') + '</span></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;"><span class="badge badge-red">待修正重送</span><div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" class="btn btn-audit-inspect btn-sm" style="padding:4px 8px;font-size:12px;" onclick="openAuditBundleModal(\'' + esc(d.dealNo) + '\',\'VIEW\')">🔎 全覽</button>' + (canAcct ? '<button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:12px;border-color:#C53030;color:#9B1C1C;" onclick="execDismissRejectedDeal(\'' + esc(d.dealNo) + '\',\'' + esc(d.clientName) + '\')">🗑️ 移出作廢</button>' : '') + '</div></div></div>';
           }).join('');
         } else {
           rejCard.classList.add('hidden');
@@ -3094,7 +3194,96 @@
         .withFailureHandler(function(err) { releaseActionLock('extRefPaid_' + dealNo); setLoading(false); showToast('核銷異常：' + err.message); })
         .Phase3_apiMarkExternalReferralPaid({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dealNo: dealNo, markPaid: Boolean(markPaid) });
     }
+    function execDismissRejectedDeal(dealNo, clientName) {
+      var reason = prompt('🗑️ 確定將【' + (clientName || '') + ' (' + dealNo + ')】標記為「已作廢歸檔」並移出待修正清冊嗎？\n（適用於業務已另開新單核銷完成之舊退件；原紀錄仍永久留存表 2 與表 5 供稽核）', '業務已另案重報完成，舊退件單作廢歸檔');
+      if (reason === null) return;
+      if (!acquireActionLock('dismiss_' + dealNo)) return;
+      setLoading(true, '正在將舊退件單作廢歸檔移出清冊...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('dismiss_' + dealNo); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '作廢歸檔失敗');
+          clearAllBossSwrCache();
+          showToast(r.message || '🗑️ 已移出待修正清冊');
+          loadAuditDealsList(false);
+        })
+        .withFailureHandler(function(err) { releaseActionLock('dismiss_' + dealNo); setLoading(false); showToast('作廢歸檔異常：' + err.message); })
+        .Phase3_apiDismissRejectedDeal({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dealNo: dealNo, reason: reason });
+    }
+    function execStalePoolClean(dryRun) {
+      if (!dryRun && !confirm('🧹 確定將「同門號重複公海舊單」批次歸檔移出公海（每次最多 300 筆，保留表 1 與表 2 紀錄不刪除）？')) return;
+      var btnId = dryRun ? 'btnAuditStalePool' : 'btnCleanStalePool';
+      if (!acquireActionLock('stalePool_' + dryRun, btnId)) return;
+      setLoading(true, dryRun ? '🔍 正在唯讀掃描表 1 歷史重複門號與公海舊單...' : '🧹 正在批次歸檔同門號重複公海舊單...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('stalePool_' + dryRun, btnId); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '執行失敗');
+          var box = document.getElementById('v925HealthReportBox');
+          if (box) {
+            box.classList.remove('hidden');
+            var sampHtml = (r.redundantSamples && r.redundantSamples.length)
+              ? '<div style="margin-top:6px;font-size:12px;color:#5C4735;"><b>可安全歸檔之重複公海舊單抽樣：</b><br>' + r.redundantSamples.slice(0, 15).map(esc).join('<br>') + '</div>' : '';
+            var dupHtml = (r.activeDupList && r.activeDupList.length)
+              ? '<div style="margin-top:6px;font-size:12px;color:#9B1C1C;"><b>⚠️ 在途活躍水位重複門號（建議人工核對保留 1 筆）：</b><br>' + r.activeDupList.slice(0, 15).map(esc).join('<br>') + '</div>' : '';
+            box.innerHTML = '<div class="uat-summary-box ' + (r.activeDupCount ? 'warn' : 'pass') + '"><b>' + esc(r.message) + '</b>' + sampHtml + dupHtml + '</div>';
+          }
+          showToast(r.message || '掃描完成');
+        })
+        .withFailureHandler(function(err) { releaseActionLock('stalePool_' + dryRun, btnId); setLoading(false); showToast('異常：' + err.message); })
+        .Phase3_apiAuditAndCleanStalePool({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dryRun: Boolean(dryRun) });
+    }
+    var GS_WIN_STATE = { dx: 0, dy: 0, dragging: false, startX: 0, startY: 0, baseDx: 0, baseDy: 0, bound: false };
+    function initGlobalSearchDrag() {
+      if (GS_WIN_STATE.bound) return;
+      var hdr = document.getElementById('gsDragHandle');
+      var win = document.getElementById('gsFloatWin');
+      if (!hdr || !win) return;
+      GS_WIN_STATE.bound = true;
+      var onStart = function(e) {
+        if (e.target && e.target.closest && e.target.closest('button')) return;
+        if (win.classList.contains('gs-maximized')) return;
+        var pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
+        GS_WIN_STATE.dragging = true;
+        GS_WIN_STATE.startX = pt.clientX;
+        GS_WIN_STATE.startY = pt.clientY;
+        GS_WIN_STATE.baseDx = GS_WIN_STATE.dx;
+        GS_WIN_STATE.baseDy = GS_WIN_STATE.dy;
+      };
+      var onMove = function(e) {
+        if (!GS_WIN_STATE.dragging) return;
+        var pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
+        var maxX = Math.max(80, Math.round(window.innerWidth * 0.42));
+        var maxY = Math.max(60, Math.round(window.innerHeight * 0.38));
+        GS_WIN_STATE.dx = Math.max(-maxX, Math.min(maxX, GS_WIN_STATE.baseDx + (pt.clientX - GS_WIN_STATE.startX)));
+        GS_WIN_STATE.dy = Math.max(-maxY, Math.min(maxY, GS_WIN_STATE.baseDy + (pt.clientY - GS_WIN_STATE.startY)));
+        win.style.transform = 'translate(' + GS_WIN_STATE.dx + 'px, ' + GS_WIN_STATE.dy + 'px)';
+      };
+      var onEnd = function() { GS_WIN_STATE.dragging = false; };
+      hdr.addEventListener('mousedown', onStart);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onEnd);
+      hdr.addEventListener('touchstart', onStart, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('touchend', onEnd);
+    }
+    function toggleGlobalSearchMaximize() {
+      var win = document.getElementById('gsFloatWin');
+      var btn = document.getElementById('btnGsToggleMax');
+      if (!win) return;
+      var isMax = win.classList.toggle('gs-maximized');
+      win.style.transform = isMax ? 'none' : ('translate(' + GS_WIN_STATE.dx + 'px, ' + GS_WIN_STATE.dy + 'px)');
+      if (btn) btn.textContent = isMax ? '🗗 還原' : '🗖 放大';
+    }
+    function resetGlobalSearchWindow() {
+      var win = document.getElementById('gsFloatWin');
+      var btn = document.getElementById('btnGsToggleMax');
+      GS_WIN_STATE.dx = 0; GS_WIN_STATE.dy = 0;
+      if (win) { win.classList.remove('gs-maximized'); win.style.transform = ''; win.style.width = ''; win.style.height = ''; }
+      if (btn) btn.textContent = '🗖 放大';
+    }
     function openGlobalSearchModal() {
+      initGlobalSearchDrag();
       openModal('modalGlobalSearch');
       setTimeout(function() { var el = document.getElementById('gsKeyword'); if (el) el.focus(); }, 100);
     }
@@ -3109,14 +3298,30 @@
           releaseActionLock('globalSearch', 'btnRunGlobalSearch');
           if (!r || !r.success) { box.innerHTML = '<div style="color:#9B1C1C;text-align:center;padding:16px;">' + esc((r && r.message) || '查詢失敗') + '</div>'; return; }
           var list = r.records || [];
+          window.__GS_CASE_CACHE = {};
           if (!list.length) { box.innerHTML = '<div style="color:#7A6A5B;text-align:center;padding:16px;">掃描全庫 ' + Number(r.totalScanned || 0) + ' 筆，查無符合「' + esc(kw) + '」之客戶。</div>'; return; }
-          box.innerHTML = '<div style="font-size:12px;color:#7A6A5B;margin-bottom:8px;font-weight:800;">掃描全庫 ' + Number(r.totalScanned || 0) + ' 筆，命中 <b>' + Number(r.matchedCount || 0) + '</b> 筆（顯示前 ' + list.length + ' 筆）：</div>' +
-            list.map(function(c) {
+          var canBl = Boolean((BOSS.data && BOSS.data.user && (BOSS.data.user.isBoss || BOSS.data.user.isWhitelisted)) || (getBossCapabilities && getBossCapabilities().canManageBlacklist));
+          var phoneFreq = {};
+          list.forEach(function(item) {
+            window.__GS_CASE_CACHE[item.caseId] = item;
+            var phKey = String(item.phone || '').replace(/\D/g, '');
+            if (phKey.length >= 8) phoneFreq[phKey] = (phoneFreq[phKey] || 0) + 1;
+          });
+          var scrollHint = list.length > 2 ? '<span style="color:#9A4D0A;">👇 共 ' + list.length + ' 筆，可往下滑動或點右上「🗖 放大」全覽</span>' : '';
+          box.innerHTML = '<div class="gs-scroll-tip"><span>掃描全庫 ' + Number(r.totalScanned || 0) + ' 筆，命中 <b>' + Number(r.matchedCount || 0) + '</b> 筆（顯示 ' + list.length + ' 筆）</span>' + scrollHint + '</div>' +
+            list.map(function(c, idx) {
               var nvColor = (c.nextVisitDaysLeft !== null && c.nextVisitDaysLeft <= 15) ? '#9B1C1C' : '#1E5F74';
+              var phKey = String(c.phone || '').replace(/\D/g, '');
+              var dupTag = (phKey.length >= 8 && phoneFreq[phKey] > 1) ? ' <span class="badge badge-gold">⚠️ 同門號多筆 (' + phoneFreq[phKey] + ')</span>' : '';
+              var blBtnGs = canBl ? (c.isBlacklisted
+                ? '<button type="button" class="btn btn-unblock btn-sm" onclick="openBossBlacklistModal(\'' + esc(c.caseId) + '\', true)">✅ 解除黑名單／回公海</button>'
+                : '<button type="button" class="btn btn-blacklist btn-sm" onclick="openBossBlacklistModal(\'' + esc(c.caseId) + '\', false)">🚫 黑名單封鎖</button>') : '';
+              var restoreBtnGs = (canBl && !c.isBlacklisted && (c.status === '撤銷' || c.isMasked))
+                ? '<button type="button" class="btn btn-success btn-sm" onclick="execRestoreCancelledCase(\'' + esc(c.caseId) + '\',\'' + esc(c.clientName) + '\')">🔓 還原誤撤銷</button>' : '';
               return '<div class="wf-card" style="padding:11px;">' +
                 '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;">' +
-                  '<div><b style="color:#3E3024;">' + esc(c.clientName) + '</b>（' + esc(c.phone || '無電話') + '）<br><span style="font-size:11.5px;color:#7A6A5B;">' + esc(c.caseId) + '｜' + esc(c.loanType) + '｜來源：' + esc(c.source) + '</span></div>' +
-                  '<span class="badge ' + (c.isBlacklisted ? 'badge-black' : (c.status === '已結案' ? 'badge-ok' : 'badge-blue')) + '">' + esc(c.node + '・' + c.status) + '</span>' +
+                  '<div><span class="badge badge-gray" style="margin-right:4px;">#' + (idx + 1) + '</span><b style="color:#3E3024;">' + esc(c.clientName) + '</b>（' + esc(c.phone || '無電話') + '）' + dupTag + '<br><span style="font-size:11.5px;color:#7A6A5B;">' + esc(c.caseId) + '｜' + esc(c.loanType) + '｜來源：' + esc(c.source) + '</span></div>' +
+                  '<span class="badge ' + (c.isBlacklisted ? 'badge-black' : (c.status === '已結案' ? 'badge-ok' : 'badge-blue')) + '">' + esc(c.isBlacklisted ? '🚫 黑名單封鎖' : (c.node + '・' + c.status)) + '</span>' +
                 '</div>' +
                 '<div style="font-size:12.5px;color:#5C4735;margin-top:5px;line-height:1.6;">' +
                   '👨‍💼 經辦：<b>' + esc(c.handlerName) + '</b>｜📣 引流：<b>' + esc(c.refName) + '</b><br>' +
@@ -3129,8 +3334,10 @@
                   '<button type="button" class="btn btn-timeline btn-sm" onclick="openBossTimelineModal(\'' + esc(c.caseId) + '\')">🕒 表2軌跡</button>' +
                   '<button type="button" class="btn btn-outline btn-sm" onclick="openSiblingPage(\'forms.html\',\'tab=deal&caseId=' + encodeURIComponent(c.caseId) + '\')">💰 報件/表單</button>' +
                   (c.hasEsign ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(c.caseId) + '\',\'\')">📄 簽約PDF</button>' : '') +
+                  restoreBtnGs + blBtnGs +
                 '</div></div>';
             }).join('');
+          box.scrollTop = 0;
         })
         .withFailureHandler(function(err) { releaseActionLock('globalSearch', 'btnRunGlobalSearch'); box.innerHTML = '<div style="color:#9B1C1C;text-align:center;padding:16px;">連線異常：' + esc(err.message) + '</div>'; })
         .Dept06_apiGlobalClientSearch({ operatorCode: BOSS.staffCode, keyword: kw });
