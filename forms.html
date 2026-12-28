@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.2.9 兩大數位表單（自建新客引流本人＋身分證選填＋語法修復）</title>
+  <title>三貸同堂｜V9.3.2 兩大數位表單（退件免重寫直接修正＋手機自動帶入案號防重）</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -475,7 +475,7 @@
         <div class="grid-3">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="cfName" placeholder="真實姓名"></div>
           <div class="form-group"><label>身分證 ID（選填）</label><input type="text" id="cfIdCard" maxlength="10" placeholder="A123456789（選填）" style="text-transform:uppercase;"></div>
-          <div class="form-group"><label>聯絡手機 *</label><input type="tel" id="cfPhone" maxlength="14" placeholder="09xxxxxxxx" onblur="this.value=normalizeTwPhone(this.value)"></div>
+          <div class="form-group"><label>聯絡手機 *</label><input type="tel" id="cfPhone" maxlength="14" placeholder="09xxxxxxxx" onblur="onFormsPhoneBlur(this,'client')"><div id="cfPhoneMatchHint" class="hidden" style="margin-top:5px;padding:7px 9px;border-radius:9px;background:#EDF9F3;border:1.5px solid #68C39F;color:#145C41;font-size:12px;font-weight:800;line-height:1.5;"></div></div>
         </div>
         <div class="grid-3">
           <div class="form-group"><label>出生年次</label><input type="text" id="cfBirthYear" placeholder="例：75年次"></div>
@@ -607,7 +607,7 @@
         </div>
         <div class="grid-2">
           <div class="form-group"><label>客戶姓名 *</label><input type="text" id="dfClientName"></div>
-          <div class="form-group"><label>客戶手機 *</label><input type="tel" id="dfPhone" maxlength="14" onblur="this.value=normalizeTwPhone(this.value)"></div>
+          <div class="form-group"><label>客戶手機 *</label><input type="tel" id="dfPhone" maxlength="14" onblur="onFormsPhoneBlur(this,'deal')"><div id="dfPhoneMatchHint" class="hidden" style="margin-top:5px;padding:7px 9px;border-radius:9px;background:#EDF9F3;border:1.5px solid #68C39F;color:#145C41;font-size:12px;font-weight:800;line-height:1.5;"></div></div>
         </div>
         <div class="grid-2">
           <div class="form-group"><label>產品專案名稱 *</label><input type="text" id="dfProduct" placeholder="例：銀行信貸增貸／汽機車原車融資" oninput="onProductNameChange()"></div>
@@ -1095,6 +1095,30 @@
       if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
       else if (d.length === 9 && d.indexOf('9') === 0) d = '0' + d;
       return d;
+    }
+    function clearFormsPhoneMatchHints() {
+      ['cfPhoneMatchHint', 'dfPhoneMatchHint'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) { el.innerHTML = ''; el.classList.add('hidden'); }
+      });
+    }
+    function onFormsPhoneBlur(inp, targetTab) {
+      if (!inp) return;
+      var ph = normalizeTwPhone(inp.value);
+      inp.value = ph;
+      var hintEl = document.getElementById(targetTab === 'deal' ? 'dfPhoneMatchHint' : 'cfPhoneMatchHint');
+      if (!hintEl) return;
+      var curCase = (document.getElementById('globalCaseSelect') || {}).value || '';
+      if (curCase || !/^09\d{8}$/.test(ph) || !STATE.data || !Array.isArray(STATE.data.accessibleCases)) {
+        hintEl.innerHTML = ''; hintEl.classList.add('hidden'); return;
+      }
+      var matches = STATE.data.accessibleCases.filter(function(c) { return normalizeTwPhone(c.phone || '') === ph; });
+      if (!matches.length) { hintEl.innerHTML = ''; hintEl.classList.add('hidden'); return; }
+      var best = matches.find(function(c) { return c.status !== '已結案' && c.status !== '結案' && c.status !== '撤銷'; }) || matches[0];
+      hintEl.innerHTML = '🔗 偵測水庫已有此門號客戶【' + esc(best.clientName) + '｜' + esc(best.caseId) + '｜' + esc(best.currentNode) + '】' +
+        ' <button type="button" class="mini-chip-btn" style="background:#1E7E5A;color:#FFF;border-color:#1E7E5A;margin-left:4px;" onclick="loadCaseToTab(\'' + esc(best.caseId) + '\',\'' + esc(targetTab) + '\')">⚡ 一鍵帶入案號</button>' +
+        '<br><span style="font-weight:600;color:#145C41;">（即使直接送出，V9.3.2 後端亦會自動依手機補綁案號，避免重複建單或未綁定）</span>';
+      hintEl.classList.remove('hidden');
     }
     function buildBSectionGrid() {
       var wrap = document.getElementById('bSectionGrid');
@@ -1970,6 +1994,7 @@
     }
     function onGlobalCaseChange(onDone, opts) {
       opts = opts || {};
+      clearFormsPhoneMatchHints();
       var silent = Boolean(opts.silent);
       var caseId = document.getElementById('globalCaseSelect').value;
       STATE.caseIdParam = caseId;
@@ -2752,11 +2777,12 @@
         rejSec.classList.remove('hidden');
         document.getElementById('rejectedDealsList').innerHTML = rejected.map(function(d) {
           var cid = d['案件編號'] || '';
+          var dno = d['報件單號'] || '';
           return '<div class="record-item" style="border-color:#C53030;background:#FFFFFF;">' +
             '<b style="color:#9B1C1C;">↩️ ' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><br>' +
             '<span style="font-size:13px;color:#9B1C1C;">退件原因：<b>' + esc(d['會計退件原因'] || d['劉總終審備註'] || '請修正金額或憑證') + '</b></span><br>' +
-            '<span style="font-size:12px;color:#7A6A5B;">單號：' + esc(d['報件單號']) + '｜會計：' + esc(d['會計初審人員'] || '-') + '</span>' +
-            (cid ? '<div style="margin-top:8px;"><button class="btn btn-danger btn-sm" style="width:100%;" onclick="loadCaseToTab(\'' + esc(cid) + '\',\'deal\')">✏️ 立即載入報件單修正重送</button></div>' : '') +
+            '<span style="font-size:12px;color:#7A6A5B;">單號：' + esc(dno) + (cid ? ('｜案號：' + esc(cid)) : '｜尚未綁定水庫案號') + '</span>' +
+            '<div style="margin-top:8px;"><button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="loadDealByNoToEdit(\'' + esc(dno) + '\',\'' + esc(cid) + '\')">✏️ 載入原資料修正重送（免重填）</button></div>' +
           '</div>';
         }).join('');
       } else if (rejSec) {
@@ -2830,7 +2856,7 @@
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
               (d['會計退件原因'] ? ('<br><span style="color:#9B1C1C;font-weight:800;">❌ 退件原因：' + esc(d['會計退件原因']) + '</span>') : '') + '</div>' +
               '<div class="rec-btn-row">' +
-                (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="loadCaseToTab(\'' + esc(caseId) + '\',\'deal\')">💰 報件</button>' : '') +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="loadDealByNoToEdit(\'' + esc(dealNo) + '\',\'' + esc(caseId) + '\')">✏️ 檢視/修正報件</button>' +
                 (caseId ? '<button type="button" class="btn btn-outline btn-sm" onclick="openFormsTimeline(\'' + esc(caseId) + '\',\'' + esc(d['客戶姓名'] || '') + '\')">🕒 成交軌跡</button>' : '') +
                 (hasReceipt ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureReceipt(\'' + esc(dealNo) + '\')">📸 調閱存封</button>' : '') +
                 (caseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openSecureContractByCase(\'' + esc(caseId) + '\')">📄 調閱簽約</button>' : '') +
@@ -2858,6 +2884,40 @@
       document.getElementById('globalCaseSelect').value = caseId;
       switchTab(tabName);
       onGlobalCaseChange();
+    }
+    function loadDealByNoToEdit(dealNo, caseId) {
+      var target = (STATE._allDealForms || []).find(function(x) { return String(x['報件單號'] || '') === String(dealNo || ''); }) ||
+                   ((STATE.data && STATE.data.rejectedDeals) || []).find(function(x) { return String(x['報件單號'] || '') === String(dealNo || ''); });
+      var sel = document.getElementById('globalCaseSelect');
+      var cid = String(caseId || (target && target['案件編號']) || '').trim();
+      if (sel) {
+        var hasOpt = false;
+        if (cid) {
+          for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === cid) { hasOpt = true; break; }
+          }
+          if (!hasOpt && target) {
+            var opt = document.createElement('option');
+            opt.value = cid;
+            opt.textContent = (target['客戶姓名'] || '退件客戶') + ' (' + (target['手機號碼'] || '') + ')｜' + cid + '【退件修正】';
+            sel.appendChild(opt);
+            hasOpt = true;
+          }
+        }
+        sel.value = hasOpt ? cid : '';
+      }
+      STATE.caseIdParam = cid;
+      switchTab('deal');
+      if (target) {
+        STATE.currentDealForm = target;
+        fillExistingDealForm(target);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('✅ 已完整載入原報件單 ' + dealNo + '（免重填），修改完成按最下方送出即可即時通知會計重新初審！');
+      } else if (cid) {
+        onGlobalCaseChange();
+      } else {
+        showToast('找不到原報件資料，請點上方「🔄 重新整理」後再試。');
+      }
     }
     function bossApproveRedline(dealNo, decision) {
       if (!acquireActionLock('redline_' + dealNo)) return;
