@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.2 極速行動工作台・第一波止血提速＋背景自動補位版</title>
+  <title>三貸同堂｜V9.3.3 極速行動工作台・三軌冷凍排隊＋精準再追蹤版</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -468,16 +468,30 @@
           <span>🚫 確定無法辦理（填摘要後直接婉拒結案，不觸發正式簽約）</span>
         </label>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-group"><label>客戶來源確認</label><select id="repSource"></select></div>
-        <div class="form-group"><label>再追蹤年月（選填，如 2027-05）</label><input type="text" id="repRetrackYm" placeholder="YYYY-MM"></div>
+      <div class="form-group"><label>客戶來源確認</label><select id="repSource"></select></div>
+      <div class="form-group" style="background:#FAF7F2;border:1px solid #DFC4A3;border-radius:10px;padding:9px 10px;">
+        <label style="margin-bottom:5px;">📅 再追蹤日期（可直接選年月日，或輸入「幾天後再聯繫」）</label>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;">
+          <input type="date" id="repRecontactDate" onchange="syncRepRetrackFromDate()">
+          <input type="number" id="repFollowUpDays" min="1" max="730" placeholder="幾天後(例:7)" oninput="syncRepRetrackFromDays(this.value)">
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">
+          <button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="setRepFollowUpDays(3)">+3天</button>
+          <button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="setRepFollowUpDays(7)">+7天</button>
+          <button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="setRepFollowUpDays(14)">+14天</button>
+          <button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="setRepFollowUpDays(30)">+30天</button>
+          <button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="setRepFollowUpDays(90)">+90天</button>
+          <button type="button" class="qs-chip" style="padding:2px 8px;font-size:11px;" onclick="setRepFollowUpDays(180)">+半年(180天)</button>
+        </div>
+        <div class="field-hint">💡 選填：結案客戶填寫再追蹤日後，到期將自動回歸原業務聯繫</div>
+        <input type="hidden" id="repRetrackYm">
       </div>
       <div id="repCooldownWrap" class="cooldown-box hidden">
-        <label style="color:#9A4D0A;margin-bottom:5px;">❄️ 公海全域冷凍設定（釋出水位後避免全公司重複撥打）*</label>
+        <label style="color:#9A4D0A;margin-bottom:5px;">❄️ 釋出水位後冷凍／歸屬設定（V9.3.3 三軌規則）*</label>
         <select id="repCooldownMode">
-          <option value="FREEZE_30D">⏳ 流入公海・冷凍 30 天（預設：30 天內全公司不重派）</option>
-          <option value="FREEZE_180D">📅 半年後再聯絡（全域冷凍 180 天・到期再開發）</option>
-          <option value="PERMANENT">🔒 永不回頭（永久不再自動抽回自己水位）</option>
+          <option value="FREEZE_90D">⏳ 一般撤銷・全域冷凍 90 天（滿 90 天回歸公海隨機派發）</option>
+          <option value="HALF_YEAR_LOCK">📅 半年後再通知（專屬鎖定本人・離職前絕不派給他人）</option>
+          <option value="SELF_REF_QUEUE">🔁 自引流撤銷再追蹤（到期回本人專屬排隊・不強制破頂）</option>
         </select>
       </div>
       <div class="form-group">
@@ -506,13 +520,21 @@
       <input type="hidden" id="canCaseId">
       <div class="form-group"><label>處理方式 *</label><select id="canType" onchange="toggleSuggestStaff()"><option value="RETURN_POOL">🌊 丟回公海重派（立即釋出水位、自動補新單・可設防回抽）</option><option value="CANCEL">⚠️ 申請撤銷結案（核准後自動遮罩客戶電話 09XX-***-XXX）</option><option value="TRANSFER">🔄 申請改派他人（核准後移交並對原業務遮罩電話）</option></select></div>
       <div id="canCooldownWrap" class="cooldown-box">
-        <label style="color:#9A4D0A;margin-bottom:5px;">❄️ 公海冷凍 ／ 聯絡處置設定（全公司生效・避免重複撥打騷擾客戶）*</label>
+        <label style="color:#9A4D0A;margin-bottom:5px;">❄️ 水位釋出冷凍 ／ 排隊歸屬設定（V9.3.3 新版三軌規則）*</label>
         <select id="canCooldownMode" onchange="onCanCooldownModeChange()">
-          <option value="FREEZE_30D">⏳ 流入公海・全域冷凍 30 天（預設：30 天內全公司都不重派）</option>
-          <option value="FREEZE_180D">📅 半年後再聯絡（全域冷凍 180 天・自動押解凍日）</option>
+          <option value="FREEZE_90D">⏳ 一般撤銷・全域冷凍 90 天（滿 90 天回歸公海隨機派發）</option>
+          <option value="HALF_YEAR_LOCK">📅 半年後再通知（專屬鎖定本人・離職前絕不派給他人）</option>
+          <option value="SELF_REF_QUEUE">🔁 自引流撤銷再追蹤（到期回本人專屬排隊・不強制破頂）</option>
           <option value="BLACKLIST">🚫 永不聯絡（直接列入雙端黑名單並通報劉總）</option>
         </select>
-        <div id="canCooldownHint" class="field-hint" style="color:#7C4D16;">冷凍期間全公司業務皆不會抽到此客戶；解凍重派時將保留您的本次聯繫紀錄供後續銜接。</div>
+        <div id="canCustomDateWrap" style="margin-top:7px;">
+          <div style="font-size:11.5px;font-weight:800;color:#7C4D16;margin-bottom:4px;">📆 自訂再追蹤日期／天數（選填，未填則依上方選項預設 90 天／180 天）：</div>
+          <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px;">
+            <input type="date" id="canRecontactDate" onchange="syncCanRetrackFromDate()">
+            <input type="number" id="canFollowUpDays" min="1" max="730" placeholder="幾天後(選填)" oninput="syncCanRetrackFromDays(this.value)">
+          </div>
+        </div>
+        <div id="canCooldownHint" class="field-hint" style="color:#7C4D16;">冷凍期間全公司業務皆不會抽到此客戶；所有前手通話摘要與詳細備註將永久保留供後續銜接。</div>
       </div>
       <div class="form-group hidden" id="canSuggestWrap"><label>建議接手同仁（選填）</label><select id="canSuggestStaff"></select></div>
       <div class="form-group">
@@ -692,9 +714,9 @@
       <div id="batchCooldownWrap" class="cooldown-box hidden">
         <label style="color:#9A4D0A;margin-bottom:5px;">🔒 防回抽冷卻設定（套用於本次批次全部名單）</label>
         <select id="batchCooldownMode">
-          <option value="FREEZE_30D">⏳ 全域冷凍 30 天（預設）</option>
-          <option value="FREEZE_180D">📅 半年後再聯絡（全域冷凍 180 天）</option>
-          <option value="PERMANENT">🔒 永不回頭（永久不回自己水位）</option>
+          <option value="FREEZE_90D">⏳ 一般撤銷・全域冷凍 90 天（預設）</option>
+          <option value="HALF_YEAR_LOCK">📅 半年後再通知（專屬鎖定本人）</option>
+          <option value="SELF_REF_QUEUE">🔁 自引流撤銷再追蹤（本人專屬排隊）</option>
         </select>
       </div>
       <div class="form-group">
@@ -2374,20 +2396,63 @@
         canBox.innerHTML = cHtml;
       }
     }
+    function staffAddDaysYmd(days) {
+      var d = new Date(Date.now() + Math.round(Number(days || 0)) * 86400000);
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+    function setRepFollowUpDays(days) {
+      var el = document.getElementById('repFollowUpDays'); if (el) el.value = String(days);
+      syncRepRetrackFromDays(days);
+    }
+    function syncRepRetrackFromDays(v) {
+      var n = Number(v || 0);
+      if (n > 0 && isFinite(n)) {
+        var ymd = staffAddDaysYmd(n);
+        if (document.getElementById('repRecontactDate')) document.getElementById('repRecontactDate').value = ymd;
+        if (document.getElementById('repRetrackYm')) document.getElementById('repRetrackYm').value = ymd;
+      }
+    }
+    function syncRepRetrackFromDate() {
+      var ymd = (document.getElementById('repRecontactDate') || {}).value || '';
+      if (document.getElementById('repRetrackYm')) document.getElementById('repRetrackYm').value = ymd;
+      var el = document.getElementById('repFollowUpDays');
+      if (el && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+        var diff = Math.round((new Date(ymd + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+        el.value = diff > 0 ? String(diff) : '';
+      }
+    }
+    function syncCanRetrackFromDays(v) {
+      var n = Number(v || 0);
+      if (n > 0 && isFinite(n) && document.getElementById('canRecontactDate')) {
+        document.getElementById('canRecontactDate').value = staffAddDaysYmd(n);
+      }
+    }
+    function syncCanRetrackFromDate() {
+      var ymd = (document.getElementById('canRecontactDate') || {}).value || '';
+      var el = document.getElementById('canFollowUpDays');
+      if (el && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+        var diff = Math.round((new Date(ymd + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+        el.value = diff > 0 ? String(diff) : '';
+      }
+    }
     function onCanCooldownModeChange() {
-      var mode = (document.getElementById('canCooldownMode') || {}).value || 'FREEZE_30D';
+      var mode = (document.getElementById('canCooldownMode') || {}).value || 'FREEZE_90D';
       var hint = document.getElementById('canCooldownHint');
       var btn = document.getElementById('btnSubmitCancel');
+      var dateWrap = document.getElementById('canCustomDateWrap');
       var reqType = (document.getElementById('canType') || {}).value || 'RETURN_POOL';
+      if (dateWrap) dateWrap.classList.toggle('hidden', mode === 'BLACKLIST');
       if (hint) {
-        if (mode === 'BLACKLIST') hint.innerHTML = '<b style="color:#9B1C1C;">⚠️ 選擇「永不聯絡（黑名單）」送出後，系統將立即雙端封鎖、永久移出公海並自動通知劉總（劉總可隨時解封）。</b>';
-        else if (mode === 'FREEZE_180D') hint.textContent = '📅 半年內（180 天）全公司業務皆不會抽到此客戶，並自動押上解凍日期與保留本次通話摘要。';
-        else hint.textContent = '❄️ 冷凍 30 天期間全公司業務皆不會抽到此客戶，滿 30 天解凍後會附帶本次聯繫內容供後續銜接。';
+        if (mode === 'BLACKLIST') hint.innerHTML = '<b style="color:#9B1C1C;">⚠️ 選擇「永不聯絡（黑名單）」送出後，系統將立即雙端封鎖、永久移出公海並自動通知劉總（劉總可隨時解封回公海）。</b>';
+        else if (mode === 'HALF_YEAR_LOCK') hint.innerHTML = '📅 <b>半年後再通知（專屬鎖定）</b>：期間及未來絕不派給其他業務；除非離職（釋回公海變公司引流），否則永久跟著您並到期優先排回！';
+        else if (mode === 'SELF_REF_QUEUE') hint.innerHTML = '🔁 <b>自引流撤銷再追蹤</b>：到期自動進入您的專屬排隊池（不強制破頂）；水位空出時優先補回自己排隊名單，排隊結束才隨機補公海！';
+        else hint.textContent = '❄️ 一般撤銷全域冷凍 90 天：90 天內全公司不重派，滿 90 天回歸公海隨機派發，並完整保留您的本次通話紀錄。';
       }
       if (btn && !btn.disabled && reqType === 'RETURN_POOL') {
         if (mode === 'BLACKLIST') { btn.className = 'btn btn-blacklist'; btn.textContent = '🚫 確認列入黑名單並補新單'; }
-        else if (mode === 'FREEZE_180D') { btn.className = 'btn btn-gold'; btn.textContent = '📅 確認冷凍半年並補新單'; }
-        else { btn.className = 'btn btn-gold'; btn.textContent = '❄️ 確認冷凍 30 天並補新單'; }
+        else if (mode === 'HALF_YEAR_LOCK') { btn.className = 'btn btn-gold'; btn.textContent = '📅 確認鎖定半年再通知並補新單'; }
+        else if (mode === 'SELF_REF_QUEUE') { btn.className = 'btn btn-gold'; btn.textContent = '🔁 確認排入自引流專屬排隊'; }
+        else { btn.className = 'btn btn-gold'; btn.textContent = '❄️ 確認冷凍 90 天並補新單'; }
       }
     }
 
@@ -2443,14 +2508,17 @@
       document.getElementById('repNode').value = TEN_NODES.indexOf(normCurNode) !== -1 ? normCurNode : '接單';
       document.getElementById('repStatus').value = (c.status === '結案') ? '已結案' : (TEN_STATUSES.indexOf(c.status) !== -1 ? c.status : '持續追蹤');
       document.getElementById('repSource').value = c.source || '自行新增';
-      document.getElementById('repRetrackYm').value = c.retrackYm || '';
+      var initRt = c.nextContactDate || c.retrackYm || '';
+      document.getElementById('repRetrackYm').value = initRt;
+      if (document.getElementById('repRecontactDate')) document.getElementById('repRecontactDate').value = /^\d{4}-\d{2}-\d{2}$/.test(initRt) ? initRt : '';
+      if (document.getElementById('repFollowUpDays')) document.getElementById('repFollowUpDays').value = '';
       document.getElementById('repNote').value = '';
       var colSel = document.getElementById('repCollectorStaff');
       if (colSel) colSel.value = c.collectorStaffCode || APP.staffCode || '';
       var rejChk = document.getElementById('repRejectUnsuitable');
       if (rejChk) rejChk.checked = false;
       var repCdSel = document.getElementById('repCooldownMode');
-      if (repCdSel) repCdSel.value = 'FREEZE_30D';
+      if (repCdSel) repCdSel.value = 'FREEZE_90D';
       var ctSel = document.getElementById('repContactTimeSelected'); if (ctSel) ctSel.value = '';
       var lwBox = document.getElementById('repLaterTimeWrap'); if (lwBox) lwBox.classList.add('hidden');
       renderQuickChipsUI();
@@ -2526,13 +2594,15 @@
       if (!acquireActionLock('report_' + caseId, 'btnSubmitReport')) return;
 
       var repSource = document.getElementById('repSource').value;
-      var repRetrackYm = document.getElementById('repRetrackYm').value.trim();
+      var repRecontactDate = document.getElementById('repRecontactDate') ? document.getElementById('repRecontactDate').value.trim() : '';
+      var repFollowUpDays = document.getElementById('repFollowUpDays') ? document.getElementById('repFollowUpDays').value.trim() : '';
+      var repRetrackYm = repRecontactDate || document.getElementById('repRetrackYm').value.trim();
       saveRecentSummaryLocal(note);
-      var repCooldownMode = (document.getElementById('repCooldownMode') ? document.getElementById('repCooldownMode').value : 'FREEZE_30D');
+      var repCooldownMode = (document.getElementById('repCooldownMode') ? document.getElementById('repCooldownMode').value : 'FREEZE_90D');
       var repContactTime = (document.getElementById('repContactTimeSelected') ? document.getElementById('repContactTimeSelected').value.trim() : '');
       var reqPayload = {
         staffCode: APP.staffCode, caseId: caseId, node: node, status: status,
-        source: repSource, retrackYm: repRetrackYm, reportNote: note,
+        source: repSource, retrackYm: repRetrackYm, recontactDate: repRecontactDate, followUpDays: repFollowUpDays, reportNote: note,
         handlingSummary: note, collectorStaffCode: collectorCode, rejectUnsuitable: rejectUnsuitable,
         cooldownMode: repCooldownMode, contactTime: repContactTime
       };
@@ -2649,8 +2719,10 @@
       document.getElementById('canCaseId').value = c.caseId;
       document.getElementById('canType').value = 'RETURN_POOL';
       var cdSel = document.getElementById('canCooldownMode');
-      if (cdSel) cdSel.value = 'FREEZE_30D';
-      document.getElementById('canCaseBanner').innerHTML = '📋 案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>可選擇「❄️ 全域冷凍 30 天」、「📅 半年後再聯絡」或「🚫 永不聯絡（黑名單）」，並自動保留本次通話內容供後續銜接。';
+      if (cdSel) cdSel.value = (String(c.referralCode || '').toUpperCase() === String(APP.staffCode || '').toUpperCase()) ? 'SELF_REF_QUEUE' : 'FREEZE_90D';
+      if (document.getElementById('canRecontactDate')) document.getElementById('canRecontactDate').value = '';
+      if (document.getElementById('canFollowUpDays')) document.getElementById('canFollowUpDays').value = '';
+      document.getElementById('canCaseBanner').innerHTML = '📋 案件：<b>' + escHtml(c.clientName) + '</b> (' + escHtml(c.caseId) + ')<br>請選擇「❄️ 一般撤銷冷凍 90 天」、「📅 半年後再通知（永久跟隨本人）」、「🔁 自引流排隊」或「🚫 黑名單」，系統將完整保留前手紀錄。';
       document.getElementById('canReason').value = '';
       renderQuickChipsUI();
       toggleSuggestStaff();
@@ -2674,19 +2746,23 @@
       var reason = document.getElementById('canReason').value.trim(); if (!reason) return showToast('請填寫具體通話結論或原因');
       saveRecentSummaryLocal(reason);
       var caseId = document.getElementById('canCaseId').value, reqType = document.getElementById('canType').value;
-      var cooldownMode = (document.getElementById('canCooldownMode') ? document.getElementById('canCooldownMode').value : 'FREEZE_30D');
+      var cooldownMode = (document.getElementById('canCooldownMode') ? document.getElementById('canCooldownMode').value : 'FREEZE_90D');
+      var canRecontactDate = document.getElementById('canRecontactDate') ? document.getElementById('canRecontactDate').value.trim() : '';
+      var canFollowUpDays = document.getElementById('canFollowUpDays') ? document.getElementById('canFollowUpDays').value.trim() : '';
       if (!acquireActionLock('cancel_' + caseId, 'btnSubmitCancel')) return;
 
       // V9.3.1 徹底根治「丟回公海／黑名單輪迴復活」：
       // 一律採 GAS 同步直寫確認落庫（表1＋表2全域冷凍鎖＋熱庫移除＋自動補新單一次寫定），絕不走背景排隊造成重整回彈！
       if (reqType === 'RETURN_POOL') {
-        var cdTxt = (cooldownMode === 'BLACKLIST') ? '永不聯絡（黑名單封鎖）' : ((cooldownMode === 'FREEZE_180D') ? '半年後再聯絡（全域冷凍 180 天）' : '公海全域冷凍 30 天');
+        var cdTxt = (cooldownMode === 'BLACKLIST') ? '永不聯絡（黑名單封鎖）' : (cooldownMode === 'HALF_YEAR_LOCK' ? '半年後再通知（專屬鎖定本人）' : (cooldownMode === 'SELF_REF_QUEUE' ? '自引流撤銷再追蹤（本人專屬排隊）' : '一般撤銷・全域冷凍 90 天'));
         var retPayload = {
           staffCode: APP.staffCode,
           lineUid: APP.lineUid,
           phone: APP.phone,
           caseId: caseId,
           cooldownMode: cooldownMode,
+          recontactDate: canRecontactDate,
+          followUpDays: canFollowUpDays,
           reason: reason
         };
         v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload);
