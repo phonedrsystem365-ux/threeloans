@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.2 劉總決策戰情室・第一波止血提速＋浮動總查＋黑名單解封</title>
+  <title>三貸同堂｜V9.3.3 劉總決策戰情室・全功能整合＋四層排隊＋22關自動實測</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -1065,11 +1065,11 @@
             <div id="v925HealthReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
           <div style="background:#FDF7EC;border:2px solid #B87B3E;border-radius:12px;padding:12px;">
-            <div style="font-size:14px;font-weight:900;color:#4A3728;margin-bottom:4px;">🤖 V9.0 一鍵全流程自動沙盒實測（Auto-UAT 15 大關）</div>
+            <div style="font-size:14px;font-weight:900;color:#4A3728;margin-bottom:4px;">🤖 V9.3.3 一鍵全流程＋效能自動沙盒實測（Auto-UAT 22 大關）</div>
             <div style="font-size:12.5px;color:#6E5A49;margin-bottom:9px;line-height:1.55;">
-              無須準備真實客戶！按下後由智能管家於隔離沙盒自動實測：<b>熱庫連線、async_jobs 不掉單、電話三合一防重、直編詳情、免簽初評、滿水位 30➔31➔32➔31➔30➔29➔30 雙軌破頂與消化不補位、節點 3 收件必填、出水庫秒隱藏、90 天冷歸檔與私密 Drive／財務回歸</b>，結束後 100% 自動清場零殘留！
+              無須準備真實客戶！按下後於隔離沙盒自動實測 <b>22 大關</b>（原 15 大關＋<b>核心寫入速度警戒、90天冷凍防迴轉與前手紀錄留存、破頂強派雙端清理、黑名單解封回公海、半年鎖／自引流排隊優先補位／離職改公司引流、逾時督導排除無主公海與舊退件作廢移出、B區合計與「介紹人」正名</b>），結束後自動清場零殘留！
             </div>
-            <button type="button" id="btnRunV9AutoUat" class="btn btn-gold boss-only" onclick="execV9AutoUat()">🤖 一鍵啟動全流程自動實測（約 20～40 秒）</button>
+            <button type="button" id="btnRunV9AutoUat" class="btn btn-gold boss-only" onclick="execV9AutoUat()">🤖 一鍵啟動 22 大關全流程自動實測（約 25～50 秒）</button>
             <div id="v9AutoUatReportBox" class="hidden" style="margin-top:12px;"></div>
           </div>
         </div>
@@ -3594,8 +3594,20 @@
             abKv('送件日／對保日與方式', (d.submitDate || '-') + '／' + (d.signDate || '-') + (d.signMethod ? (' (' + d.signMethod + ')') : '')) +
             abKv('一撥日／二撥日', (d.firstDisbDate || '-') + '／' + (d.secondDisbDate || '-')) +
             abKv('代收總額／代墊加收', fmtMoney(d.totalCollected) + '／' + (d.advanceFee || '無')) +
-            abKv('再追蹤年月／建檔時間', (d.retrackYm || '未設定') + '／' + (String(d.createdAt || '').substring(0, 16) || '-')) +
-            abKv('匯入公司款項明細', d.remittanceDetail || '未填寫', true) +
+            abKv('再追蹤日期', d.retrackYm || '未設定') +
+            abKv('報件建檔時間', String(d.createdAt || '').substring(0, 16) || '-') +
+            (function() {
+              var rawRm = String(d.remittanceDetail || '').trim();
+              var mDt = rawRm.match(/匯款日[:：]\s*([^｜|]+)/), mTm = rawRm.match(/時間[:：]\s*([^｜|]+)/), mAmt = rawRm.match(/金額[:：]\s*([^｜|]+)/), mL5 = rawRm.match(/末五碼[:：]\s*([^｜|]+)/), mMo = rawRm.match(/備註[:：]\s*(.+)$/);
+              if (mDt || mTm || mL5) {
+                return abKv('匯款日期', mDt ? mDt[1].trim() : '未填') +
+                       abKv('匯款時間', mTm ? mTm[1].trim() : '未填') +
+                       abKv('匯款金額', mAmt ? mAmt[1].trim() : '未填') +
+                       abKv('帳號末五碼', mL5 ? mL5[1].trim() : '未填') +
+                       (mMo ? abKv('匯款備註', mMo[1].trim(), true) : '');
+              }
+              return abKv('匯入公司款項明細', rawRm || '未填寫', true);
+            })() +
             abKv('A/B 區拆帳備註', d.abSplitMemo || '無', true) +
             abKvHtml('六節點綁定人員（表 5）',
               '📣 引流：<b>' + esc(rRoles.referral) + '</b>｜📞 接流：<b>' + esc(rRoles.intake) + '</b>｜💼 經辦：<b>' + esc(rRoles.handler) + '</b><br>' +
@@ -3604,7 +3616,10 @@
               '會計初審：' + (d.accountingStatus || '-') + (d.accountingAuditor ? ('（' + d.accountingAuditor + ' ' + String(d.accountingAuditedAt || '').substring(5, 16) + '）') : '') +
               '｜劉總終審：' + (d.bossFinalStatus || '-') + (d.bossFinalAuditor ? ('（' + d.bossFinalAuditor + ' ' + String(d.bossFinalAuditedAt || '').substring(5, 16) + '）') : ''), true) +
           '</div>' +
-          '<div class="ab-sub-list"><b>🧾 B 區代收逐項明細：</b><br>' + bItemsListHtml + '</div>' +
+          '<div class="ab-sub-list">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;"><b>🧾 B 區代收逐項明細：</b><span style="background:#E6F4F9;color:#124557;border:1.5px solid #8DC2D6;padding:3px 10px;border-radius:999px;font-weight:900;font-size:13px;">🅱️ B 區合計金額：' + fmtMoney(d.bSectionTotal) + '</span></div>' +
+            bItemsListHtml +
+          '</div>' +
           extRefHtml +
         '</div>'
       );
@@ -3700,10 +3715,10 @@
               abKv('客戶來源／入庫類型', (pc.source || '-') + '／' + (pc.intakeChannel || '標準')) +
               abKv('申辦類別／需求金額', (pc.loanType || '-') + (pc.loanNote ? (' (' + pc.loanNote + ')') : '') + '／' + (pc.demandWan ? (pc.demandWan + ' 萬') : '-')) +
               abKv('正式簽約狀態／初評時間', (pc.formalSignStatus || '未觸發') + '／' + (String(pc.firstEvalAt || '').substring(0, 16) || '-')) +
-              abKv('經辦／收件業務', (pc.handler || '-') + '／' + (pc.collector || '-')) +
+              abKv('經辦／收件業務', (pc.handler || '-') + '／' + ((pc.collector && pc.collector !== '未指定') ? pc.collector : '介紹人')) +
               abKv('引流／接流人員', (pc.referral || '-') + '／' + (pc.intake || '-')) +
               abKv('單位主管／部門主管', (pc.unitMgr || '-') + '／' + (pc.deptMgr || '-')) +
-              abKv('再聯絡日期／再追蹤年月', (pc.nextContactDate || '-') + '／' + (pc.retrackYm || '-')) +
+              abKv('再聯絡日期／再追蹤日期', (pc.nextContactDate || '-') + '／' + (pc.retrackYm || '-')) +
               abKv('初評備註', pc.initNote || '無', true) +
               abKv('經辦過程摘要', pc.handlingSummary || '無', true) +
               abKv('最後回報摘要（' + (String(pc.lastUpdateAt || '').substring(5, 16) || '-') + '）', pc.lastSummary || '無', true) +
