@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.2 兩大數位表單（退件免重寫直接修正＋手機自動帶入案號防重）</title>
+  <title>三貸同堂｜V9.3.3 兩大數位表單（一格一項防誤填＋填寫規範說明＋精準再追蹤）</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -358,6 +358,13 @@
     .tl-item { position: relative; background: #FCF9F4; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 9px; font-size: 13px; }
     .tl-item::before { content: ""; position: absolute; left: -24px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--milk-tea-deep); border: 2px solid #FFFFFF; }
     .ext-ref-box { background: #F5F3FF; border: 1.5px solid #C4B5FD; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .field-tip { font-size: 11.5px; color: #7A6A5B; margin-top: 3px; line-height: 1.45; font-weight: 600; }
+    .split-panel { background: #FAF7F2; border: 1.5px solid #DFC4A3; border-radius: 11px; padding: 10px 11px; margin-bottom: 11px; }
+    .split-panel-title { font-size: 13px; font-weight: 900; color: #5C4735; margin-bottom: 7px; }
+    .day-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .day-chip { background: #FFFFFF; border: 1px solid #C8A882; color: #5C4735; border-radius: 999px; padding: 3px 9px; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .day-chip:hover { background: #FDF7EC; border-color: #9A5B1F; }
+    .b-total-banner { display: flex; justify-content: space-between; align-items: center; background: #E6F4F9; border: 2px solid #72B2C9; border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -503,16 +510,27 @@
         </div>
         <div class="form-group"><label>通訊或公司地址</label><input type="text" id="cfCompAddr" placeholder="公司或指定收件地址"></div>
         <div class="grid-2">
-          <div class="form-group"><label>行業別與職稱</label><input type="text" id="cfJobTitle" placeholder="例：科技業／工程師"></div>
           <div class="form-group">
-            <label>現職年資（年／月）</label>
+            <label>行業別</label>
+            <input type="text" id="cfIndustry" placeholder="例：科技業、餐飲業、製造業" oninput="syncJobTitleHidden()">
+            <div class="field-tip">💡 只填「行業類別」，職稱請填右側獨立格子</div>
+          </div>
+          <div class="form-group">
+            <label>職稱</label>
+            <input type="text" id="cfTitle" placeholder="例：工程師、店長、作業員" oninput="syncJobTitleHidden()">
+            <div class="field-tip">💡 只填「目前職務名稱」（勿與行業別合併）</div>
+          </div>
+          <input type="hidden" id="cfJobTitle">
+        </div>
+        <div class="form-group">
+          <label>現職年資（請分開選擇「年」與「月」）</label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
               <select id="cfTenureYears" onchange="syncTenureHidden()"></select>
               <select id="cfTenureMonths" onchange="syncTenureHidden()"></select>
             </div>
             <input type="hidden" id="cfTenure">
+            <div class="field-tip">💡 選填目前任職公司之年資，未滿一年請選「0 年」並選月數</div>
           </div>
-        </div>
         <div class="grid-2">
           <div class="form-group"><label>月收入－轉帳 (元)</label><input type="number" id="cfIncTransfer" placeholder="如 48000"></div>
           <div class="form-group"><label>月收入－領現 (元)</label><input type="number" id="cfIncCash" placeholder="如 0"></div>
@@ -615,7 +633,21 @@
         </div>
         <div class="grid-2">
           <div class="form-group"><label>送件日期</label><input type="date" id="dfSubmitDate"></div>
-          <div class="form-group"><label>🔔 再追蹤年月（到期自動喚醒二次開發）</label><input type="month" id="dfRetrackYm"></div>
+          <div class="form-group">
+            <label>🔔 再追蹤日期（精準年月日／幾天後再聯繫）</label>
+            <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px;">
+              <input type="date" id="dfRetrackDate" onchange="syncDealRetrackFromDate()">
+              <input type="number" id="dfFollowUpDays" min="1" max="730" placeholder="幾天後(如30)" oninput="syncDealRetrackFromDays(this.value)">
+            </div>
+            <div class="day-chip-row">
+              <button type="button" class="day-chip" onclick="setDealFollowUpDays(7)">+7天</button>
+              <button type="button" class="day-chip" onclick="setDealFollowUpDays(30)">+30天</button>
+              <button type="button" class="day-chip" onclick="setDealFollowUpDays(90)">+90天</button>
+              <button type="button" class="day-chip" onclick="setDealFollowUpDays(180)">+半年(180天)</button>
+            </div>
+            <div class="field-tip">💡 左格選確切日期（YYYY-MM-DD），或右格直接填「幾天後」自動換算日期</div>
+            <input type="hidden" id="dfRetrackYm">
+          </div>
         </div>
         <div class="grid-3">
           <div class="form-group"><label>對保日期</label><input type="date" id="dfSignDate"></div>
@@ -692,14 +724,35 @@
           </div>
           <div id="dfLegacyIntroWarn" class="srv-diff-alert" style="margin-top:0;margin-bottom:9px;"></div>
           <div id="bSectionGrid" class="b-item-grid" style="margin-bottom:10px;"></div>
+          <div class="b-total-banner">
+            <div>
+              <div style="font-size:13.5px;font-weight:900;color:#124557;">🅱️ B 區代收合計金額（不計業績・自動加總）</div>
+              <div style="font-size:11.5px;color:#3B6E80;">勾選上方任一 B 區代收項目並填純數字金額，系統即時加總</div>
+            </div>
+            <div id="dfBTotalBigDisplay" style="font-size:20px;font-weight:900;color:#124557;">NT$ 0</div>
+          </div>
           <div class="grid-2">
-            <div class="form-group" style="margin-bottom:0;"><label>B 區代收總額（自動加總，元）</label><input type="number" id="dfTotalCollected" value="0" readonly></div>
-            <div class="form-group" style="margin-bottom:0;"><label>A/B 區拆帳補充備註</label><input type="text" id="dfAbSplitMemo" placeholder="選填：如其他代收細目說明"></div>
+            <div class="form-group" style="margin-bottom:0;"><label>B 區代收合計金額（元・系統自動計算）</label><input type="number" id="dfTotalCollected" value="0" readonly></div>
+            <div class="form-group" style="margin-bottom:0;"><label>A/B 區拆帳補充備註</label><input type="text" id="dfAbSplitMemo" placeholder="例：代書費實支實付、對保費明細說明"><div class="field-tip">💡 選填：僅填補充說明文字，勿重複填寫金額</div></div>
           </div>
         </div>
-        <div class="grid-2">
-          <div class="form-group"><label>✅ 完款日期（填入後推進「完成」並送交會計初審 ➔ 劉總終審）</label><input type="date" id="dfPaidOffDate"></div>
-          <div class="form-group"><label>匯入公司款項明細（末五碼／日期金額）</label><input type="text" id="dfRemitDetail" placeholder="例：12/01 匯入公司戶 $120,000（末五碼 88213）"></div>
+        <div class="form-group">
+          <label>✅ 完款日期（填入後推進「完成」並送交會計初審 ➔ 劉總終審）</label>
+          <input type="date" id="dfPaidOffDate">
+          <div class="field-tip">💡 客戶尚未完款請留空（系統存為在途進度）；已完款請選確切完款日送審</div>
+        </div>
+        <div class="split-panel">
+          <div class="split-panel-title">🏦 匯入公司款項明細（請分格填寫，勿把時間與末五碼合在同一格）</div>
+          <div class="grid-2">
+            <div class="form-group"><label>匯款日期</label><input type="date" id="dfRemitDate" onchange="syncRemitDetailHidden()"><div class="field-tip">💡 選擇實際匯入公司帳戶的日期</div></div>
+            <div class="form-group"><label>匯款時間（時:分）</label><input type="time" id="dfRemitTime" onchange="syncRemitDetailHidden()"><div class="field-tip">💡 填寫匯款憑證上的時間（例：14:35）</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>實際匯款金額（純數字・元）</label><input type="number" id="dfRemitAmt" min="0" placeholder="例：120000" oninput="syncRemitDetailHidden()"><div class="field-tip">💡 請填純數字台幣金額（勿加逗號或「萬」）</div></div>
+            <div class="form-group"><label>匯款帳號末五碼（純 5 碼數字）</label><input type="text" id="dfRemitLast5" maxlength="5" inputmode="numeric" placeholder="例：88213" oninput="this.value=this.value.replace(/\D/g,'').slice(0,5);syncRemitDetailHidden()"><div class="field-tip">💡 只填匯出帳號最後 5 位數字，方便會計核帳</div></div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;"><label>匯款補充備註（選填）</label><input type="text" id="dfRemitMemo" placeholder="例：匯入玉山公司戶、分兩筆匯款" oninput="syncRemitDetailHidden()"><div class="field-tip">💡 若有分筆匯款或特殊說明再填寫此欄</div></div>
+          <input type="hidden" id="dfRemitDetail">
         </div>
         <div class="sub-block-title">三、介紹費／外部轉介獎金（A 區服務費減項・會計核銷）與私密存封拍照</div>
         <div class="ext-ref-box">
@@ -727,8 +780,14 @@
                 <option value="custom">自訂金額</option>
               </select>
             </div>
-            <div class="form-group"><label>外部轉介獎金 (元)</label><input type="number" id="dfIntroFee" value="0" min="0" oninput="onExtRefAmtManual()"></div>
-            <div class="form-group"><label>轉介者銀行帳號</label><input type="text" id="dfIntroBank" placeholder="銀行代碼＋帳號"></div>
+            <div class="form-group"><label>外部轉介獎金 (元)</label><input type="number" id="dfIntroFee" value="0" min="0" oninput="onExtRefAmtManual()"><div class="field-tip">💡 純數字台幣（元）</div></div>
+            <div class="form-group"><label>轉介者銀行代碼 (3碼)</label><input type="text" id="dfIntroBankCode" maxlength="3" inputmode="numeric" placeholder="例：808" oninput="this.value=this.value.replace(/\D/g,'').slice(0,3);syncIntroBankHidden()"><div class="field-tip">💡 只填 3 碼銀行代碼</div></div>
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label>轉介者銀行帳號（純數字帳號，勿含銀行代碼與橫線）</label>
+            <input type="text" id="dfIntroBankAcct" inputmode="numeric" placeholder="例：0123456789012" oninput="this.value=this.value.replace(/[^0-9]/g,'');syncIntroBankHidden()">
+            <div class="field-tip">💡 開頭有 0 請照實輸入，系統已鎖定純文字防吃 0</div>
+            <input type="hidden" id="dfIntroBank">
           </div>
           <div id="dfExtRefHint" style="font-size:12px;color:#5B21B6;font-weight:700;">💡 選擇 20%～30% 或自訂金額，系統將自動自 A 區業績母數中扣減介紹費。</div>
         </div>
@@ -1095,6 +1154,111 @@
       if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
       else if (d.length === 9 && d.indexOf('9') === 0) d = '0' + d;
       return d;
+    }
+    // ==================== V9.3.3 W2-03/W2-05 一格一項拆格與再追蹤年月日同步工具 ====================
+    function addDaysToTodayYmd(days) {
+      var d = new Date(Date.now() + Math.round(Number(days || 0)) * 86400000);
+      var y = d.getFullYear(), m = ('0' + (d.getMonth() + 1)).slice(-2), dd = ('0' + d.getDate()).slice(-2);
+      return y + '-' + m + '-' + dd;
+    }
+    function setDealFollowUpDays(days) {
+      var inp = document.getElementById('dfFollowUpDays');
+      if (inp) inp.value = String(days);
+      syncDealRetrackFromDays(days);
+    }
+    function syncDealRetrackFromDays(daysVal) {
+      var n = Number(daysVal || 0);
+      if (n > 0 && isFinite(n)) {
+        var ymd = addDaysToTodayYmd(n);
+        if (document.getElementById('dfRetrackDate')) document.getElementById('dfRetrackDate').value = ymd;
+        if (document.getElementById('dfRetrackYm')) document.getElementById('dfRetrackYm').value = ymd;
+      }
+    }
+    function syncDealRetrackFromDate() {
+      var ymd = (document.getElementById('dfRetrackDate') || {}).value || '';
+      if (document.getElementById('dfRetrackYm')) document.getElementById('dfRetrackYm').value = ymd;
+      var daysEl = document.getElementById('dfFollowUpDays');
+      if (daysEl && /^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+        var diff = Math.round((new Date(ymd + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+        daysEl.value = diff > 0 ? String(diff) : '';
+      }
+    }
+    function setDealRetrackValue(rawVal) {
+      var s = String(rawVal || '').trim();
+      var ymd = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : (/^\d{4}-\d{2}$/.test(s) ? (s + '-01') : '');
+      if (document.getElementById('dfRetrackDate')) document.getElementById('dfRetrackDate').value = ymd;
+      if (document.getElementById('dfRetrackYm')) document.getElementById('dfRetrackYm').value = s || ymd;
+      if (document.getElementById('dfFollowUpDays')) document.getElementById('dfFollowUpDays').value = '';
+      if (ymd) syncDealRetrackFromDate();
+    }
+    function syncJobTitleHidden() {
+      var ind = (document.getElementById('cfIndustry') || {}).value ? document.getElementById('cfIndustry').value.trim() : '';
+      var ttl = (document.getElementById('cfTitle') || {}).value ? document.getElementById('cfTitle').value.trim() : '';
+      var out = (ind && ttl) ? (ind + '／' + ttl) : (ind || ttl);
+      if (document.getElementById('cfJobTitle')) document.getElementById('cfJobTitle').value = out;
+      return out;
+    }
+    function setJobTitleSplit(rawVal) {
+      var s = String(rawVal || '').trim();
+      var parts = s ? s.split(/[\/／|｜]+/).map(function(x) { return x.trim(); }).filter(Boolean) : [];
+      if (document.getElementById('cfIndustry')) document.getElementById('cfIndustry').value = parts[0] || '';
+      if (document.getElementById('cfTitle')) document.getElementById('cfTitle').value = parts.slice(1).join(' ');
+      if (document.getElementById('cfJobTitle')) document.getElementById('cfJobTitle').value = s;
+    }
+    function syncRemitDetailHidden() {
+      var dt = (document.getElementById('dfRemitDate') || {}).value || '';
+      var tm = (document.getElementById('dfRemitTime') || {}).value || '';
+      var amt = (document.getElementById('dfRemitAmt') || {}).value || '';
+      var l5 = (document.getElementById('dfRemitLast5') || {}).value || '';
+      var mo = (document.getElementById('dfRemitMemo') || {}).value ? document.getElementById('dfRemitMemo').value.trim() : '';
+      var parts = [];
+      if (dt) parts.push('匯款日:' + dt);
+      if (tm) parts.push('時間:' + tm);
+      if (amt) parts.push('金額:$' + Number(amt).toLocaleString());
+      if (l5) parts.push('末五碼:' + l5);
+      if (mo) parts.push('備註:' + mo);
+      var out = parts.join('｜');
+      if (document.getElementById('dfRemitDetail')) document.getElementById('dfRemitDetail').value = out;
+      return out;
+    }
+    function setRemitDetailSplit(rawVal) {
+      var s = String(rawVal || '').trim();
+      var setV = function(id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; };
+      if (!s) {
+        setV('dfRemitDate', ''); setV('dfRemitTime', ''); setV('dfRemitAmt', ''); setV('dfRemitLast5', ''); setV('dfRemitMemo', ''); setV('dfRemitDetail', '');
+        return;
+      }
+      var mDt = s.match(/匯款日[:：]\s*(\d{4}-\d{2}-\d{2})/), mTm = s.match(/時間[:：]\s*(\d{2}:\d{2})/), mAmt = s.match(/金額[:：]\s*\$?([\d,]+)/), mL5 = s.match(/末五碼[:：]\s*(\d{5})/), mMo = s.match(/備註[:：]\s*(.+)$/);
+      if (mDt || mTm || mAmt || mL5) {
+        setV('dfRemitDate', mDt ? mDt[1] : '');
+        setV('dfRemitTime', mTm ? mTm[1] : '');
+        setV('dfRemitAmt', mAmt ? mAmt[1].replace(/,/g, '') : '');
+        setV('dfRemitLast5', mL5 ? mL5[1] : '');
+        setV('dfRemitMemo', mMo ? mMo[1].trim() : '');
+      } else {
+        setV('dfRemitDate', ''); setV('dfRemitTime', ''); setV('dfRemitAmt', ''); setV('dfRemitLast5', '');
+        setV('dfRemitMemo', s);
+      }
+      setV('dfRemitDetail', s);
+    }
+    function syncIntroBankHidden() {
+      var cd = (document.getElementById('dfIntroBankCode') || {}).value ? document.getElementById('dfIntroBankCode').value.trim() : '';
+      var ac = (document.getElementById('dfIntroBankAcct') || {}).value ? document.getElementById('dfIntroBankAcct').value.trim() : '';
+      var out = (cd && ac) ? (cd + '-' + ac) : (cd || ac);
+      if (document.getElementById('dfIntroBank')) document.getElementById('dfIntroBank').value = out;
+      return out;
+    }
+    function setIntroBankSplit(rawVal) {
+      var s = String(rawVal || '').trim();
+      var m = s.match(/^(\d{3})[\-\s\/／]+([0-9]+)$/);
+      if (m) {
+        if (document.getElementById('dfIntroBankCode')) document.getElementById('dfIntroBankCode').value = m[1];
+        if (document.getElementById('dfIntroBankAcct')) document.getElementById('dfIntroBankAcct').value = m[2];
+      } else {
+        if (document.getElementById('dfIntroBankCode')) document.getElementById('dfIntroBankCode').value = '';
+        if (document.getElementById('dfIntroBankAcct')) document.getElementById('dfIntroBankAcct').value = s.replace(/\D/g, '');
+      }
+      if (document.getElementById('dfIntroBank')) document.getElementById('dfIntroBank').value = s;
     }
     function clearFormsPhoneMatchHints() {
       ['cfPhoneMatchHint', 'dfPhoneMatchHint'].forEach(function(id) {
@@ -1662,9 +1826,10 @@
           '<div class="grid-2" style="margin-bottom:6px;">' +
           '<input type="text" id="veh_brand_' + v + '" placeholder="廠牌 (例:Toyota)">' +
           '<input type="text" id="veh_cc_' + v + '" placeholder="CC數 (例:1800cc)">' +
-          '</div><div class="grid-2">' +
-          '<input type="text" id="veh_model_' + v + '" placeholder="車型/年份">' +
-          '<input type="text" id="veh_plate_' + v + '" placeholder="車牌號碼">' +
+          '</div><div class="grid-3">' +
+          '<input type="text" id="veh_model_' + v + '" placeholder="車型 (例:Altis)">' +
+          '<input type="text" id="veh_year_' + v + '" placeholder="出廠年份 (例:2022)">' +
+          '<input type="text" id="veh_plate_' + v + '" placeholder="車牌號碼 (例:ABC-1234)">' +
           '</div></div>';
       }
       document.getElementById('vehRowsContainer').innerHTML = vehHtml;
@@ -1678,7 +1843,10 @@
           '</div><div class="grid-3">' +
           '<input type="text" id="ln_term_' + l + '" placeholder="年期/總期數">' +
           '<input type="number" id="ln_mpay_' + l + '" placeholder="月付金(元)">' +
-          '<input type="text" id="ln_rate_bal_' + l + '" placeholder="利率% / 餘額(萬)">' +
+          '<input type="text" id="ln_rate_' + l + '" placeholder="利率% (例:4.5%)">' +
+          '</div><div class="grid-2" style="margin-top:6px;">' +
+          '<input type="number" step="0.1" id="ln_bal_' + l + '" placeholder="目前貸款餘額(萬)">' +
+          '<input type="hidden" id="ln_rate_bal_' + l + '">' +
           '</div></div>';
       }
       document.getElementById('loanRowsContainer').innerHTML = loanHtml;
@@ -1976,7 +2144,7 @@
         document.getElementById('dfProduct').value = c.loanType || '';
         document.getElementById('dfApprovedWan').value = c.amountWan || '';
         applyAutoModeFromProduct(c.loanType || '');
-        document.getElementById('dfRetrackYm').value = c.retrackYm || '';
+        setDealRetrackValue(c.nextContactDate || c.retrackYm || '');
         document.getElementById('dfBindRef').value = c.referralCode || '';
         document.getElementById('dfBindIntake').value = c.intakeCode || c.handlerCode || STATE.data.staff.code;
         document.getElementById('dfBindHandler').value = c.handlerCode || STATE.data.staff.code;
@@ -2089,7 +2257,7 @@
       document.getElementById('cfCompAddr').value = f['通訊或公司地址'] || '';
       document.getElementById('cfCompName').value = f['公司名稱'] || '';
       document.getElementById('cfCompTel').value = f['公司電話'] || '';
-      document.getElementById('cfJobTitle').value = f['行業別與職稱'] || '';
+      setJobTitleSplit(f['行業別與職稱'] || '');
       setTenureFromText(f['工作年資'] || '');
       document.getElementById('cfIncCash').value = f['月收入_現金'] || '';
       document.getElementById('cfIncTransfer').value = f['月收入_轉帳'] || '';
@@ -2125,7 +2293,9 @@
           if (document.getElementById('veh_brand_' + n)) {
             document.getElementById('veh_brand_' + n).value = it.brand || '';
             document.getElementById('veh_cc_' + n).value = it.cc || '';
-            document.getElementById('veh_model_' + n).value = it.model || '';
+            var vmParts = String(it.model || '').split(/[\/／|｜]+/);
+            document.getElementById('veh_model_' + n).value = (it.modelOnly !== undefined ? it.modelOnly : (vmParts[0] || '')).trim();
+            if (document.getElementById('veh_year_' + n)) document.getElementById('veh_year_' + n).value = (it.year !== undefined ? it.year : (vmParts[1] || '')).trim();
             document.getElementById('veh_plate_' + n).value = it.plate || '';
           }
         });
@@ -2141,6 +2311,9 @@
             document.getElementById('ln_paid_' + n).value = it.paidTerms || '';
             document.getElementById('ln_term_' + n).value = it.totalTerm || '';
             document.getElementById('ln_mpay_' + n).value = it.monthlyPay || '';
+            var rbParts = String(it.rateAndBalance || '').split(/[\/／|｜]+/);
+            if (document.getElementById('ln_rate_' + n)) document.getElementById('ln_rate_' + n).value = (it.rate !== undefined ? it.rate : (rbParts[0] || '')).trim();
+            if (document.getElementById('ln_bal_' + n)) document.getElementById('ln_bal_' + n).value = (it.balance !== undefined ? it.balance : String(rbParts[1] || '').replace(/[^\d.]/g, '')).trim();
             document.getElementById('ln_rate_bal_' + n).value = it.rateAndBalance || '';
           }
         });
@@ -2164,7 +2337,9 @@
         document.getElementById('dfFrontComm').value = 0;
         document.getElementById('dfBackComm').value = 0;
         if (document.getElementById('dfIntroName')) document.getElementById('dfIntroName').value = '';
-        if (document.getElementById('dfIntroBank')) document.getElementById('dfIntroBank').value = '';
+        setIntroBankSplit('');
+        setRemitDetailSplit('');
+        setDealRetrackValue('');
         if (document.getElementById('dfIntroFee')) document.getElementById('dfIntroFee').value = 0;
         if (document.getElementById('dfExtRefSource')) document.getElementById('dfExtRefSource').value = '';
         if (document.getElementById('dfExtRefPct')) document.getElementById('dfExtRefPct').value = '0';
@@ -2201,7 +2376,7 @@
       document.getElementById('dfWindow').value = d['送件窗口'] || '';
       document.getElementById('dfSubmitDate').value = String(d['送件日期'] || '').substring(0, 10);
       document.getElementById('dfApprovedWan').value = d['核准額度萬'] || '';
-      document.getElementById('dfRetrackYm').value = d['再追蹤年月'] || '';
+      setDealRetrackValue(d['再追蹤年月'] || '');
       document.getElementById('dfSignDate').value = String(d['對保日期'] || '').substring(0, 10);
       document.getElementById('dfSignMethod').value = d['對保方式'] || '自對';
       document.getElementById('dfFeeMethod').value = d['收費方式'] || '現收';
@@ -2229,10 +2404,10 @@
         applyAutoModeFromProduct(d['產品專案名稱'] || '');
       }
       document.getElementById('dfTotalCollected').value = d['代收總額'] || 0;
-      document.getElementById('dfRemitDetail').value = d['匯入公司款項明細'] || '';
+      setRemitDetailSplit(d['匯入公司款項明細'] || '');
       document.getElementById('dfPaidOffDate').value = String(d['完款日期'] || '').substring(0, 10);
       document.getElementById('dfIntroName').value = d['外部轉介者姓名'] || d['介紹人姓名'] || '';
-      document.getElementById('dfIntroBank').value = d['介紹人銀行帳號'] || '';
+      setIntroBankSplit(d['介紹人銀行帳號'] || '');
       var extSrcEl = document.getElementById('dfExtRefSource');
       if (extSrcEl) ensureSelectHasOption('dfExtRefSource', d['外部轉介來源管道'] || '');
       if (extSrcEl && !d['外部轉介來源管道']) extSrcEl.value = '';
@@ -2493,6 +2668,7 @@
       if (aBadge) aBadge.textContent = 'A 區母數 $' + net.toLocaleString();
       if (bBadge) bBadge.textContent = 'B 區合計 $' + bData.total.toLocaleString();
       if (bSumTxt) bSumTxt.textContent = '🅱️ B 區代收(不計業績)：NT$ ' + bData.total.toLocaleString();
+      var bBigEl = document.getElementById('dfBTotalBigDisplay'); if (bBigEl) bBigEl.textContent = 'NT$ ' + bData.total.toLocaleString();
       document.getElementById('dfNetCommDisplay').textContent = 'NT$ ' + net.toLocaleString();
       var bkEl = document.getElementById('dfABreakdownTxt');
       if (bkEl) {
@@ -2551,8 +2727,10 @@
         var br = document.getElementById('veh_brand_' + v).value.trim();
         var cc = document.getElementById('veh_cc_' + v).value.trim();
         var md = document.getElementById('veh_model_' + v).value.trim();
+        var yr = document.getElementById('veh_year_' + v) ? document.getElementById('veh_year_' + v).value.trim() : '';
+        var mdFull = (md && yr) ? (md + '／' + yr) : (md || yr);
         var pl = document.getElementById('veh_plate_' + v).value.trim();
-        if (br || cc || md || pl) vehItems.push({ brand: br, cc: cc, model: md, plate: pl });
+        if (br || cc || mdFull || pl) vehItems.push({ brand: br, cc: cc, model: mdFull, modelOnly: md, year: yr, plate: pl });
       }
       var loanItems = [];
       for (var l = 1; l <= 7; l++) {
@@ -2561,8 +2739,10 @@
         var lp = document.getElementById('ln_paid_' + l).value.trim();
         var lt = document.getElementById('ln_term_' + l).value.trim();
         var lmp = document.getElementById('ln_mpay_' + l).value.trim();
-        var lrb = document.getElementById('ln_rate_bal_' + l).value.trim();
-        if (lb || la || lmp) loanItems.push({ bank: lb, amount: la, paidTerms: lp, totalTerm: lt, monthlyPay: lmp, rateAndBalance: lrb });
+        var lr = document.getElementById('ln_rate_' + l) ? document.getElementById('ln_rate_' + l).value.trim() : '';
+        var lbal = document.getElementById('ln_bal_' + l) ? document.getElementById('ln_bal_' + l).value.trim() : '';
+        var lrb = (lr || lbal) ? ((lr || '-') + ' / ' + (lbal ? (lbal + '萬') : '-')) : '';
+        if (lb || la || lmp || lr || lbal) loanItems.push({ bank: lb, amount: la, paidTerms: lp, totalTerm: lt, monthlyPay: lmp, rate: lr, balance: lbal, rateAndBalance: lrb });
       }
       setLoading(true, '儲存客戶資料表、封存舊軌跡並通知主管...');
       google.script.run
@@ -2622,7 +2802,7 @@
           companyAddress: document.getElementById('cfCompAddr').value,
           companyName: document.getElementById('cfCompName').value,
           companyPhone: document.getElementById('cfCompTel').value,
-          jobTitle: document.getElementById('cfJobTitle').value,
+          jobTitle: syncJobTitleHidden(),
           tenure: document.getElementById('cfTenure').value,
           tenureYears: document.getElementById('cfTenureYears').value,
           tenureMonths: document.getElementById('cfTenureMonths').value,
@@ -2733,7 +2913,9 @@
           submitWindow: document.getElementById('dfWindow').value,
           submitDate: document.getElementById('dfSubmitDate').value,
           approvedWan: document.getElementById('dfApprovedWan').value,
-          retrackYm: document.getElementById('dfRetrackYm').value,
+          retrackYm: (document.getElementById('dfRetrackDate') && document.getElementById('dfRetrackDate').value) || document.getElementById('dfRetrackYm').value,
+          retrackDate: document.getElementById('dfRetrackDate') ? document.getElementById('dfRetrackDate').value : '',
+          followUpDays: document.getElementById('dfFollowUpDays') ? document.getElementById('dfFollowUpDays').value : '',
           signDate: document.getElementById('dfSignDate').value,
           signMethod: document.getElementById('dfSignMethod').value,
           feeMethod: document.getElementById('dfFeeMethod').value,
@@ -2748,10 +2930,10 @@
           totalCollected: bData.total,
           bSectionItems: bData.items,
           abSplitMemo: document.getElementById('dfAbSplitMemo') ? document.getElementById('dfAbSplitMemo').value.trim() : '',
-          remittanceDetail: document.getElementById('dfRemitDetail').value,
+          remittanceDetail: syncRemitDetailHidden(),
           paidOffDate: paidOffDate,
           introducerName: document.getElementById('dfIntroName').value,
-          introducerBank: document.getElementById('dfIntroBank').value,
+          introducerBank: syncIntroBankHidden(),
           introducerFee: document.getElementById('dfIntroFee').value,
           extRefName: document.getElementById('dfIntroName').value,
           extRefSource: document.getElementById('dfExtRefSource') ? document.getElementById('dfExtRefSource').value : '',
