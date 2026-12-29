@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.3 劉總決策戰情室・全功能整合＋四層排隊＋22關自動實測</title>
+  <title>三貸同堂｜V9.3.4 劉總決策戰情室・帳務口徑統一＋全庫修復＋表7單筆作廢版</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -612,8 +612,8 @@
           </div>
           <div class="grid-3" style="margin-bottom:8px;">
             <select id="wfFilterNode" onchange="renderWorkflowCases()">
-              <option value="">全部十節點</option><option value="洽談">1. 洽談</option><option value="委託">2. 委託</option>
-              <option value="收件">3. 收件</option><option value="進件">4. 進件</option><option value="照會">5. 照會</option>
+              <option value="">全部十節點</option><option value="接單">1. 接單</option><option value="經辦">2. 經辦</option>
+              <option value="收件">3. 收件</option><option value="送件">4. 送件</option><option value="照會">5. 照會</option>
               <option value="核准">6. 核准</option><option value="對保">7. 對保</option><option value="撥款">8. 撥款</option>
               <option value="完成">9. 完成</option><option value="結案">10. 結案</option>
             </select>
@@ -1200,7 +1200,7 @@
     var RAW_PARAMS = parseUrlParams();
     var SAVED_SESSION = {};
     try { SAVED_SESSION = JSON.parse(localStorage.getItem(STAFF_STORAGE_KEY) || '{}') || {}; } catch (e) {}
-    var ALL_NODES = ['洽談', '委託', '收件', '進件', '照會', '核准', '對保', '撥款', '完成', '結案'];
+    var ALL_NODES = ['接單', '經辦', '收件', '送件', '照會', '核准', '對保', '撥款', '完成', '結案'];
     var ALL_STATUSES = ['持續追蹤', '補件', '已結案', '撤銷', '黑名單封鎖', '無效門號(空號/停話)'];
     var DEFAULT_ORG_TREE = { '總部': ['總管理處'], '行政部': ['會計', '法務', '總務', '行政', '人事', '企劃'], '業務部': ['業務一組', '業務二組'] };
     var DEFAULT_DUTY_OPTS = ['經辦', '接流', '單位主管', '部門主管', '人事', '會計', '法務', '企劃', '總務', '行政', '劉總'];
@@ -1472,7 +1472,7 @@
           if (!res || !res.success) return showToast((res && res.message) || '黑名單狀態更新失敗');
           clearAllBossSwrCache();
           showToast(res.message || (isLock ? '🚫 已列入黑名單並隱藏公海' : '✅ 已解除黑名單並移回公海'));
-          if (document.getElementById('modalGlobalSearch') && document.getElementById('modalGlobalSearch').classList.contains('show') && (document.getElementById('gsKeyword') || {}).value) {
+          if (document.getElementById('modalGlobalSearch') && document.getElementById('modalGlobalSearch').classList.contains('open') && (document.getElementById('gsKeyword') || {}).value) {
             runGlobalClientSearch();
           }
           reloadWarRoom(null, { silent: true, forceRefresh: false });
@@ -1498,7 +1498,7 @@
           if (!r || !r.success) return showToast((r && r.message) || '還原失敗');
           clearAllBossSwrCache();
           showToast(r.message || '🔓 已還原誤撤銷案件');
-          if (document.getElementById('modalGlobalSearch') && document.getElementById('modalGlobalSearch').classList.contains('show') && (document.getElementById('gsKeyword') || {}).value) {
+          if (document.getElementById('modalGlobalSearch') && document.getElementById('modalGlobalSearch').classList.contains('open') && (document.getElementById('gsKeyword') || {}).value) {
             runGlobalClientSearch();
           }
           reloadWarRoom(null, { silent: true, forceRefresh: false });
@@ -1944,7 +1944,7 @@
       var funnel = wf.stageFunnel || [];
       document.getElementById('wfStageFunnel').innerHTML = funnel.length === 0 ? '<div style="color:#7A6A5B;font-size:13.5px;text-align:center;">尚無漏斗資料</div>' : funnel.map(function(f, idx) {
         var fillCls = (idx === funnel.length - 1) ? 'green' : (idx >= 5 ? 'gold' : '');
-        return '<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:13px;gap:6px;color:#3E3024;"><b>' + (idx + 1) + '. ' + esc(f.stage) + '</b><span style="color:#5C4735;">到達 <b>' + f.reachedCount + '</b> 件（' + f.reachRatePct + '%）｜關卡轉換 ' + f.stepConvPct + '%' + (f.stage !== '結案完款' ? ('｜現停 ' + f.currentCount + ' 件・均停 ' + f.avgStayDays + ' 天') : '') + '</span></div><div class="bar-mini"><div class="bar-mini-fill ' + fillCls + '" style="width:' + Math.max(3, f.reachRatePct) + '%"></div></div></div>';
+        return '<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:13px;gap:6px;color:#3E3024;"><b>' + (idx + 1) + '. ' + esc(f.stage) + '</b><span style="color:#5C4735;">到達 <b>' + f.reachedCount + '</b> 件（' + f.reachRatePct + '%）｜關卡轉換 ' + f.stepConvPct + '%' + (f.stage !== '結案' ? ('｜現停 ' + f.currentCount + ' 件・均停 ' + f.avgStayDays + ' 天') : '') + '</span></div><div class="bar-mini"><div class="bar-mini-fill ' + fillCls + '" style="width:' + Math.max(3, f.reachRatePct) + '%"></div></div></div>';
       }).join('');
 
       var unitSel = document.getElementById('wfFilterUnit'), prevUnit = unitSel.value;
@@ -2022,7 +2022,7 @@
         var cardStyle = isVoided ? 'border:1.5px dashed #F3A6A6;background:#FFF8F8;opacity:0.78;' : 'border:1.5px solid #E6D9C8;background:#FFFDF9;';
         return '<div style="' + cardStyle + 'border-radius:12px;padding:11px;margin-bottom:9px;font-size:13px;"><div style="display:flex;justify-content:space-between;gap:6px;"><b style="color:#3E3024;' + (isVoided ? 'text-decoration:line-through;' : '') + '">' + esc(cm['客戶姓名']) + '｜母數 ' + fmtMoney(cm['實際總佣收母數']) + '</b><span class="badge ' + (isVoided ? 'badge-red' : (isPaid ? 'badge-ok' : 'badge-gold')) + '">' + esc(payStTxt) + '</span></div>' +
           '<div style="color:#5C4735;margin-top:5px;line-height:1.68;">📣 引流：' + esc(cm['引流_得獎人與金額']) + '<br>📞 接流：' + esc(cm['接流_得獎人與金額']) + '<br>💼 經辦：' + esc(cm['經辦_得獎人與金額']) + '<br>🎖️ 單位主管：' + esc(unitMgrTxt) + '<br>🏢 部門主管：' + esc(deptMgrTxt) + '<br>👑 總經理：' + esc(bossTxt) + (Number(cm['動態級距加碼獎金'] || 0) > 0 ? ('｜級距加碼：' + esc(cm['動態級距加碼比例'])) : '') + '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + (!isVoided && !isPaid && u.isBoss ? '<button class="btn btn-success btn-sm" onclick="markCommPaid(\'' + esc(cm['算獎單號']) + '\')">✅ 標記已核發並推播通知</button>' : '') + (cmDealNo ? '<button type="button" class="btn btn-audit-inspect btn-sm" onclick="openAuditBundleModal(\'' + esc(cmDealNo) + '\',\'VIEW\')">🔎 核對全案</button>' : '') + (cmCaseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(cmCaseId) + '\',\'\')">📄 調閱簽約</button>' : '') + (cmDealNo ? '<button type="button" class="btn btn-outline btn-sm" onclick="openBossSecureReceipt(\'' + esc(cmDealNo) + '\')">📸 調閱存封</button>' : '') + '</div></div>';
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + (!isVoided && !isPaid && u.isBoss ? '<button class="btn btn-success btn-sm" onclick="markCommPaid(\'' + esc(cm['算獎單號']) + '\')">✅ 標記已核發並推播通知</button>' : '') + (cmDealNo ? '<button type="button" class="btn btn-audit-inspect btn-sm" onclick="openAuditBundleModal(\'' + esc(cmDealNo) + '\',\'VIEW\')">🔎 核對全案</button>' : '') + (cmCaseId ? '<button type="button" class="btn btn-vault btn-sm" onclick="openBossSecurePdf(\'' + esc(cmCaseId) + '\',\'\')">📄 調閱簽約</button>' : '') + (cmDealNo ? '<button type="button" class="btn btn-outline btn-sm" onclick="openBossSecureReceipt(\'' + esc(cmDealNo) + '\')">📸 調閱存封</button>' : '') + (!isVoided && canAcct && cm['算獎單號'] ? '<button type="button" class="btn btn-outline btn-sm" style="border-color:#C53030;color:#9B1C1C;" onclick="execVoidCommissionRecord(\'' + esc(cm['算獎單號']) + '\',\'' + esc(cm['客戶姓名'] || '') + '\')">🗑️ 沖銷作廢</button>' : '') + '</div></div>';
       }).join('');
 
       renderPhase3AuditPanels(res);
@@ -2187,6 +2187,25 @@
         })
         .withFailureHandler(function(err) { releaseActionLock('markPaid_' + commId); setLoading(false); showToast('核發異常：' + err.message); })
         .Dept06_apiMarkCommissionPaid({ bossCode: BOSS.staffCode, commId: commId });
+    }
+    function execVoidCommissionRecord(commId, clientName, refreshSpdAfter) {
+      var reason = prompt('🗑️ 確定將【' + (clientName || '') + ' (' + commId + ')】之《表 7》算獎單標記為「已沖銷作廢」嗎？\n（例如：12/8 試打測試帳作廢；原紀錄仍保留於表 7 並寫入表 2 稽核，總榜與業績明細將即時扣除）', '歷史試打測試單作廢沖銷');
+      if (reason === null) return;
+      reason = String(reason || '').trim();
+      if (!reason) return showToast('請填寫沖銷作廢原因');
+      if (!acquireActionLock('voidComm_' + commId)) return;
+      setLoading(true, '正在將表 7 算獎單標記已沖銷作廢並寫入表 2 稽核...');
+      google.script.run
+        .withSuccessHandler(function(r) {
+          releaseActionLock('voidComm_' + commId); setLoading(false);
+          if (!r || !r.success) return showToast((r && r.message) || '沖銷作廢失敗');
+          clearAllBossSwrCache();
+          showToast(r.message || '🗑️ 已沖銷作廢該筆算獎單');
+          if (refreshSpdAfter && typeof fetchStaffPerfDetailNow === 'function') fetchStaffPerfDetailNow();
+          reloadWarRoom(null, { silent: true, forceRefresh: true });
+        })
+        .withFailureHandler(function(err) { releaseActionLock('voidComm_' + commId); setLoading(false); showToast('沖銷作廢異常：' + err.message); })
+        .Dept06_apiVoidCommissionRecord({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, commId: commId, reason: reason });
     }
     function saveBossParams() {
       if (!acquireActionLock('saveBossParams', 'btnSaveBossParams')) return;
@@ -3205,7 +3224,7 @@
           if (!r || !r.success) return showToast((r && r.message) || '作廢歸檔失敗');
           clearAllBossSwrCache();
           showToast(r.message || '🗑️ 已移出待修正清冊');
-          loadAuditDealsList(false);
+          reloadWarRoom(null, { silent: true, forceRefresh: true });
         })
         .withFailureHandler(function(err) { releaseActionLock('dismiss_' + dealNo); setLoading(false); showToast('作廢歸檔異常：' + err.message); })
         .Phase3_apiDismissRejectedDeal({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone, dealNo: dealNo, reason: reason });
@@ -3300,7 +3319,7 @@
           var list = r.records || [];
           window.__GS_CASE_CACHE = {};
           if (!list.length) { box.innerHTML = '<div style="color:#7A6A5B;text-align:center;padding:16px;">掃描全庫 ' + Number(r.totalScanned || 0) + ' 筆，查無符合「' + esc(kw) + '」之客戶。</div>'; return; }
-          var canBl = Boolean((BOSS.data && BOSS.data.user && (BOSS.data.user.isBoss || BOSS.data.user.isWhitelisted)) || (getBossCapabilities && getBossCapabilities().canManageBlacklist));
+          var canBl = Boolean(BOSS.data && BOSS.data.user && (BOSS.data.user.isBoss || BOSS.data.user.isWhitelisted || (BOSS.data.user.capabilities && BOSS.data.user.capabilities.canManageBlacklist)));
           var phoneFreq = {};
           list.forEach(function(item) {
             window.__GS_CASE_CACHE[item.caseId] = item;
@@ -3379,22 +3398,28 @@
         .withSuccessHandler(function(r) {
           if (!r || !r.success) { document.getElementById('spdSummaryBanner').textContent = '⚠️ ' + ((r && r.message) || '載入失敗'); return; }
           var sm = r.summary || {};
+          var settledCnt = Number(sm.settledDealCount !== undefined ? sm.settledDealCount : sm.dealCount || 0);
+          var transitCnt = Number(sm.inTransitDealCount || 0);
           document.getElementById('spdSummaryBanner').innerHTML =
-            '📅 區間：<b>' + esc((r.period && r.period.label) || '全期') + '</b>｜參與案件：<b>' + Number(sm.dealCount || 0) + ' 筆</b><br>' +
+            '📅 區間：<b>' + esc((r.period && r.period.label) || '全期') + '</b>｜已算獎完款：<b>' + settledCnt + ' 筆</b>' + (transitCnt > 0 ? ('（另有在途 ' + transitCnt + ' 筆）') : '') + '<br>' +
             '💼 經辦業績母數（服務費－介紹費＋前佣）：<b style="color:#145C41;">' + fmtMoney(sm.handledASection) + '</b>｜📣 引流業績母數：<b>' + fmtMoney(sm.referredASection) + '</b><br>' +
-            '🏅 累計個人分潤：<b style="color:#9A5B1F;">' + fmtMoney(sm.totalBonus) + '</b>（已核發 ' + fmtMoney(sm.paidBonus) + '｜待核發 ' + fmtMoney(sm.pendingBonus) + '）';
+            '🏅 累計個人分潤：<b style="color:#9A5B1F;">' + fmtMoney(sm.totalBonus) + '</b>（已核發 ' + fmtMoney(sm.paidBonus) + '｜待核發 ' + fmtMoney(sm.pendingBonus) + '｜與總榜 100% 一致）';
           var list = r.deals || [];
+          var canVoidSpd = Boolean(BOSS.data && BOSS.data.user && (BOSS.data.user.isBoss || (BOSS.data.user.capabilities && BOSS.data.user.capabilities.canAuditAccounting)));
           document.getElementById('spdBody').innerHTML = list.length === 0
             ? '<div style="text-align:center;color:#7A6A5B;padding:16px;">此區間尚無報件與分潤紀錄。</div>'
             : list.map(function(d) {
-                return '<div class="audit-card">' +
-                  '<div style="display:flex;justify-content:space-between;gap:6px;"><b>' + esc(d.clientName) + '｜' + esc(d.productName) + '</b><span class="badge ' + (d.isApproved ? 'badge-ok' : 'badge-gray') + '">' + esc(d.auditStatus) + '</span></div>' +
+                var voidBtnSpd = (canVoidSpd && d.commId && d.isTable7Only)
+                  ? ('<div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" style="border-color:#C53030;color:#9B1C1C;padding:4px 9px;font-size:11.5px;" onclick="execVoidCommissionRecord(\'' + esc(d.commId) + '\',\'' + esc(d.clientName || '') + '\', true)">🗑️ 沖銷作廢此筆表7測試算獎單</button></div>')
+                  : '';
+                return '<div class="audit-card"' + (d.isTable7Only ? ' style="border-color:#E3B26B;background:#FFFBF2;"' : '') + '>' +
+                  '<div style="display:flex;justify-content:space-between;gap:6px;"><b>' + esc(d.clientName) + '｜' + esc(d.productName) + '</b><span class="badge ' + (d.isTable7Only ? 'badge-gold' : (d.isApproved ? 'badge-ok' : 'badge-gray')) + '">' + esc(d.auditStatus) + '</span></div>' +
                   '<div style="font-size:12px;color:#5C4735;margin-top:4px;line-height:1.6;">' +
                     '🔖 單號：' + esc(d.dealNo) + '｜完款：' + esc(d.paidOffDate) + '｜角色：<b>' + esc((d.rolesHit || []).join('＋')) + '</b><br>' +
                     '🅰️ A 區業績：<b>' + fmtMoney(d.aSectionBase) + '</b>（服務費 ' + fmtMoney(d.serviceFeeAmount) + (d.extRefBonus > 0 ? ('－介紹費 ' + fmtMoney(d.extRefBonus)) : '') + '＋前佣 ' + fmtMoney(d.frontComm) + (d.backComm > 0 ? ('；後佣 ' + fmtMoney(d.backComm) + ' 不計業績') : '') + '）｜🅱️ B 區代收：' + fmtMoney(d.bSectionTotal) + '<br>' +
                     (d.extRefBonus > 0 ? ('💸 介紹費／轉介獎金（已自 A 區扣減）：' + fmtMoney(d.extRefBonus) + '（' + esc(d.extRefName || '-') + '）<br>') : '') +
                     '🏅 個人實得分潤：<b style="color:#9A5B1F;">' + fmtMoney(d.myBonus) + '</b>（' + esc((d.myNodes || []).join('＋') || '待結算') + '｜' + esc(d.payStatus) + '）' +
-                  '</div></div>';
+                  '</div>' + voidBtnSpd + '</div>';
               }).join('');
         })
         .withFailureHandler(function(err) { document.getElementById('spdSummaryBanner').textContent = '連線異常：' + err.message; })
