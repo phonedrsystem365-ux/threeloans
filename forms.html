@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.3 兩大數位表單（一格一項防誤填＋填寫規範說明＋精準再追蹤）</title>
+  <title>三貸同堂｜V9.3.4 兩大數位表單（修復清單語法錯誤＋作廢標記＋總裁破頂識別）</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -3026,13 +3026,16 @@
             var bTot = Number(d['B區_代收款總額'] || 0);
             var accSt = String(d['會計初審狀態'] || '無須審核(在途)');
             var bossSt = String(d['劉總終審狀態'] || '');
-            var isRej = (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1 || accSt.indexOf('沖銷') !== -1 || bossSt.indexOf('沖銷') !== -1);
-            var isDone = (bossSt.indexOf('已核准') !== -1 || String(d['算獎拋轉狀態'] || '').indexOf('已拋轉算獎') !== -1);
-            var badgeCls = isRej ? 'badge-red' : (isDone ? 'badge-ok' : 'badge-blue');
-            var badgeTxt = isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt);
-            return '<div class="record-item">' +
-              '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
-              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('－介紹費 $' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString()) : '') + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (Number(d['後佣金額'] || 0) > 0 ? ('；後佣 $' + Number(d['後佣金額'] || 0).toLocaleString() + '不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
+            var commSt = String(d['算獎拋轉狀態'] || '');
+            var isVoid = /(已作廢歸檔|作廢)/.test(accSt + bossSt + commSt);
+            var isRej = !isVoid && (accSt.indexOf('退件') !== -1 || bossSt.indexOf('退件') !== -1 || accSt.indexOf('沖銷') !== -1 || bossSt.indexOf('沖銷') !== -1);
+            var isDone = !isVoid && (bossSt.indexOf('已核准') !== -1 || commSt.indexOf('已拋轉算獎') !== -1);
+            var badgeCls = isVoid ? 'badge-gray' : (isRej ? 'badge-red' : (isDone ? 'badge-ok' : 'badge-blue'));
+            var badgeTxt = isVoid ? '🗑️ 已作廢歸檔' : (isRej ? '↩️ 退件修正' : (isDone ? '✅ 雙審核准算獎' : accSt));
+            var backCommVal = Number(d['後佣金額'] || 0);
+            return '<div class="record-item"' + (isVoid ? ' style="opacity:0.72;border-style:dashed;"' : '') + '>' +
+              '<div style="display:flex;justify-content:space-between;gap:8px;"><b style="color:#3E3024;' + (isVoid ? 'text-decoration:line-through;' : '') + '">' + esc(d['客戶姓名']) + '｜' + esc(d['產品專案名稱']) + '</b><span class="badge ' + badgeCls + '">' + esc(badgeTxt) + '</span></div>' +
+              '<div style="font-size:13px;color:#5C4735;margin-top:4px;">核准 ' + esc(d['核准額度萬'] || '-') + ' 萬｜費率 ' + esc(d['服務費率百分比']) + '%｜🅰️ A 區業績 <b style="color:#9A5B1F;">$' + aBase.toLocaleString() + '</b>（服務費 $' + Number(d['服務費金額'] || 0).toLocaleString() + (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('－介紹費 $' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString()) : '') + '＋前佣 $' + Number(d['前佣金額'] || 0).toLocaleString() + (backCommVal > 0 ? ('；後佣 $' + backCommVal.toLocaleString() + ' 不計業績') : '') + '）｜🅱️ B 區代收 <b style="color:#1E5F74;">$' + bTot.toLocaleString() + '</b>' +
               (Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0) > 0 ? ('<br><span style="color:#5B21B6;font-weight:800;">💸 外部轉介獎金：$' + Number(d['外部轉介獎金金額'] || d['介紹人回佣金額'] || 0).toLocaleString() + '（' + esc(d['外部轉介者姓名'] || d['介紹人姓名'] || '-') + '｜' + esc(d['轉介獎金發放狀態'] || '待發放') + '）</span>') : '') +
               (String(d['服務費差異標記'] || '').indexOf('手動調整') !== -1 ? ('<br><span style="color:#9A3412;font-weight:800;">⚠️ ' + esc(d['服務費差異標記']) + '</span>') : '') + '<br>' +
               '雙審狀態：會計「' + esc(accSt) + '」／劉總「' + esc(bossSt || '-') + '」｜' + esc(d['算獎拋轉狀態'] || '') +
@@ -3197,7 +3200,7 @@
       var nodeTxt = v9NormalizeNodeLabel((fbDoc && fbDoc.currentNode) || (baseCase && baseCase.currentNode) || '接單');
       var collector = String((fbDoc && fbDoc.collectorStaffCode) || '').trim().toUpperCase();
       var intakeCh = String((fbDoc && fbDoc.intakeChannel) || '').trim();
-      var chLabel = intakeCh === 'SELF_REFERRAL' ? '🔥 線上自引流' : (intakeCh === 'SELF_CREATED' ? '✍️ 線下自開發' : '🎲 公海派單');
+      var chLabel = intakeCh === 'BOSS_FORCE_OVERFLOW' ? '👑 總裁特派破頂' : (intakeCh === 'SELF_REFERRAL' ? '🔥 線上自引流' : (intakeCh === 'SELF_CREATED' ? '✍️ 線下自開發' : '🎲 公海派單'));
       var summary = String((fbDoc && fbDoc.handlingSummary) || '').trim();
       var loanCats = (fbDoc && Array.isArray(fbDoc.loanCategories) && fbDoc.loanCategories.length)
         ? fbDoc.loanCategories.join('、')
