@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.3 極速行動工作台・三軌冷凍排隊＋精準再追蹤版</title>
+  <title>三貸同堂｜V9.3.4 極速行動工作台・冷凍快選對齊＋防鎖塞車優化版</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -2082,7 +2082,7 @@
       if (bCdWrap) {
         bCdWrap.classList.toggle('hidden', !(scope === 'MY' && (actionType === 'CLOSE' || actionType === 'CANCEL')));
         var bCdSel = document.getElementById('batchCooldownMode');
-        if (bCdSel) bCdSel.value = 'FREEZE_30D';
+        if (bCdSel) bCdSel.value = 'FREEZE_90D';
       }
       openModal('modalBatchAction');
     }
@@ -2167,7 +2167,7 @@
           caseIds: caseIds,
           actionType: actionType,
           onlyPendingCancel: (scope === 'PENDING' && actionType === 'CANCEL'),
-          cooldownMode: (document.getElementById('batchCooldownMode') ? document.getElementById('batchCooldownMode').value : '30D'),
+          cooldownMode: (document.getElementById('batchCooldownMode') ? document.getElementById('batchCooldownMode').value : 'FREEZE_90D'),
           reason: reason
         });
     }
@@ -2337,10 +2337,18 @@
         showToast('⏰ 已帶入方便聯絡時段：' + tagText);
         return;
       }
-      if (specialAction === 'SET_FREEZE_30D' || specialAction === 'SET_FREEZE_180D' || specialAction === 'SET_BLACKLIST') {
+      var modeActionMap = {
+        'SET_FREEZE_90D': 'FREEZE_90D',
+        'SET_FREEZE_30D': 'FREEZE_90D',
+        'SET_HALF_YEAR_LOCK': 'HALF_YEAR_LOCK',
+        'SET_FREEZE_180D': 'HALF_YEAR_LOCK',
+        'SET_SELF_REF_QUEUE': 'SELF_REF_QUEUE',
+        'SET_BLACKLIST': 'BLACKLIST'
+      };
+      if (modeActionMap[specialAction]) {
         var cdSel = document.getElementById('canCooldownMode');
         if (cdSel) {
-          cdSel.value = specialAction.replace('SET_', '');
+          cdSel.value = modeActionMap[specialAction];
           onCanCooldownModeChange();
         }
         appendQuickTagText(targetId, tagText);
@@ -2381,10 +2389,11 @@
       }
       var canBox = document.getElementById('canQuickChipsBox');
       if (canBox) {
-        var cHtml = '<div class="qs-grp-lbl">⚡ 常用聯繫結果（點選自動連動冷凍／黑名單）：</div><div class="qs-row">' +
-          '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'未接多次／轉語音\',\'SET_FREEZE_30D\')">未接多次（冷凍30天）</button>' +
-          '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'暫無資金需求\',\'SET_FREEZE_30D\')">暫無需求（冷凍30天）</button>' +
-          '<button type="button" class="qs-chip warn" onclick="onQuickTagClick(\'canReason\',\'客戶約半年後再聯繫\',\'SET_FREEZE_180D\')">📅 半年後再聯繫（180天）</button>' +
+        var cHtml = '<div class="qs-grp-lbl">⚡ 常用聯繫結果（點選自動連動 V9.3.4 三軌冷凍／黑名單）：</div><div class="qs-row">' +
+          '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'未接多次／轉語音\',\'SET_FREEZE_90D\')">未接多次（冷凍90天）</button>' +
+          '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'暫無資金需求\',\'SET_FREEZE_90D\')">暫無需求（冷凍90天）</button>' +
+          '<button type="button" class="qs-chip warn" onclick="onQuickTagClick(\'canReason\',\'客戶約半年後再聯繫\',\'SET_HALF_YEAR_LOCK\')">📅 半年後再通知（專屬鎖）</button>' +
+          '<button type="button" class="qs-chip ok" onclick="onQuickTagClick(\'canReason\',\'自引流客戶先暫緩，到期再追蹤\',\'SET_SELF_REF_QUEUE\')">🔁 自引流排隊</button>' +
           '<button type="button" class="qs-chip danger" onclick="onQuickTagClick(\'canReason\',\'客戶明確拒訪，要求永不聯絡\',\'SET_BLACKLIST\')">🚫 明確拒訪（黑名單）</button>' +
           '<button type="button" class="qs-chip ok" onclick="onQuickTagClick(\'canReason\',\'已傳簡訊留聯絡方式\',\'\')">已傳簡訊</button>' +
           '</div>';
@@ -2661,7 +2670,7 @@
             closeModal('modalReport');
             showToast('⚡ 0.1秒已即時落庫！背景同步試算表中');
             v9AfterNodeReportUi(caseId, finalNode, finalStatus, note, collectorCode, clientPhone, '⚡ 進度已於 0.1 秒極速落庫，後端正於背景同步表 1 與主管通知！', null);
-            try { google.script.run.V9_apiProcessAsyncJobs({ limit: 15 }); } catch (bgErr) {}
+            v9KickAsyncRefillWorker(15);
           })
           .catch(function() {
             v9FallbackGasNodeReport(caseId, node, status, note, collectorCode, clientPhone, reqPayload);
@@ -2804,7 +2813,7 @@
             }
             showToast('⚡ 0.1秒已送出審批申請！背景推播總部中');
             showNextStepModal({ title: '⚡ ' + (reqType === 'TRANSFER' ? '轉派' : '撤銷') + '申請已於 0.1 秒送出審批', desc: '系統已即時登錄申請並於背景推播通知總部審批窗口。', extraTone: 'gold', extraHtml: '⏳ 核准後系統會自動遮罩原電話、釋出空位並依雙軌水位規則補位。', actions: [{ label: '🌊 回到「我的水位」', btnClass: 'btn-gold', onClick: function() { switchTab('my'); } }, { label: '📣 前往「分享引流」', btnClass: 'btn-line', onClick: function() { switchTab('share'); } }] });
-            try { google.script.run.V9_apiProcessAsyncJobs({ limit: 15 }); } catch (bgErr) {}
+            v9KickAsyncRefillWorker(15);
           })
           .catch(function() {
             v9FallbackGasCancelRequest(caseId, reqType, tag, reason, reqPayload);
@@ -2815,17 +2824,26 @@
       v9FallbackGasCancelRequest(caseId, reqType, tag, reason, reqPayload);
     }
 
-    // V9.3.2 W1-01：非同步背景觸發補位佇列（完全不卡住業務畫面，補位新單於 2～5 秒內透過熱庫監聽秒現）
-    function v9KickAsyncRefillWorker() {
+    // V9.3.4 防鎖塞車優化：合併連點背景補位請求（1.8 秒防抖＋單一飛行中節流，徹底杜絕多筆併發搶鎖）
+    var V9_REFILL_KICK_TIMER = null;
+    var V9_REFILL_IN_FLIGHT = false;
+    function v9KickAsyncRefillWorker(limitOpt) {
       try {
-        setTimeout(function() {
+        if (V9_REFILL_KICK_TIMER) clearTimeout(V9_REFILL_KICK_TIMER);
+        V9_REFILL_KICK_TIMER = setTimeout(function() {
+          V9_REFILL_KICK_TIMER = null;
+          if (V9_REFILL_IN_FLIGHT) return;
+          V9_REFILL_IN_FLIGHT = true;
           google.script.run
             .withSuccessHandler(function() {
+              V9_REFILL_IN_FLIGHT = false;
               if (!V9_FB.ready) reloadDashboard(null, { silent: true, forceRefresh: true });
             })
-            .withFailureHandler(function() {})
-            .V9_apiProcessAsyncJobs({ limit: 8 });
-        }, 450);
+            .withFailureHandler(function() {
+              V9_REFILL_IN_FLIGHT = false;
+            })
+            .V9_apiProcessAsyncJobs({ limit: Number(limitOpt || 10) });
+        }, 1800);
       } catch (e) {}
     }
     function v9FallbackGasReturnPool(caseId, cooldownMode, cdTxt, retPayload) {
@@ -3428,8 +3446,8 @@
             releaseActionLock('editDetails_' + caseId, 'btnSaveCaseDetails');
             closeModal('modalEditDetails');
             v9PatchLocalCaseFields(caseId, payload);
-            showToast('⚡ 已儲存！詳細資料已於 0.1 秒落庫並背景同步試算表');
-            try { google.script.run.Dept04_apiUpdateCaseDetails(payload); } catch (e) {}
+            showToast('⚡ 已儲存！詳細資料已於 0.1 秒落庫並排入背景單向同步試算表');
+            v9KickAsyncRefillWorker(12);
           })
           .catch(function() {
             v9FallbackGasUpdateDetails(payload);
