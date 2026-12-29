@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜客戶服務、雲端官網與五重防偽簽單中心</title>
+  <title>三貸同堂｜V9.3.4 客戶服務、雲端官網與五重防偽簽單中心</title>
   <meta property="og:type" content="website">
   <meta property="og:title" content="三貸同堂｜免費額度初評與雲端服務中心">
   <meta property="og:description" content="專業有價・信任無價｜初步評估不拉聯徵、核准對保前 0 元收費、全程保密。">
@@ -293,9 +293,9 @@
           <div class="field-hint">必填：系統會自動清除空白與橫線，核准前全程保密</div>
         </div>
         <div class="form-group">
-          <label>申辦貸款類別（9 大標準類別・可複選・選填）</label>
+          <label>申辦貸款類別（10 大標準類別・可複選・選填）</label>
           <div id="leadLoanCatGrid" class="loan-cat-grid"></div>
-          <input type="hidden" id="leadTopic" value="信貸">
+          <input type="hidden" id="leadTopic" value="信用貸款">
           <div class="field-hint">可點選一項或多項需求類別，不確定可留空由專員為您規劃</div>
         </div>
         <div class="form-group">
@@ -328,7 +328,7 @@
         <p style="font-size:14.5px;color:#7A6A5B;margin-top:0;">
           本系統採「手機號碼 ＋ LINE 專屬 UID」雙重實名驗證保護個資。登入後可查詢 10 節點即時申辦進度、安全調閱下載防偽電子合約 PDF 及自主更新個人資料。
         </p>
-        <div class="form-group"><label>實名手機號碼（10 碼）*</label><input type="tel" id="loginPhone" maxlength="10" placeholder="請輸入留單時填寫的 09xxxxxxxx"></div>
+        <div class="form-group"><label>實名手機號碼（10 碼）*</label><input type="tel" id="loginPhone" maxlength="16" placeholder="請輸入留單時填寫的 09xxxxxxxx" onblur="this.value=normalizeClientPhone(this.value)"></div>
         <button id="btnClientLogin" class="btn btn-navy" onclick="doClientLogin(false)">🔓 實名驗證並查詢我的服務履歷</button>
       </div>
 
@@ -349,7 +349,7 @@
           <p style="font-size:13px;color:#7C4D16;background:#FDF7EC;border:1px solid #E6D2B5;padding:9px 11px;border-radius:10px;margin-top:0;">
             🔒 為確保申辦安全與法規遵循，更新時系統將自動將您修改前之舊資料連同時間永久封存於歷史軌跡庫（只增不改）。
           </p>
-          <div class="form-group"><label>更新聯絡手機號碼</label><input type="tel" id="updPhone" maxlength="10"></div>
+          <div class="form-group"><label>更新聯絡手機號碼</label><input type="tel" id="updPhone" maxlength="16" placeholder="09xxxxxxxx" onblur="this.value=normalizeClientPhone(this.value)"></div>
           <div class="form-group"><label>最新住家／通訊地址</label><input type="text" id="updAddress" placeholder="縣市、鄉鎮市區、路街門牌"></div>
           <div class="form-group"><label>目前任職公司名稱</label><input type="text" id="updCompany" placeholder="公司行號或自營名稱"></div>
           <div class="form-group"><label>行業別與職稱</label><input type="text" id="updJob" placeholder="例如：製造業／工程師"></div>
@@ -378,7 +378,7 @@
         <div id="esignContractText" class="contract-scroll">正在載入正式契約條款...</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="form-group"><label>立約客戶姓名 *</label><input type="text" id="esignName" placeholder="真實姓名"></div>
-          <div class="form-group"><label>實名驗證手機 *</label><input type="tel" id="esignPhone" maxlength="10" placeholder="09xxxxxxxx"></div>
+          <div class="form-group"><label>實名驗證手機 *</label><input type="tel" id="esignPhone" maxlength="16" placeholder="09xxxxxxxx" onblur="this.value=normalizeClientPhone(this.value);updateCheckPills();"></div>
         </div>
         <div class="form-group"><label>核准額度／服務費確認摘要（委託契約可維持預設）</label><input type="text" id="esignAmountSummary" value="初步評估不拉聯徵，核准對保前 0 元收費"></div>
         <div id="gpsStatusBox" class="gps-box pending">
@@ -489,7 +489,7 @@
       try { var savedUid = sessionStorage.getItem('TL_CLIENT_UID'); if (savedUid) RAW_PARAMS.uid = savedUid; } catch (e) {}
     }
     var V8_PROGRESS_STEPS = ['接單', '經辦', '收件', '送件', '照會', '核准', '對保', '撥款', '完成', '結案'];
-    var V9_LOAN_CATEGORIES = ['信貸', '房貸', '車貸', '汽機車貸款', '手機貸款', '商品貸款', '債務整合', '債務協商', '債務更生'];
+    var V9_LOAN_CATEGORIES = ['房屋貸款', '汽車貸款', '信用貸款', '機車貸款', '企業貸款', '債務整合', '民間二胎', '民間信貸', '商品貸款', '手機貸款'];
     function normalizeClientPhone(raw) {
       var d = String(raw || '').replace(/[０-９]/g, function(ch) { return String.fromCharCode(ch.charCodeAt(0) - 65248); }).replace(/\D/g, '');
       if (d.indexOf('8869') === 0 && d.length === 12) d = '0' + d.substring(3);
@@ -508,7 +508,7 @@
     function toggleLeadLoanCat(el) {
       el.classList.toggle('active');
       var arr = getSelectedLeadLoanCats();
-      document.getElementById('leadTopic').value = arr.length ? arr.join(',') : '信貸';
+      document.getElementById('leadTopic').value = arr.length ? arr.join(',') : '信用貸款';
     }
     function getSelectedLeadLoanCats() {
       var box = document.getElementById('leadLoanCatGrid'); if (!box) return [];
@@ -551,7 +551,7 @@
 
     window.addEventListener('DOMContentLoaded', function() {
       showProductInfo('credit');
-      renderLeadLoanCatChips(['信貸']);
+      renderLeadLoanCatChips(['信用貸款']);
       if (STATE.refCode) {
         var refInpInit = document.getElementById('leadRefCode');
         if (refInpInit) refInpInit.value = STATE.refCode;
@@ -889,7 +889,7 @@
       if (!acquireActionLock('submitLead', 'btnSubmitLead')) return;
 
       var selCats = getSelectedLeadLoanCats();
-      var loanTypeStr = selCats.length ? selCats.join(',') : (document.getElementById('leadTopic').value.trim() || '信貸');
+      var loanTypeStr = selCats.length ? selCats.join(',') : (document.getElementById('leadTopic').value.trim() || '信用貸款');
       var loanExtraStr = document.getElementById('leadLoanExtra') ? document.getElementById('leadLoanExtra').value.trim() : '';
 
       setLoading(true, '⚡ 正在安全留存您的初評資料（本階段免簽名）...');
@@ -1050,7 +1050,7 @@
         .withFailureHandler(function(err) { releaseActionLock('updateProfile', 'btnSubmitProfile'); setLoading(false); showToast('更新異常：' + err.message); })
         .Dept03_apiUpdateClientProfile({
           caseId: STATE.activeCaseId, clientId: STATE.activeClientId, lineUid: STATE.lineUid,
-          newPhone: document.getElementById('updPhone').value.trim(),
+          newPhone: normalizeClientPhone(document.getElementById('updPhone').value),
           homeAddress: document.getElementById('updAddress').value.trim(),
           companyName: document.getElementById('updCompany').value.trim(),
           jobTitle: document.getElementById('updJob').value.trim(),
