@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.4 極速行動工作台・冷凍快選對齊＋防鎖塞車優化版</title>
+  <title>三貸同堂｜V9.3.5 極速行動工作台・破冰冷凍聯防＋公海舊單沿用＋表2白話軌跡版</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -1380,6 +1380,74 @@
     }
 
     // ==================== V8.0 Phase 1 經手軌跡與黑名單封鎖 ====================
+    // V9.3.5 表 2 軌跡白話中文化解析器（終結 JSON 程式碼與 MODE:FREEZE_90D 原文洗版）
+    function tlFormatReadableVal(rawVal, fieldName) {
+      var s = (rawVal === undefined || rawVal === null) ? '' : String(rawVal).trim();
+      if (!s) return '(空)';
+      var f = String(fieldName || '');
+      if (f === '公海防回抽冷卻鎖' || /^MODE:[A-Z0-9_]+\|/.test(s)) {
+        var modeM = s.match(/MODE:([A-Z0-9_]+)/), untilM = s.match(/UNTIL:([^|]+)/), stM = s.match(/STAFF:([^|]+)/), rsnM = s.match(/REASON:(.+)$/);
+        var mMap = {
+          'FREEZE_90D': '全域冷凍 90 天', 'FREEZE_30D': '全域冷凍 30 天', 'FREEZE_180D': '冷凍 180 天',
+          'HALF_YEAR_LOCK': '半年後再通知（專屬鎖）', 'SELF_REF_QUEUE': '自引流專屬排隊',
+          'CLOSED_FOLLOWUP_LOCK': '已結案再追蹤', 'BLACKLIST': '永久黑名單封鎖',
+          'PERMANENT': '永不回抽（原業務）', 'UNBLOCK': '解除冷凍／黑名單鎖',
+          'UNBLOCK_RESIGN': '離職釋回解鎖', 'UNBLOCK_CONSUMED': '到期回補解鎖'
+        };
+        var mTxt = (modeM && mMap[modeM[1]]) ? mMap[modeM[1]] : (modeM ? modeM[1] : s);
+        var parts = ['🛡️ ' + mTxt];
+        if (untilM && untilM[1] && untilM[1] !== 'NONE' && untilM[1] !== 'PERMANENT') parts.push('解凍日 ' + untilM[1]);
+        if (stM && stM[1]) parts.push('對象 ' + stM[1]);
+        if (rsnM && rsnM[1]) parts.push('原因：' + rsnM[1]);
+        return parts.join('｜');
+      }
+      if ((s.charAt(0) === '{' || s.charAt(0) === '[') && (f.indexOf('JSON') !== -1 || f.indexOf('明細') !== -1 || f.indexOf('資料') !== -1 || s.indexOf('"items"') !== -1)) {
+        try {
+          var obj = JSON.parse(s);
+          if (Array.isArray(obj)) {
+            if (!obj.length) return '無明細';
+            return obj.map(function(it, i) {
+              if (!it || typeof it !== 'object') return String(it || '');
+              if (it.item || it.name) return (i + 1) + '. ' + (it.item || it.name) + ' $' + Number(it.amount || 0).toLocaleString() + (it.note ? ('（' + it.note + '）') : '');
+              return JSON.stringify(it);
+            }).join('；');
+          }
+          if (obj && typeof obj === 'object') {
+            var out = [];
+            if (obj.hasGuarantor) out.push('保人：' + obj.hasGuarantor);
+            if (obj.hasLicense) out.push('證照：' + obj.hasLicense);
+            if (obj.lateStatus) out.push('繳款：' + obj.lateStatus);
+            if (obj.duration) out.push('最久持卡：' + obj.duration);
+            if (Array.isArray(obj.items)) {
+              if (!obj.items.length) {
+                out.push('無項目');
+              } else {
+                obj.items.forEach(function(it, idx) {
+                  if (!it || typeof it !== 'object') return;
+                  var seg = [];
+                  if (it.bank) seg.push(it.bank);
+                  if (it.brand || it.model || it.plate) {
+                    var carStr = [it.brand, it.cc, it.modelOnly || it.model, it.year ? (it.year + '年') : '', it.plate ? ('車牌 ' + it.plate) : ''].filter(Boolean).join(' ');
+                    if (carStr) seg.push(carStr);
+                  }
+                  if (it.limit) seg.push('額度 ' + it.limit + '萬');
+                  if (it.amount) seg.push('金額 ' + it.amount);
+                  if (it.paidTerms) seg.push('已繳 ' + it.paidTerms);
+                  if (it.totalTerm) seg.push('總期 ' + it.totalTerm);
+                  if (it.monthlyPay) seg.push('月付 $' + Number(String(it.monthlyPay).replace(/[^\d.-]/g, '') || 0).toLocaleString());
+                  if (it.rate) seg.push('利率 ' + it.rate);
+                  if (it.balance) seg.push('餘額 ' + it.balance + '萬');
+                  if (!it.rate && !it.balance && it.rateAndBalance) seg.push(it.rateAndBalance);
+                  if (seg.length) out.push('(' + (idx + 1) + ') ' + seg.join('／'));
+                });
+              }
+            }
+            if (out.length) return out.join('｜');
+          }
+        } catch (je) {}
+      }
+      return s;
+    }
     function openCaseTimelineModal(caseId) {
       if (!caseId) return;
       var c = findCaseInApp(caseId);
@@ -1405,7 +1473,7 @@
             var detailVal = it.detail || it.summary || it.text || '';
             var opVal = it.operatorId || it.operator || it.operatorName || it['操作人代碼或UID'] || it['操作人員代碼'] || '';
             var srcVal = it.operatorRole || it.source || it.reason || it['操作人身分'] || it['變更來源'] || '';
-            var diffHtml = detailVal ? escHtml(detailVal) : ('舊值：<b>' + escHtml(oldVal || '(空)') + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + escHtml(newVal || '(空)') + '</b>');
+            var diffHtml = detailVal ? escHtml(detailVal) : ('舊值：<b>' + escHtml(tlFormatReadableVal(oldVal, fieldVal)) + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + escHtml(tlFormatReadableVal(newVal, fieldVal)) + '</b>');
             return '<div class="timeline-item"><div class="timeline-time">🕒 ' + escHtml(timeVal) + '</div><div class="timeline-field">📌 ' + escHtml(fieldVal) + '</div><div class="timeline-diff">' + diffHtml + '</div>' + ((opVal || srcVal) ? ('<div class="timeline-meta">操作：' + escHtml(opVal || '-') + (srcVal ? ('｜來源：' + escHtml(srcVal)) : '') + '</div>') : '') + '</div>';
           }).join('') + '</div>';
           body.innerHTML = html;
@@ -2389,7 +2457,7 @@
       }
       var canBox = document.getElementById('canQuickChipsBox');
       if (canBox) {
-        var cHtml = '<div class="qs-grp-lbl">⚡ 常用聯繫結果（點選自動連動 V9.3.4 三軌冷凍／黑名單）：</div><div class="qs-row">' +
+        var cHtml = '<div class="qs-grp-lbl">⚡ 常用聯繫結果（點選自動連動 V9.3.5 三軌冷凍／黑名單）：</div><div class="qs-row">' +
           '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'未接多次／轉語音\',\'SET_FREEZE_90D\')">未接多次（冷凍90天）</button>' +
           '<button type="button" class="qs-chip" onclick="onQuickTagClick(\'canReason\',\'暫無資金需求\',\'SET_FREEZE_90D\')">暫無需求（冷凍90天）</button>' +
           '<button type="button" class="qs-chip warn" onclick="onQuickTagClick(\'canReason\',\'客戶約半年後再聯繫\',\'SET_HALF_YEAR_LOCK\')">📅 半年後再通知（專屬鎖）</button>' +
@@ -2824,7 +2892,7 @@
       v9FallbackGasCancelRequest(caseId, reqType, tag, reason, reqPayload);
     }
 
-    // V9.3.4 防鎖塞車優化：合併連點背景補位請求（1.8 秒防抖＋單一飛行中節流，徹底杜絕多筆併發搶鎖）
+    // V9.3.5 防鎖塞車優化：合併連點背景補位請求（1.8 秒防抖＋單一飛行中節流，徹底杜絕多筆併發搶鎖）
     var V9_REFILL_KICK_TIMER = null;
     var V9_REFILL_IN_FLIGHT = false;
     function v9KickAsyncRefillWorker(limitOpt) {
@@ -3146,17 +3214,24 @@
         }, 350);
         return;
       }
+      if (res.status === 'frozen_locked' || res.isFrozenOrLocked) {
+        box.className = 'phone-status-msg danger';
+        box.textContent = res.message || '❄️ 此門號目前處於冷凍／專屬追蹤保護期，破冰前暫不可重複建檔。';
+        step2.classList.add('hidden');
+        return;
+      }
       if (res.status === 'other_owned') {
         box.className = 'phone-status-msg danger';
         box.textContent = res.message || '🚫 此電話已有專員跟進中，禁止重複建檔。';
         step2.classList.add('hidden');
         return;
       }
-      // status === 'new' || 'available' -> 展開完整建檔表單
+      // status === 'new' || 'available' -> 展開完整建檔表單（若為歷史／公海舊單則強制走 GAS 沿用原案號）
       V9_FB.phoneCheckPassed = true;
       V9_FB.verifiedPhone = cleanPhone;
+      V9_FB.mustUseGasCreate = Boolean(res.status === 'available' || res.isReturningOldClient || res.willReuseCaseId);
       box.className = 'phone-status-msg ok';
-      box.textContent = res.message || '✅ 查重通過！請填寫客戶姓名（其餘皆可選填）後即可 0.1 秒極速建檔。';
+      box.textContent = res.message || '✅ 查重通過！請填寫客戶姓名（其餘皆可選填）後即可極速建檔。';
       step2.classList.remove('hidden');
       setTimeout(function() { var nm = document.getElementById('newName'); if (nm) nm.focus(); }, 80);
     }
@@ -3198,7 +3273,12 @@
                 applyPhoneCheckOutcome({ success: true, status: 'other_owned', message: '🚫 此電話已有專員跟進中，禁止重複建檔。' }, cleanPhone);
               }
             } else {
-              applyPhoneCheckOutcome({ success: true, status: 'available', message: '🔄 此門號為過往歷史／公海未跟進名單，可直接建檔進入您的水位！' }, cleanPhone);
+              // V9.3.5 封死冷凍／專屬鎖偷跑：既有歷史或公海門號必走 GAS 核驗冷凍期、專屬鎖與可沿用舊案號
+              boxLoading.textContent = '🛡️ 正在檢核冷凍保護期與公海舊案沿用規則...';
+              google.script.run
+                .withSuccessHandler(function(r) { applyPhoneCheckOutcome(r, cleanPhone); })
+                .withFailureHandler(function(err) { applyPhoneCheckOutcome({ success: false, message: '查重連線異常：' + err.message }, cleanPhone); })
+                .V9_apiCheckPhoneIndex({ lineUid: APP.lineUid, staffPhone: APP.phone, staffCode: APP.staffCode, checkPhone: cleanPhone });
             }
           })
           .catch(function() {
@@ -3235,8 +3315,8 @@
       var idCard = document.getElementById('newIdCard').value.trim().toUpperCase();
       var note = document.getElementById('newNote').value.trim();
 
-      // A3 極速寫入通道：優先 <0.15 秒直寫 Firestore ＋ async_jobs 防掉單，同步背景通知 GAS 寫入表 1
-      if (V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
+      // V9.3.5 既有公海／歷史門號一律走 GAS 拉出原案號沿用（防開第 2 張單＋防洗公司引流）；全新門號維持 0.1 秒極速落庫
+      if (!V9_FB.mustUseGasCreate && V9_FB.ready && V9_FB.db && V9_FB.signedInUid) {
         var now = new Date();
         var pad = function(n) { return ('0' + n).slice(-2); };
         var stamp = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
@@ -3349,7 +3429,11 @@
           }
           showToast(res.message || '✅ 建檔成功！');
           if (newCaseId) {
-            openEditDetailsModal(newCaseId, true, '✅ 建檔成功（案號：' + newCaseId + '）！您可直接於下方繼續編輯完整詳細資料。');
+            var warnExtra = (res.sameNameWarnings && res.sameNameWarnings.length) ? (' ⚠️ ' + res.sameNameWarnings.join('；')) : '';
+            var baseBan = res.reusedOldCase
+              ? ('🔄 已自動沿用既有公海案號（' + newCaseId + '）移入您的水位，不重複開單！' + warnExtra)
+              : ('✅ 建檔成功（案號：' + newCaseId + '）！您可直接於下方繼續編輯完整詳細資料。' + warnExtra);
+            openEditDetailsModal(newCaseId, true, baseBan);
           }
         })
         .withFailureHandler(function(err) { releaseActionLock('offlineLead', 'btnSubmitOfflineLead'); setLoading(false); showToast('建檔失敗：' + err.message); })
@@ -3638,7 +3722,7 @@
         var liveBadge = document.getElementById('v9LiveBadge');
         if (liveBadge) liveBadge.classList.remove('hidden');
 
-        // 1. 即時監聽 system_config/main（動態表單說明、來源、9 大貸款類別、基礎水位 30）
+        // 1. 即時監聽 system_config/main（動態表單說明、來源、10 大貸款類別、基礎水位 30）
         V9_FB.unsubConfig = V9_FB.db.collection('system_config').doc('main').onSnapshot(function(snap) {
           if (!snap.exists) return;
           V9_FB.sysConfig = snap.data() || {};
@@ -3774,7 +3858,7 @@
         .Dept04_apiListMyClosedCases({ lineUid: APP.lineUid, phone: APP.phone, staffCode: APP.staffCode, keyword: kw });
     }
     var STAFF_QA_ITEMS = [
-      { q: '剛打完丟回公海的客戶會如何冷凍？可以設半年後再聯絡或永不聯絡嗎？', a: 'V9.2.8 已升級「公海全域冷凍鎖＋永不聯絡黑名單」！點擊卡片【🌊 丟回公海 / ⚠️ 撤銷轉派】，可選擇「⏳ 全域冷凍 30 天（全公司不重派）」、「📅 半年後再聯絡（冷凍 180 天）」或「🚫 永不聯絡（直接列黑名單並通報劉總）」；解凍重派時卡片會保留上次聯繫時間、前手姓名與通話摘要，並支援一鍵快選常用語！' },
+      { q: '剛打完丟回公海或撤銷的客戶會如何冷凍？設定追蹤到期後會優先回到我這裡嗎？', a: 'V9.3.5 已升級三軌冷凍與四層優先回補：①選「⏳ 一般撤銷・全域冷凍 90 天」，90 天內全公司皆不會重派且不可重複建檔；②選「📅 半年後再通知」或「🔁 自引流排隊」或十節點「已結案＋填再追蹤日」，破冰前專屬鎖定、到期後只要您水位低於 30 位就會第一順位優先補回您名下；③選「🚫 永不聯絡」立即雙端封鎖黑名單並通報劉總！' },
       { q: '為什麼我的水位會超過 30 位（破頂 +N），消化後卻沒馬上補公海？', a: '您自己分享連結引流或自行新增的客戶可以破頂 +1 直進水位（例如到 33 位）；當您消化退回 30 位時仍屬滿水位，不會補公海；只要一降到 29 位，系統就會自動純隨機補 1 位回 30 位！' },
       { q: '結案後我的水位會怎麼變化？', a: '案件推進到節點 10「結案／已結案」或報件雙審結案後，會立即釋出 1 員水位並移出「我的水位」；若釋出後低於 30 位，系統會自動純隨機補派新單。' },
       { q: '已結案的客戶要去哪裡查？為什麼電話有遮罩？', a: '在「我的水位」下方「📂 我的已結案查詢」即可隨時查專案、摘要與核銷狀態；為落實防飛單資安規範，已結案名單採純唯讀且門號強制遮罩為 09XX-***-XXX。' },
