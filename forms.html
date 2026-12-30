@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.4 兩大數位表單（修復清單語法錯誤＋作廢標記＋總裁破頂識別）</title>
+  <title>三貸同堂｜V9.3.5 兩大數位表單（修復語法破損＋表2白話軌跡＋公海拉舊單防重版）</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -2749,7 +2749,13 @@
         .withSuccessHandler(function(res) {
           releaseActionLock('submitClientForm', 'btnSubmitClient');
           setLoading(false);
-          if (!res || !res.success) return showToast(res ? res.message : '儲存失敗');
+          if (!res || !res.success) {
+            if (res && res.isFrozenOrLocked) {
+              showNextStepModal({ title: '❄️ 門號處於冷凍／專屬保護期', desc: res.message || '此門號目前受保護期管制，暫不可重複建檔。', extraTone: 'danger', actions: [{ label: '🌊 返回行動工作台', btnClass: 'btn-navy', onClick: function() { openSiblingPage('staff.html', 'tab=my'); } }] });
+              return;
+            }
+            return showToast(res ? res.message : '儲存失敗');
+          }
           STATE.caseIdParam = res.caseId;
           var alerts = res.historyAlerts || [];
           var savedMsg = res.message || '《數位化客戶資料表》已存檔並同步主水庫！';
@@ -3261,6 +3267,74 @@
       var m = document.getElementById('formsTimelineMask');
       if (m) m.classList.remove('show');
     }
+    // V9.3.5 表 2 軌跡白話中文化解析器（終結 JSON 程式碼與 MODE:FREEZE_90D 原文洗版）
+    function tlFormatReadableVal(rawVal, fieldName) {
+      var s = (rawVal === undefined || rawVal === null) ? '' : String(rawVal).trim();
+      if (!s) return '(空)';
+      var f = String(fieldName || '');
+      if (f === '公海防回抽冷卻鎖' || /^MODE:[A-Z0-9_]+\|/.test(s)) {
+        var modeM = s.match(/MODE:([A-Z0-9_]+)/), untilM = s.match(/UNTIL:([^|]+)/), stM = s.match(/STAFF:([^|]+)/), rsnM = s.match(/REASON:(.+)$/);
+        var mMap = {
+          'FREEZE_90D': '全域冷凍 90 天', 'FREEZE_30D': '全域冷凍 30 天', 'FREEZE_180D': '冷凍 180 天',
+          'HALF_YEAR_LOCK': '半年後再通知（專屬鎖）', 'SELF_REF_QUEUE': '自引流專屬排隊',
+          'CLOSED_FOLLOWUP_LOCK': '已結案再追蹤', 'BLACKLIST': '永久黑名單封鎖',
+          'PERMANENT': '永不回抽（原業務）', 'UNBLOCK': '解除冷凍／黑名單鎖',
+          'UNBLOCK_RESIGN': '離職釋回解鎖', 'UNBLOCK_CONSUMED': '到期回補解鎖'
+        };
+        var mTxt = (modeM && mMap[modeM[1]]) ? mMap[modeM[1]] : (modeM ? modeM[1] : s);
+        var parts = ['🛡️ ' + mTxt];
+        if (untilM && untilM[1] && untilM[1] !== 'NONE' && untilM[1] !== 'PERMANENT') parts.push('解凍日 ' + untilM[1]);
+        if (stM && stM[1]) parts.push('對象 ' + stM[1]);
+        if (rsnM && rsnM[1]) parts.push('原因：' + rsnM[1]);
+        return parts.join('｜');
+      }
+      if ((s.charAt(0) === '{' || s.charAt(0) === '[') && (f.indexOf('JSON') !== -1 || f.indexOf('明細') !== -1 || f.indexOf('資料') !== -1 || s.indexOf('"items"') !== -1)) {
+        try {
+          var obj = JSON.parse(s);
+          if (Array.isArray(obj)) {
+            if (!obj.length) return '無明細';
+            return obj.map(function(it, i) {
+              if (!it || typeof it !== 'object') return String(it || '');
+              if (it.item || it.name) return (i + 1) + '. ' + (it.item || it.name) + ' $' + Number(it.amount || 0).toLocaleString() + (it.note ? ('（' + it.note + '）') : '');
+              return JSON.stringify(it);
+            }).join('；');
+          }
+          if (obj && typeof obj === 'object') {
+            var out = [];
+            if (obj.hasGuarantor) out.push('保人：' + obj.hasGuarantor);
+            if (obj.hasLicense) out.push('證照：' + obj.hasLicense);
+            if (obj.lateStatus) out.push('繳款：' + obj.lateStatus);
+            if (obj.duration) out.push('最久持卡：' + obj.duration);
+            if (Array.isArray(obj.items)) {
+              if (!obj.items.length) {
+                out.push('無項目');
+              } else {
+                obj.items.forEach(function(it, idx) {
+                  if (!it || typeof it !== 'object') return;
+                  var seg = [];
+                  if (it.bank) seg.push(it.bank);
+                  if (it.brand || it.model || it.plate) {
+                    var carStr = [it.brand, it.cc, it.modelOnly || it.model, it.year ? (it.year + '年') : '', it.plate ? ('車牌 ' + it.plate) : ''].filter(Boolean).join(' ');
+                    if (carStr) seg.push(carStr);
+                  }
+                  if (it.limit) seg.push('額度 ' + it.limit + '萬');
+                  if (it.amount) seg.push('金額 ' + it.amount);
+                  if (it.paidTerms) seg.push('已繳 ' + it.paidTerms);
+                  if (it.totalTerm) seg.push('總期 ' + it.totalTerm);
+                  if (it.monthlyPay) seg.push('月付 $' + Number(String(it.monthlyPay).replace(/[^\d.-]/g, '') || 0).toLocaleString());
+                  if (it.rate) seg.push('利率 ' + it.rate);
+                  if (it.balance) seg.push('餘額 ' + it.balance + '萬');
+                  if (!it.rate && !it.balance && it.rateAndBalance) seg.push(it.rateAndBalance);
+                  if (seg.length) out.push('(' + (idx + 1) + ') ' + seg.join('／'));
+                });
+              }
+            }
+            if (out.length) return out.join('｜');
+          }
+        } catch (je) {}
+      }
+      return s;
+    }
     function openFormsTimeline(caseId, clientName) {
       if (!caseId) return showToast('缺少案件編號');
       var ban = document.getElementById('formsTlBanner');
@@ -3288,7 +3362,7 @@
             var nVal = it.newValue !== undefined ? it.newValue : (it.newVal !== undefined ? it.newVal : (it['修改後新資料'] || ''));
             var det = it.detail || it.summary || it.text || '';
             var op = it.operatorId || it.operator || it.operatorName || it['操作人代碼或UID'] || '';
-            var diffHtml = det ? esc(det) : ('舊值：<b>' + esc(oVal || '(空)') + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + esc(nVal || '(空)') + '</b>');
+            var diffHtml = det ? esc(det) : ('舊值：<b>' + esc(tlFormatReadableVal(oVal, fVal)) + '</b> ➔ 新值：<b style="color:#1E7E5A;">' + esc(tlFormatReadableVal(nVal, fVal)) + '</b>');
             return '<div class="tl-item"><div style="font-size:11.5px;color:#7A6A5B;font-weight:800;">🕒 ' + esc(tVal) + '</div><div style="font-weight:900;color:#3E3024;margin:2px 0;">📌 ' + esc(fVal) + '</div><div style="color:#5C4735;word-break:break-word;">' + diffHtml + '</div>' + (op ? ('<div style="font-size:11px;color:#8A7A6B;margin-top:3px;">操作：' + esc(op) + '</div>') : '') + '</div>';
           }).join('') + '</div>';
           if (body) body.innerHTML = html;
