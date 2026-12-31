@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>三貸同堂｜V9.3.5 劉總決策戰情室・破冰冷凍聯防＋表2白話軌跡＋表5成交口徑統一版</title>
+  <title>三貸同堂｜V9.3.7 劉總決策戰情室・效能解鎖＋17項活體健檢＋表2冷封存定版</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -983,7 +983,7 @@
             <span id="advCronStatusBadge" class="badge badge-gray">讀取排程狀態中...</span>
           </div>
           <div style="font-size:12.5px;color:#3E5C6E;margin-bottom:9px;line-height:1.55;">
-            開啟後由系統每日 <b>08:30</b> 背景自動跑完 13 大項健檢並自動修復漏開頭 0；信件開頭直接給「<b>🟢 維持現狀即可 / 🟡 建議抽空微調 / 🔴 需立即檢修</b>」結論，業主與會計端已完全隱藏本機房區塊。
+            開啟後由系統每日 <b>08:30</b> 背景自動跑完 17 大項活體健檢並自動修復漏開頭 0；信件開頭直接給「<b>🟢 維持現狀即可 / 🟡 建議抽空微調 / 🔴 需立即檢修</b>」結論，業主與會計端已完全隱藏本機房區塊。
           </div>
           <div class="grid-2">
             <div class="form-group" style="margin-bottom:8px;">
@@ -1050,12 +1050,12 @@
             <div id="v9BackfillReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
           <div style="background:#EDF9F3;border:2px solid #1E7E5A;border-radius:12px;padding:12px;margin-bottom:12px;">
-            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.3.5 一鍵全系統健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
+            <div style="font-size:14px;font-weight:900;color:#145C41;margin-bottom:4px;">🩺 V9.3.7 一鍵全系統 17 項活體健康診斷 ＆ 全庫電話防吃 0 清洗中心</div>
             <div style="font-size:12.5px;color:#145C41;margin-bottom:9px;line-height:1.55;">
-              不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 13 大關鍵項目（V9.3.5 核心與 SSOT 共用引擎、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 10 大類別、三大排程、三軌冷凍與同門號防重、在途重複案號與待修正清冊）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
+              不用再靠人工慢慢查！按下「🩺 一鍵系統健檢」立即以<b>100% 唯讀零異動</b>掃描 17 大關鍵項目（V9.3.7 核心、SSOT 共用引擎、黑盒子遙測、備份與表 2 體積、A 區公式與介紹費引流互斥回歸、B 區去介紹費、雙審順序鎖、全庫 6 張表吃 0 殘留、表 5/表 7 帳務一致性、表 8 10 大類別、三大排程、三軌冷凍與同門號防重、在途重複案號與待修正清冊）；若偵測到歷史漏 0，直接點「🧹 一鍵清洗開頭 0」即可 5 秒根治。
             </div>
             <div class="grid-2">
-              <button type="button" id="btnRunV925HealthCheck" class="btn btn-success acct-perm" onclick="execV925HealthCheck()">🩺 1. 一鍵系統健檢（13項）</button>
+              <button type="button" id="btnRunV925HealthCheck" class="btn btn-success acct-perm" onclick="execV925HealthCheck()">🩺 1. 一鍵系統健檢（17項）</button>
               <button type="button" id="btnRunZeroGuardClean" class="btn btn-vault boss-only" onclick="execStep3DZeroClean()">🧹 2. 一鍵清洗開頭 0</button>
             </div>
             <div class="grid-2" style="margin-top:8px;">
@@ -1065,11 +1065,11 @@
             <div id="v925HealthReportBox" class="hidden" style="margin-top:11px;"></div>
           </div>
           <div style="background:#FDF7EC;border:2px solid #B87B3E;border-radius:12px;padding:12px;">
-            <div style="font-size:14px;font-weight:900;color:#4A3728;margin-bottom:4px;">🤖 V9.3.5 一鍵全流程＋效能自動沙盒實測（Auto-UAT 26 大關）</div>
+            <div style="font-size:14px;font-weight:900;color:#4A3728;margin-bottom:4px;">🤖 V9.3.7 一鍵全流程＋效能自動沙盒實測（Auto-UAT 30 大關）</div>
             <div style="font-size:12.5px;color:#6E5A49;margin-bottom:9px;line-height:1.55;">
-              無須準備真實客戶！按下後於隔離沙盒自動實測 <b>26 大關</b>（原 22 大關＋<b>V9.3.5 舊版冷凍摘要解凍日攔截、結案再追蹤寫入表 1 落庫與解封黑名單不誤判、客戶表自接單推進收件與客戶端 V9 節點對齊、表 7 單筆沖銷作廢即時扣除明細</b>），結束後自動清場零殘留！
+              無須準備真實客戶！按下後於隔離沙盒自動實測 <b>30 大關</b>（原 22 大關＋<b>V9.3.5 舊版冷凍摘要解凍日攔截、結案再追蹤寫入表 1 落庫與解封黑名單不誤判、客戶表自接單推進收件與客戶端 V9 節點對齊、表 7 單筆沖銷作廢即時扣除明細</b>），結束後自動清場零殘留！
             </div>
-            <button type="button" id="btnRunV9AutoUat" class="btn btn-gold boss-only" onclick="execV9AutoUat()">🤖 一鍵啟動 26 大關全流程自動實測（約 30～60 秒）</button>
+            <button type="button" id="btnRunV9AutoUat" class="btn btn-gold boss-only" onclick="execV9AutoUat()">🤖 一鍵啟動 30 大關全流程自動實測（約 30～60 秒）</button>
             <div id="v9AutoUatReportBox" class="hidden" style="margin-top:12px;"></div>
           </div>
         </div>
@@ -3021,14 +3021,14 @@
 
 
     function execV9AutoUat() {
-      if (!confirm('🤖 確定立即啟動【V9.3.5 全流程 26 大關自動沙盒實測】？\n（全程僅使用臨時沙盒帳號 UAT99/UAT98，絕不影響真實客戶與員工，結束後 100% 自動清除測試資料）')) return;
+      if (!confirm('🤖 確定立即啟動【V9.3.7 全流程 30 大關自動沙盒實測】？\n（全程僅使用臨時沙盒帳號 UAT99/UAT98，絕不影響真實客戶與員工，結束後 100% 自動清除測試資料）')) return;
       if (!acquireActionLock('v9AutoUat', 'btnRunV9AutoUat')) return;
       var box = document.getElementById('v9AutoUatReportBox');
       if (box) {
         box.classList.remove('hidden');
-        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">⏳ 智能管家正在沙盒中逐項執行 V9.3.5 共 26 大關端到端實測（含雙軌水位、三軌冷凍排隊、表 7 作廢與自動清場），請稍候約 30～60 秒...</div>';
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">⏳ 智能管家正在沙盒中逐項執行 V9.3.7 共 30 大關端到端實測（含雙軌水位、三軌冷凍排隊、表 7 作廢與自動清場），請稍候約 30～60 秒...</div>';
       }
-      setLoading(true, '🤖 正在執行 V9.3.5 全流程 26 大關自動沙盒實測並自動清場...');
+      setLoading(true, '🤖 正在執行 V9.3.7 全流程 30 大關自動沙盒實測並自動清場...');
       google.script.run
         .withSuccessHandler(function(r) {
           releaseActionLock('v9AutoUat', 'btnRunV9AutoUat'); setLoading(false);
@@ -3062,11 +3062,11 @@
               rowsHtml;
           }
           window.__LAST_UAT_REPORT = r.summaryText || '';
-          showToast(r.allPassed ? '🎉 V9.3.5 共 ' + r.totalCount + ' 大關自動實測全部綠燈通關！' : ('⚠️ 實測完成：' + r.passedCount + '/' + r.totalCount + ' 通過，請檢視紅燈報告'));
+          showToast(r.allPassed ? '🎉 V9.3.7 共 ' + r.totalCount + ' 大關自動實測全部綠燈通關！' : ('⚠️ 實測完成：' + r.passedCount + '/' + r.totalCount + ' 通過，請檢視紅燈報告'));
         })
         .withFailureHandler(function(err) {
           releaseActionLock('v9AutoUat', 'btnRunV9AutoUat'); setLoading(false);
-          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線或執行逾時：' + esc(err.message) + '（若 26 關含試算表清場耗時較長導致瀏覽器 HTTP 逾時，請至 GAS「執行紀錄」確認結果，或於 GAS 編輯器直接執行 Step5E_執行V9一鍵全流程自動實測）</div>';
+          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線或執行逾時：' + esc(err.message) + '（若 30 關含試算表清場耗時較長導致瀏覽器 HTTP 逾時，請至 GAS「執行紀錄」確認結果，或於 GAS 編輯器直接執行 Step5E_執行V9一鍵全流程自動實測）</div>';
           showToast('自動實測異常：' + err.message);
         })
         .V9_apiRunFullAutoUAT({ operatorCode: BOSS.staffCode, bossCode: BOSS.staffCode });
@@ -3499,7 +3499,7 @@
       { q: 'A 區業績母數與「介紹費／後佣」怎麼計算？有介紹費還有引流 5% 嗎？', a: '依 V9.2.6 定案規則，A 區業績母數＝服務費－介紹費＋前佣（汽機車後佣與 B 區 7 項代收不計業績）。只要案件有介紹費（＞$0），系統會自動移除引流 5% 獎金並將引流鎖為「無」，該 5% 歸入公司淨留存。' },
       { q: '公司原有舊客（無介紹費、也非業務自開發）如何取消引流 5%？業務可以自己改嗎？', a: '一般業務在表單端一律鎖定不可修改引流人員。若案件為公司原有舊客，請會計或劉總於「🔎 一鍵核對全案資料」抽屜第 5 區（六節點分潤試算）直接將引流改選為「無（公司原有舊客／無引流・0%）」並點【💾 儲存引流調整】，免退件且不動表 1 業務水位，異動全程留痕表 2。' },
       { q: '會計還沒按一審，劉總可以先按終審嗎？雙審結案後發現有誤怎麼退件？', a: 'V9.2.5 已啟用嚴格雙審順序鎖：會計未完成一審通過前，系統完全鎖死不允許跳關終審。若雙審結案後才發現有誤，劉總與會計皆可於「分潤算獎 ➔ ✅ 近期已雙審結案清冊」或「🔎 全庫總查 ➔ 核帳/沖銷」點【↩️ 沖銷退件】，系統會自動將表 7 算獎列標記作廢並退回經辦修正重送，絕不打亂業務 30 水位！' },
-      { q: '怎麼快速確認系統還有沒有吃 0 或其他潛在設定問題？', a: '至「🚀 匯入切換 ➔ 🩺 V9.3.5 一鍵全系統健康診斷」，點擊【🩺 1. 一鍵系統健檢】即可零異動掃描 13 大系統項目並列出紅黃綠燈明細；若發現歷史電話漏 0，直接點【🧹 2. 一鍵清洗開頭 0】即可永久鎖死純文字。' },
+      { q: '怎麼快速確認系統還有沒有吃 0 或其他潛在設定問題？', a: '至「🚀 匯入切換 ➔ 🩺 V9.3.7 一鍵全系統 17 項活體健康診斷」，點擊【🩺 1. 一鍵系統健檢】即可零異動掃描 17 大系統項目並列出紅黃綠燈明細；若發現歷史電話漏 0，直接點【🧹 2. 一鍵清洗開頭 0】即可永久鎖死純文字。' },
       { q: '客戶資料表或報件單沒有引流人時怎麼選？', a: '直接選「-- 無／未指派 --」即可正常存檔，不會再自動跳回劉學龍（S001）；算獎時該筆「引流」節點獎金自動計為 $0。' },
       { q: '「一鍵儲存參數」與「立即發佈 V9.0 動態參數」差別在哪？', a: '「立即發佈 V9.0 動態參數」會 0.1 秒同步 10 大業務類別、客戶來源、填寫說明與基礎水位至全體業務手機；「一鍵儲存參數」則寫回《表 8》六節點比例、紅線、推播開關與 RBAC。' },
       { q: '員工離職為什麼不能直接去試算表刪除？', a: '務必使用「組織人事 ➔ 核准員工離職」，系統才會同步停用 Firebase 登入（秒踢）、將在途案釋回公海並執行原引流三層自動承接，保留歷史稽核軌跡。' },
@@ -3965,20 +3965,20 @@
       var box = document.getElementById('v925HealthReportBox');
       if (box) {
         box.classList.remove('hidden');
-        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.3.5 十三項核心健康指標（SSOT 共用引擎、極速索引、三軌冷凍、黑名單解封、雙審鎖與防吃 0）...</div>';
+        box.innerHTML = '<div class="uat-summary-box" style="background:#FFF8EB;border:1.5px solid #EBC68A;color:#7C4D16;">🩺 正在唯讀掃描 V9.3.7 十七項核心活體健康指標（SSOT 共用引擎、極速索引、三軌冷凍、黑名單解封、雙審鎖與防吃 0）...</div>';
       }
-      setLoading(true, '🩺 正在執行 V9.3.5 全系統一鍵健康診斷...');
+      setLoading(true, '🩺 正在執行 V9.3.7 全系統 17 項活體健康診斷...');
       google.script.run
         .withSuccessHandler(function(r) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
           setLoading(false);
           if (!r || !r.success) {
-            if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 診斷失敗：' + esc((r && r.message) || '請確認 GAS 已更新並重新部署 V9.3.5 新版本') + '</div>';
+            if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 診斷失敗：' + esc((r && r.message) || '請確認 GAS 已更新並重新部署 V9.3.7 新版本') + '</div>';
             return showToast((r && r.message) || '診斷失敗');
           }
           var headCls = r.hasFailure ? 'fail' : 'pass';
           var headIcon = r.allPassed
-            ? '🎉 全部 ' + Number(r.totalCount || 13) + ' 大項綠燈滿分！系統核心與 SSOT 規則完全對齊 V9.3.5'
+            ? '🎉 全部 ' + Number(r.totalCount || 17) + ' 大項綠燈滿分！系統核心與效能優化完全對齊 V9.3.7'
             : (r.hasFailure ? ('❌ 偵測到 ' + r.failCount + ' 項異常與 ' + r.warnCount + ' 項提醒，請見下方逐項修復建議') : ('✅ 核心正常｜另有 ' + r.warnCount + ' 項待處理提醒，請見下方建議'));
           var rowsHtml = (r.checks || []).map(function(ck) {
             var isPass = ck.status === 'PASS', isWarn = ck.status === 'WARN';
@@ -4003,17 +4003,17 @@
                 '📊 檢測統計：<b>通過 ' + r.passCount + ' / 提醒 ' + r.warnCount + ' / 異常 ' + r.failCount + '</b>｜版號：' + esc(r.version || '') + '｜耗時 ' + Number(r.elapsedMs || 0) + 'ms' +
               '</div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
-                '<button type="button" class="btn btn-outline btn-sm" onclick="copyTextToClipboard(window.__LAST_V925_HEALTH_REPORT || \'\', \'V9.3.5 健康診斷報告\')">📋 複製完整診斷報告</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="copyTextToClipboard(window.__LAST_V925_HEALTH_REPORT || \'\', \'V9.3.7 健康診斷報告\')">📋 複製完整診斷報告</button>' +
                 (r.needZeroClean ? '<button type="button" class="btn btn-vault btn-sm" onclick="execStep3DZeroClean()">🧹 立即一鍵清洗開頭 0</button>' : '') +
               '</div>' +
               rowsHtml;
           }
-          showToast(r.allPassed ? '🎉 V9.3.5 全部 ' + Number(r.totalCount || 13) + ' 大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
+          showToast(r.allPassed ? '🎉 V9.3.7 全部 ' + Number(r.totalCount || 17) + ' 大項全數綠燈通過！' : ('🩺 診斷完成：通過 ' + r.passCount + '、提醒 ' + r.warnCount + '、異常 ' + r.failCount));
         })
         .withFailureHandler(function(err) {
           releaseActionLock('v925HealthCheck', 'btnRunV925HealthCheck');
           setLoading(false);
-          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線異常：' + esc(err.message) + '（請確認 GAS 已覆蓋 V9.3.5 並建立新版本部署）</div>';
+          if (box) box.innerHTML = '<div class="uat-summary-box fail">❌ 連線異常：' + esc(err.message) + '（請確認 GAS 已覆蓋 V9.3.7 並建立新版本部署）</div>';
           showToast('健檢異常：' + err.message);
         })
         .Phase3_apiRunV925HealthCheck({ operatorCode: BOSS.staffCode, lineUid: BOSS.lineUid, phone: BOSS.phone });
@@ -4149,7 +4149,7 @@
       var autoFixZero = Boolean((document.getElementById('advAutoFixZero') || {}).checked);
       if (!email || email.indexOf('@') === -1) return showToast('請輸入有效的收件 Email 信箱');
       if (!acquireActionLock('sendAdvMailNow', 'btnSendAdvisorMailNow')) return;
-      setLoading(true, '📧 正在執行 13 大項全系統健檢並寄出報告信至 ' + email + '...');
+      setLoading(true, '📧 正在執行 17 大項全系統活體健檢並寄出報告信至 ' + email + '...');
       google.script.run
         .withSuccessHandler(function(r) {
           releaseActionLock('sendAdvMailNow', 'btnSendAdvisorMailNow');
